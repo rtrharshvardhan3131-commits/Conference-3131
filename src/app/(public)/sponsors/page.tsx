@@ -30,9 +30,10 @@ export default async function SponsorsPage() {
       </section>
       <div className="container-summit py-16">
         {published.length === 0 ? (
-          <div className="max-w-xl">
+          <div className="max-w-xl rounded-none border border-[rgb(198_163_107_/_.28)] bg-panel p-6 text-ivory md:p-8">
             <ComingSoon />
-            <p className="mt-4 font-serif text-4xl text-ink">Approved partners will be named here.</p>
+            <p className="mt-4 font-serif text-4xl text-ivory">Partners will be named here soon.</p>
+            <p className="mt-3 text-sm text-ivory/80">Leave your email and we will write when partnerships are announced.</p>
             <NotifyForm topic="sponsors" targetNote={site.event.sponsorsTargetNote} />
           </div>
         ) : (

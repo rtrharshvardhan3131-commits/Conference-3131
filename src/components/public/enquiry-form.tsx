@@ -13,9 +13,9 @@ export function ContactForm() {
       <Field label="Name" name="name" required />
       <Field label="Email" name="email" type="email" required />
       <Field label="Subject" name="subject" required />
-      <label className="grid gap-2 text-sm">
+      <label className="grid gap-2 text-sm font-medium text-navy">
         Message
-        <textarea name="message" required minLength={10} rows={6} className="border border-line bg-paper px-3 py-3" />
+        <textarea name="message" required minLength={10} rows={6} className="min-h-11 border border-line bg-paper px-3 py-3 text-base text-navy" />
       </label>
       <Honeypot />
       <button disabled={pending} className="btn disabled:cursor-not-allowed">
@@ -34,9 +34,9 @@ export function SponsorshipForm() {
       <Field label="Your name" name="name" required />
       <Field label="Email" name="email" type="email" required />
       <Field label="Mobile" name="phone" required />
-      <label className="grid gap-2 text-sm">
+      <label className="grid gap-2 text-sm font-medium text-navy">
         Message
-        <textarea name="message" required minLength={10} rows={6} className="border border-line bg-paper px-3 py-3" />
+        <textarea name="message" required minLength={10} rows={6} className="min-h-11 border border-line bg-paper px-3 py-3 text-base text-navy" />
       </label>
       <Honeypot />
       <button disabled={pending} className="btn">
@@ -48,9 +48,9 @@ export function SponsorshipForm() {
 
 function Field({ label, name, type = "text", required = false }: { label: string; name: string; type?: string; required?: boolean }) {
   return (
-    <label className="grid gap-2 text-sm">
+    <label className="grid gap-2 text-sm font-medium text-navy">
       {label}
-      <input name={name} type={type} required={required} className="border border-line bg-paper px-3 py-3" />
+      <input name={name} type={type} required={required} className="min-h-11 border border-line bg-paper px-3 py-3 text-base text-navy" />
     </label>
   )
 }

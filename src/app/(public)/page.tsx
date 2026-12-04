@@ -1,7 +1,6 @@
 import Link from "next/link"
 import { Suspense } from "react"
 import { connection } from "next/server"
-import { HomeCountdown } from "@/components/public/home-countdown"
 import { HomeHero } from "@/components/public/home-hero"
 import { HomeSlabsTimeline } from "@/components/public/home-slabs-timeline"
 import { HostClubsSection } from "@/components/public/host-clubs"
@@ -29,9 +28,8 @@ export default async function HomePage() {
         tagline={site.event.tagline}
         dates={formatEventRange(site.event.startDate, site.event.endDate)}
         durationLabel={site.event.durationLabel}
-      />
-
-      <HomeCountdown
+        registrationOpen={site.event.registrationOpen}
+        hasAgenda={site.sessions.length > 0}
         startDate={site.event.startDate}
         endDate={site.event.endDate}
         timeZone={site.event.timezone}

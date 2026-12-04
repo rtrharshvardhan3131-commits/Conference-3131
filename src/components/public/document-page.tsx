@@ -8,7 +8,7 @@ export async function DocumentPage({ slug }: { slug: string }) {
   if (!page) {
     return (
       <>
-        <PageIntro eyebrow={site.event.districtName} title="Not published yet" summary="This page will appear when an administrator publishes it." />
+        <PageIntro eyebrow={site.event.districtName} title="Coming soon" summary="This page will appear here when it is ready." />
       </>
     )
   }
