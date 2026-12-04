@@ -80,14 +80,14 @@ export default async function HomePage() {
         <div className="section-rule" aria-hidden="true" />
         <p className="mt-3 max-w-2xl text-sm text-ivory/70">
           {site.speakers.length === 0 && site.sessions.length === 0 && site.venue.status !== "published"
-            ? "Names, timings, and the venue address stay unpublished until the district approves them."
-            : "Published details are linked below. Anything still awaiting approval stays on its own page."}
+            ? "Speakers, session timings, and the venue will be announced soon. Check back here for updates."
+            : "Everything announced so far is linked below. More will be added as it is confirmed."}
         </p>
         <ul className="mt-6 grid gap-3 sm:grid-cols-2">
           <TeaserCard href="/agenda" title="Agenda" detail={site.sessions.length === 0 ? "Coming soon" : `${site.sessions.length} published sessions`} />
           <TeaserCard href="/speakers" title="Speakers" detail={site.speakers.length === 0 ? "Coming soon" : site.speakers.map((speaker) => speaker.name).join(", ")} />
           <TeaserCard href="/venue" title="Venue" detail={venueName} />
-          <TeaserCard href="/about" title="Recognition" detail="Coming soon — awards appear only when published." />
+          <TeaserCard href="/about" title="Recognition" detail="Coming soon — awards will be shared here." />
         </ul>
       </section>
 
@@ -98,7 +98,7 @@ export default async function HomePage() {
             <h2 className="section-title mt-2">What registration gathers</h2>
             <div className="section-rule" aria-hidden="true" />
             <p className="mt-3 max-w-xl text-sm text-ivory/70">
-              These are the published plans. Specific inclusions stay coming soon until they are approved.
+              Here is what we are planning for delegates. Specific inclusions will be shared as they are confirmed.
             </p>
             <Link href="/register" className="btn mt-5 inline-flex">
               Registration opening soon
@@ -153,14 +153,14 @@ export default async function HomePage() {
             <li key={tier.id} className="panel surface-lift p-4">
               <p className="text-[0.95rem] font-semibold text-ivory">{tier.name}</p>
               <p className="mt-1 text-sm text-ivory/70">
-                {tier.sponsors.length > 0 ? tier.sponsors.map((sponsor) => sponsor.name).join(", ") : "Open — no partner named yet."}
+                {tier.sponsors.length > 0 ? tier.sponsors.map((sponsor) => sponsor.name).join(", ") : "Open — partners will be announced soon."}
               </p>
             </li>
           ))}
         </ul>
         {publishedSponsors.length === 0 ? (
           <div className="mt-5 max-w-md">
-            <p className="text-sm text-ivory/70">No partnership is claimed until the organising committee approves the name.</p>
+            <p className="text-sm text-ivory/70">Partners will be announced here soon. Leave your email and we will let you know.</p>
             <NotifyForm topic="sponsors" targetNote={site.event.sponsorsTargetNote} />
           </div>
         ) : null}

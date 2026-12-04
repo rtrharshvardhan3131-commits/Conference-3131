@@ -644,7 +644,7 @@ export function RegistrationWizard({
         >
           {active === 4 ? (
             <div className="grid gap-4">
-              <p className="text-sm text-slate">A browser message is not confirmation. The registration is confirmed only after the payment is verified on the server.</p>
+              <p className="text-sm text-slate">Your seat is confirmed once your payment is verified. A message on your screen or in your banking app is not a confirmation on its own.</p>
               {applied ? <p className="text-sm text-slate">{applied.name} applied. {formatInrFromPaise(applied.discountPaise)} is taken off the open fee.</p> : null}
               <CopyRow label="Amount to pay" value={formatInrFromPaise(payablePaise)} />
               {gatewayReady ? (

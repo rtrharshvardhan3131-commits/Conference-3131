@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Register" }
 
 export default function RegisterPage() {
   return (
-    <Suspense fallback={<PageIntro eyebrow="RIY 2026–27" title="Register" summary="Loading registration status." />}>
+    <Suspense fallback={<PageIntro eyebrow="RIY 2026–27" title="Register" summary="Checking registration status…" />}>
       <RegisterBody />
     </Suspense>
   )
@@ -20,8 +20,8 @@ async function RegisterBody() {
   await connection()
   const site = await getCachedPublicSite()
   const summary = site.event.registrationOpen
-    ? "A place is confirmed only after payment is verified on the server."
-    : "Registration and Early Bird are opening soon. The form will unlock when the organising committee opens registration."
+    ? "Your seat is confirmed once your payment is verified, and we will email your delegate pass."
+    : "Registration and Early Bird are opening soon. The form will open as soon as registration begins."
   return (
     <>
       <section className="border-b border-[rgb(198_163_107_/_.3)] px-6 py-6 text-ivory lg:hidden">

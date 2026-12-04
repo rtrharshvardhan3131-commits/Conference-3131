@@ -23,11 +23,11 @@ export default async function PublicLayout({ children }: { children: React.React
       />
       {site.unavailable ? (
         <p className="border-b border-line bg-navy px-5 py-3 text-center text-sm text-ivory" role="status">
-          We&apos;ll be back shortly. The live conference record could not be loaded, so this page is showing the approved starting copy. Registration cannot be saved until the connection returns.
+          We&apos;re having a little trouble loading the latest updates, so some details may be slightly out of date. Registration can&apos;t be completed right now. Please check back in a few minutes.
         </p>
       ) : !site.configured ? (
         <p className="border-b border-line bg-navy px-5 py-2 text-center text-sm text-ivory/80">
-          Database not connected. This website is showing the approved initial conference information. Registration and administration need Supabase.
+          You&apos;re viewing our core conference information. Registration and live updates will be available shortly.
         </p>
       ) : null}
       <main id="content" className="w-full min-w-0 max-w-full flex-1 pb-24 lg:pb-0">

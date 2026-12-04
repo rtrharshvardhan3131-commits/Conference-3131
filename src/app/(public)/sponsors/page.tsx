@@ -25,7 +25,7 @@ export default async function SponsorsPage() {
         <div className="container-summit relative flex min-h-[52vh] flex-col justify-end py-14">
           <p className="text-xs tracking-[0.28em] text-gold uppercase">Partnerships</p>
           <h1 className="display mt-4 max-w-3xl text-5xl md:text-7xl">Stand with the Summit</h1>
-          <p className="mt-4 max-w-xl text-ivory/80">A conversation with the organising committee. Nothing is published, and no tier is reserved, until a partnership is approved.</p>
+          <p className="mt-4 max-w-xl text-ivory/80">Start a conversation with the organising committee. Partnership tiers are confirmed together with you, and no tier is held until we have agreed it.</p>
         </div>
       </section>
       <div className="container-summit py-16">
