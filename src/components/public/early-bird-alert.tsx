@@ -1,27 +1,106 @@
 "use client"
 
-import { useActionState, useMemo, useState } from "react"
+import { useActionState, useEffect, useRef, useState, type FormEvent } from "react"
 import { subscribeEarlyBirdAlert, type ActionState } from "@/app/actions/public"
-import { ROTARACT_CLUBS } from "@/domain/clubs"
+import { ClubPickerSheet } from "@/components/public/club-picker-sheet"
+import { earlyBirdAlertSchema } from "@/domain/schemas"
 
 const initial: ActionState = { ok: false, message: "" }
+const STORAGE_KEY = "sovereign-early-bird-draft"
 
-export function EarlyBirdAlertForm({ compact = false }: { compact?: boolean }) {
+type Draft = {
+  fullName: string
+  email: string
+  phone: string
+  club: string
+}
+
+const emptyDraft: Draft = { fullName: "", email: "", phone: "", club: "" }
+
+function readDraft(): Draft {
+  if (typeof window === "undefined") return emptyDraft
+  try {
+    const raw = sessionStorage.getItem(STORAGE_KEY)
+    if (!raw) return emptyDraft
+    return { ...emptyDraft, ...JSON.parse(raw) }
+  } catch {
+    return emptyDraft
+  }
+}
+
+export function EarlyBirdAlertForm() {
   const [state, action, pending] = useActionState(subscribeEarlyBirdAlert, initial)
-  const [clubQuery, setClubQuery] = useState("")
-  const clubs = useMemo(() => {
-    const q = clubQuery.trim().toLowerCase()
-    const list = [...ROTARACT_CLUBS]
-    if (!q) return list.slice(0, 12)
-    return list.filter((club) => club.toLowerCase().includes(q)).slice(0, 12)
-  }, [clubQuery])
+  const [draft, setDraft] = useState<Draft>(readDraft)
+  const [errors, setErrors] = useState<Partial<Record<keyof Draft, string>>>({})
+  const [clearedFor, setClearedFor] = useState<string | null>(null)
+  const formRef = useRef<HTMLFormElement>(null)
+
+  if (state.ok && state.message !== clearedFor) {
+    setClearedFor(state.message)
+    setDraft(emptyDraft)
+    setErrors({})
+    try {
+      sessionStorage.removeItem(STORAGE_KEY)
+    } catch {
+      /* ignore */
+    }
+  }
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(draft))
+    } catch {
+      /* ignore */
+    }
+  }, [draft])
+
+  function update<K extends keyof Draft>(key: K, value: Draft[K]) {
+    setDraft((current) => ({ ...current, [key]: value }))
+  }
+
+  function validateField(key: keyof Draft) {
+    const parsed = earlyBirdAlertSchema.safeParse({
+      ...draft,
+      phone: draft.phone,
+      companyWebsite: "",
+    })
+    if (parsed.success) {
+      setErrors((current) => ({ ...current, [key]: undefined }))
+      return
+    }
+    const issue = parsed.error.issues.find((item) => item.path[0] === key)
+    setErrors((current) => ({ ...current, [key]: issue?.message }))
+  }
+
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    const payload = {
+      fullName: draft.fullName,
+      email: draft.email,
+      phone: draft.phone,
+      club: draft.club,
+      companyWebsite: "",
+    }
+    const parsed = earlyBirdAlertSchema.safeParse(payload)
+    if (!parsed.success) {
+      event.preventDefault()
+      const next: Partial<Record<keyof Draft, string>> = {}
+      for (const issue of parsed.error.issues) {
+        const key = issue.path[0]
+        if (typeof key === "string" && !(key in next)) next[key as keyof Draft] = issue.message
+      }
+      setErrors(next)
+      const first = formRef.current?.querySelector("[data-invalid='true']") as HTMLElement | null
+      first?.scrollIntoView({ behavior: "smooth", block: "center" })
+      first?.focus()
+    }
+  }
 
   return (
-    <form action={action} className={`grid gap-4 ${compact ? "" : "md:grid-cols-2"}`} noValidate>
+    <form ref={formRef} action={action} onSubmit={onSubmit} className="grid gap-4" noValidate>
       {state.message ? (
         <p
           role="status"
-          className={`md:col-span-2 border px-4 py-3 text-sm ${
+          className={`border px-4 py-3 text-sm ${
             state.ok
               ? "border-gold bg-[rgb(198_163_107_/_.12)] text-ivory"
               : "border-cranberry-bright/50 bg-[rgb(210_33_99_/_.12)] text-ivory"
@@ -31,17 +110,21 @@ export function EarlyBirdAlertForm({ compact = false }: { compact?: boolean }) {
         </p>
       ) : null}
 
-      <label className="grid gap-2 text-sm font-medium text-ivory">
+      <label className="grid gap-2 text-sm font-medium text-ivory" data-invalid={errors.fullName ? "true" : undefined}>
         Name
         <input
           name="fullName"
           required
           autoComplete="name"
-          className="min-h-11 border border-[rgb(198_163_107_/_.35)] bg-navy px-3 text-base text-ivory"
+          value={draft.fullName}
+          onChange={(event) => update("fullName", event.target.value)}
+          onBlur={() => validateField("fullName")}
+          className="min-h-12 border border-[rgb(198_163_107_/_.35)] bg-navy px-3 text-base text-ivory"
         />
+        {errors.fullName ? <span className="text-sm text-cranberry-bright">{errors.fullName}</span> : null}
       </label>
 
-      <label className="grid gap-2 text-sm font-medium text-ivory">
+      <label className="grid gap-2 text-sm font-medium text-ivory" data-invalid={errors.email ? "true" : undefined}>
         Email
         <input
           name="email"
@@ -49,66 +132,68 @@ export function EarlyBirdAlertForm({ compact = false }: { compact?: boolean }) {
           required
           autoComplete="email"
           inputMode="email"
-          className="min-h-11 border border-[rgb(198_163_107_/_.35)] bg-navy px-3 text-base text-ivory"
+          value={draft.email}
+          onChange={(event) => update("email", event.target.value)}
+          onBlur={() => validateField("email")}
+          className="min-h-12 border border-[rgb(198_163_107_/_.35)] bg-navy px-3 text-base text-ivory"
         />
+        {errors.email ? <span className="text-sm text-cranberry-bright">{errors.email}</span> : null}
       </label>
 
-      <label className="grid gap-2 text-sm font-medium text-ivory">
-        WhatsApp number <span className="font-normal text-ivory/65">(optional)</span>
-        <input
-          name="phone"
-          type="tel"
-          autoComplete="tel"
-          inputMode="tel"
-          placeholder="10-digit Indian mobile"
-          className="min-h-11 border border-[rgb(198_163_107_/_.35)] bg-navy px-3 text-base text-ivory"
-        />
+      <label className="grid gap-2 text-sm font-medium text-ivory" data-invalid={errors.phone ? "true" : undefined}>
+        WhatsApp number <span className="font-normal text-ivory/70">(optional)</span>
+        <span className="flex min-h-12 overflow-hidden border border-[rgb(198_163_107_/_.35)] bg-navy">
+          <span className="inline-flex items-center border-r border-[rgb(198_163_107_/_.35)] px-3 text-sm text-ivory/80">+91</span>
+          <input
+            name="phone"
+            type="tel"
+            autoComplete="tel"
+            inputMode="numeric"
+            value={draft.phone}
+            onChange={(event) => update("phone", event.target.value.replace(/\D/g, "").slice(0, 10))}
+            onBlur={() => validateField("phone")}
+            placeholder="9876543210"
+            className="min-h-12 min-w-0 flex-1 bg-transparent px-3 text-base text-ivory outline-none"
+          />
+        </span>
+        {errors.phone ? <span className="text-sm text-cranberry-bright">{errors.phone}</span> : null}
       </label>
 
-      <label className="grid gap-2 text-sm font-medium text-ivory">
-        Club
-        <input
-          name="club"
-          list="district-3131-clubs"
-          required
-          value={clubQuery}
-          onChange={(event) => setClubQuery(event.target.value)}
-          placeholder="Search your Rotaract club"
-          className="min-h-11 border border-[rgb(198_163_107_/_.35)] bg-navy px-3 text-base text-ivory"
+      <div className="grid gap-2 text-sm font-medium text-ivory" data-invalid={errors.club ? "true" : undefined}>
+        <span>Club</span>
+        <ClubPickerSheet
+          value={draft.club}
+          onChange={(club) => {
+            update("club", club)
+            setErrors((current) => ({ ...current, club: undefined }))
+          }}
+          error={errors.club}
         />
-        <datalist id="district-3131-clubs">
-          {clubs.map((club) => (
-            <option key={club} value={club} />
-          ))}
-          <option value="Other" />
-        </datalist>
-      </label>
+      </div>
 
       <label className="absolute -left-[9999px]" aria-hidden="true">
         Website
         <input name="companyWebsite" tabIndex={-1} autoComplete="off" />
       </label>
 
-      <div className={compact ? "" : "md:col-span-2"}>
-        <button type="submit" disabled={pending} className="btn min-h-11 disabled:cursor-not-allowed">
-          {pending ? "Saving…" : "Get early-bird alert"}
-        </button>
-      </div>
+      <button type="submit" disabled={pending} className="btn flex min-h-12 w-full items-center justify-center text-base disabled:cursor-not-allowed">
+        {pending ? "Saving…" : "Get early-bird alert"}
+      </button>
     </form>
   )
 }
 
 export function EarlyBirdAlertSection() {
   return (
-    <section id="early-bird-alert" className="gateway-pad scroll-mt-24 py-11 md:py-14">
-      <div className="border border-[rgb(198_163_107_/_.28)] bg-panel p-5 md:p-8">
+    <section id="early-bird-alert" className="gateway-pad scroll-mt-24 py-8 sm:py-12">
+      <div className="mx-auto max-w-[34rem] border border-[rgb(198_163_107_/_.28)] bg-panel p-4 sm:p-6">
         <p className="eyebrow">Early Bird</p>
         <h2 className="section-title mt-2 text-ivory">Be first in line for Early Bird</h2>
         <div className="section-rule" aria-hidden="true" />
-        <p className="mt-3 max-w-2xl text-sm text-ivory/80">
+        <p className="mt-3 text-sm text-ivory/80 sm:text-base">
           Leave your details and we will write when Early Bird registration opens for The SOVEREIGN Summit.
         </p>
-        <div className="mt-6">
+        <div className="mt-5">
           <EarlyBirdAlertForm />
         </div>
       </div>

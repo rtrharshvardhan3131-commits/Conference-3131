@@ -55,7 +55,7 @@ export function HomeSlabsTimeline({
           ? "The open slab is marked below. Complete registration to secure your seat."
           : "No slab is open yet. Early Bird opens first, then Slab 1, Slab 2, and Final."}
       </p>
-      <ol className="mt-8 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+      <ol className="mt-8 grid gap-3 md:grid-cols-2">
         {slabs.map((slab) => {
           const isOpen = openId === slab.id
           const remaining = seatsLeft(slab)

@@ -41,8 +41,8 @@ async function RegisterBody() {
       <div className="hidden lg:block">
         <PageIntro eyebrow={site.event.rotaractYear} title={site.event.registrationOpen ? "Register" : "Early Bird alert"} summary={summary} />
       </div>
-      <div className="container-summit min-w-0 max-w-3xl py-5 lg:py-16">
-        <div className="border border-[rgb(198_163_107_/_.3)] bg-panel p-4 text-ivory md:p-6 [&_.panel]:bg-navy [&_.border-line]:border-[rgb(198_163_107_/_.25)] [&_input]:bg-navy [&_input]:text-ivory [&_select]:bg-navy [&_select]:text-ivory [&_label]:text-ivory [&_.text-slate]:text-ivory/80 [&_.text-ink]:text-ivory [&_.text-navy]:text-ivory [&_.bg-ivory]:bg-navy [&_.bg-paper]:bg-navy [&_.bg-paper]:text-ivory">
+      <div className="container-form min-w-0 py-5 sm:py-10">
+        <div className="border border-[rgb(198_163_107_/_.3)] bg-panel p-4 text-ivory sm:p-5 [&_.panel]:bg-navy [&_.border-line]:border-[rgb(198_163_107_/_.25)] [&_input]:bg-navy [&_input]:text-ivory [&_select]:bg-navy [&_select]:text-ivory [&_label]:text-ivory [&_.text-slate]:text-ivory/80 [&_.text-ink]:text-ivory [&_.text-navy]:text-ivory [&_.bg-ivory]:bg-navy [&_.bg-paper]:bg-navy [&_.bg-paper]:text-ivory">
           {site.event.registrationOpen ? (
             <RegistrationWizard
               slabs={site.slabs}

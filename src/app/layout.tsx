@@ -8,12 +8,14 @@ const display = Newsreader({
   weight: ["500", "600"],
   style: ["normal", "italic"],
   variable: "--font-display",
+  display: "swap",
 });
 
 const body = Figtree({
   subsets: ["latin"],
   weight: ["400", "500", "600"],
   variable: "--font-body",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -41,7 +43,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" data-scroll-behavior="smooth" className={`${display.variable} ${body.variable} h-full antialiased`}>
-      <body className="min-h-full">{children}</body>
+      <body className="min-h-[100dvh]">{children}</body>
     </html>
   );
 }

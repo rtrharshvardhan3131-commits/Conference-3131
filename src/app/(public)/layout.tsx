@@ -13,7 +13,7 @@ export default async function PublicLayout({ children }: { children: React.React
   const showSponsors = site.sponsorTiers.some((tier) => tier.sponsors.length > 0)
 
   return (
-    <div className="flex min-h-full w-full min-w-0 max-w-full flex-col">
+    <div className="flex min-h-[100dvh] w-full min-w-0 max-w-full flex-col">
       <a href="#content" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-ivory focus:px-4 focus:py-2 focus:text-navy">
         Skip to content
       </a>
@@ -37,7 +37,7 @@ export default async function PublicLayout({ children }: { children: React.React
           You&apos;re viewing our core conference information. Registration and live updates will be available shortly.
         </p>
       ) : null}
-      <main id="content" className="w-full min-w-0 max-w-full flex-1 pb-24 lg:pb-0">
+      <main id="content" className="w-full min-w-0 max-w-full flex-1 pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
         {children}
       </main>
       <RegisterBar registrationOpen={site.event.registrationOpen} />

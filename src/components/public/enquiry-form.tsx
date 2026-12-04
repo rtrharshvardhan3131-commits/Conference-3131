@@ -18,7 +18,7 @@ export function ContactForm() {
         <textarea name="message" required minLength={10} rows={6} className="min-h-11 border border-line bg-paper px-3 py-3 text-base text-navy" />
       </label>
       <Honeypot />
-      <button disabled={pending} className="btn disabled:cursor-not-allowed">
+      <button disabled={pending} className="btn flex min-h-12 w-full items-center justify-center text-base disabled:cursor-not-allowed">
         {pending ? "Sending…" : "Send message"}
       </button>
     </form>
@@ -39,7 +39,7 @@ export function SponsorshipForm() {
         <textarea name="message" required minLength={10} rows={6} className="min-h-11 border border-line bg-paper px-3 py-3 text-base text-navy" />
       </label>
       <Honeypot />
-      <button disabled={pending} className="btn">
+      <button disabled={pending} className="btn flex min-h-12 w-full items-center justify-center text-base">
         {pending ? "Sending…" : "Send enquiry"}
       </button>
     </form>
@@ -50,7 +50,7 @@ function Field({ label, name, type = "text", required = false }: { label: string
   return (
     <label className="grid gap-2 text-sm font-medium text-navy">
       {label}
-      <input name={name} type={type} required={required} className="min-h-11 border border-line bg-paper px-3 py-3 text-base text-navy" />
+      <input name={name} type={type} required={required} className="min-h-12 border border-line bg-paper px-3 py-3 text-base text-navy" />
     </label>
   )
 }

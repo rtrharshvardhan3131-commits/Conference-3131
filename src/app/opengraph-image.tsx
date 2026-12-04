@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og"
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"
 
-export const alt = "The SOVEREIGN Summit. Rotaract District 3131. 13–14 February 2027."
+export const alt = "The SOVEREIGN Summit. 13–14 Feb 2027. Rotaract District 3131."
 export const size = { width: 1200, height: 630 }
 export const contentType = "image/png"
 
@@ -23,29 +23,22 @@ export default async function OpenGraphImage() {
           height: "100%",
           display: "flex",
           flexDirection: "column",
-          justifyContent: "space-between",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 28,
           background: "#0b1220",
           color: "#f6f1e7",
-          padding: "64px",
+          padding: 48,
         }}
       >
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <div style={{ fontSize: 24, letterSpacing: 5, color: "#c6a36b" }}>ROTARACT DISTRICT 3131</div>
-          {logoSrc ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={logoSrc} width={120} height={120} alt="" style={{ borderRadius: 999 }} />
-          ) : null}
-        </div>
-        <div style={{ display: "flex", flexDirection: "column" }}>
-          <div style={{ fontSize: 28, color: "#c6a36b", fontStyle: "italic" }}>The</div>
-          <div style={{ fontSize: 72, lineHeight: 1, fontWeight: 600 }}>SOVEREIGN Summit</div>
-          <div style={{ marginTop: 20, fontSize: 30, color: "rgba(246,241,231,0.85)" }}>
-            Two Days. One Summit. A District United.
-          </div>
-        </div>
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 26, color: "#c6a36b" }}>
-          <div>13–14 February 2027</div>
-          <div>RIY 2026–27</div>
+        {logoSrc ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={logoSrc} width={220} height={220} alt="" style={{ borderRadius: 999 }} />
+        ) : null}
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+          <div style={{ fontSize: 56, fontWeight: 700, letterSpacing: -1 }}>SOVEREIGN Summit</div>
+          <div style={{ marginTop: 16, fontSize: 36, color: "#c6a36b" }}>13–14 Feb 2027</div>
+          <div style={{ marginTop: 10, fontSize: 24, color: "rgba(246,241,231,0.75)" }}>Rotaract District 3131</div>
         </div>
       </div>
     ),

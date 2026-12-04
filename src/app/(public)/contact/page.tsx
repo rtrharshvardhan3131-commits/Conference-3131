@@ -12,52 +12,42 @@ export const metadata: Metadata = {
 
 export default async function ContactPage() {
   const site = await getCachedPublicSite()
-  const hasPublicContact = Boolean(site.event.publicEmail || site.event.publicPhone)
+  const whatsapp = site.event.publicPhone ? whatsAppChatUrl(site.event.publicPhone) : null
 
   return (
     <>
-      <PageIntro
-        eyebrow="Write to us"
-        title="Contact"
-        summary="Send a message to the organising team. We read every note."
-      />
-      <div className="container-summit grid items-stretch gap-5 py-8 md:py-10 lg:grid-cols-2">
-        <div className="flex h-full flex-col justify-between border border-line bg-paper px-5 py-6 text-navy">
-          <div>
-            <p className="text-[0.65rem] tracking-[0.14em] text-gold-ink uppercase">Host clubs</p>
-            <p className="mt-1.5 font-serif text-2xl text-navy">Four clubs hosting the Summit.</p>
-            <div className="mt-4">
-              <HostClubsGrid tone="light" compact />
-            </div>
+      <PageIntro eyebrow="Write to us" title="Contact" summary="Send a message to the organising team. We read every note." />
+      <div className="container-form grid gap-5 py-8">
+        {site.event.publicEmail || whatsapp ? (
+          <div className="border border-line bg-paper p-4 text-navy sm:p-5">
+            <p className="text-sm font-semibold tracking-[0.14em] text-gold-ink uppercase">Reach us directly</p>
+            {site.event.publicEmail ? (
+              <a className="mt-3 flex min-h-12 items-center text-base font-semibold text-navy underline" href={`mailto:${site.event.publicEmail}`}>
+                {site.event.publicEmail}
+              </a>
+            ) : null}
+            {whatsapp ? (
+              <a className="btn mt-3 flex min-h-12 w-full items-center justify-center text-base" href={whatsapp} rel="noreferrer" target="_blank">
+                WhatsApp helpline
+              </a>
+            ) : site.event.publicPhone ? (
+              <a className="mt-3 flex min-h-12 items-center text-base font-semibold text-navy underline" href={`tel:${site.event.publicPhone}`}>
+                {site.event.publicPhone}
+              </a>
+            ) : null}
           </div>
-          {hasPublicContact ? (
-            <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
-              {site.event.publicEmail ? (
-                <div>
-                  <p className="text-xs tracking-[0.16em] text-gold-ink uppercase">Email</p>
-                  <a className="mt-2 inline-flex min-h-11 items-center font-semibold text-navy underline" href={`mailto:${site.event.publicEmail}`}>
-                    {site.event.publicEmail}
-                  </a>
-                </div>
-              ) : null}
-              {site.event.publicPhone ? (
-                <div>
-                  <p className="text-xs tracking-[0.16em] text-gold-ink uppercase">Phone / WhatsApp</p>
-                  <a className="mt-2 inline-flex min-h-11 items-center font-semibold text-navy underline" href={`tel:${site.event.publicPhone}`}>
-                    {site.event.publicPhone}
-                  </a>
-                  {whatsAppChatUrl(site.event.publicPhone) ? (
-                    <a className="btn mt-3 inline-flex min-h-11" href={whatsAppChatUrl(site.event.publicPhone) ?? "#"}>
-                      WhatsApp
-                    </a>
-                  ) : null}
-                </div>
-              ) : null}
-            </div>
-          ) : null}
-        </div>
-        <div className="h-full border border-line bg-paper px-6 py-8 text-navy">
+        ) : null}
+
+        <div className="border border-line bg-paper px-4 py-5 text-navy sm:px-5 sm:py-6">
           <ContactForm />
+        </div>
+
+        <div className="border border-line bg-paper px-4 py-5 text-navy sm:px-5">
+          <p className="text-[0.8rem] tracking-[0.14em] text-gold-ink uppercase">Host clubs</p>
+          <p className="mt-1.5 font-serif text-2xl text-navy">Four clubs hosting the Summit.</p>
+          <div className="mt-4">
+            <HostClubsGrid tone="light" compact />
+          </div>
         </div>
       </div>
     </>

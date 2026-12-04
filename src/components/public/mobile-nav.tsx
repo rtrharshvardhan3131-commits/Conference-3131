@@ -9,10 +9,7 @@ import { primaryNav } from "@/components/public/nav"
 function moreLinks(registrationOpen: boolean) {
   const links = [
     { href: "/contact", label: "Contact" },
-    {
-      href: registrationOpen ? "/register" : "/#early-bird-alert",
-      label: registrationOpen ? "Register now" : "Get early-bird alert",
-    },
+    { href: "/faq", label: "FAQ" },
     { href: "/privacy", label: "Privacy Policy" },
     { href: "/terms", label: "Terms and Conditions" },
     { href: "/refunds", label: "Refund and Cancellation Policy" },
@@ -54,6 +51,8 @@ export function MobileNav({
   const buttonRef = useRef<HTMLButtonElement>(null)
   const ignoreOpen = useRef(false)
   const menuEntry = useRef(false)
+  const ctaHref = registrationOpen ? "/register" : "/#early-bird-alert"
+  const ctaLabel = registrationOpen ? "Register now" : "Get early-bird alert"
 
   if (pathname !== menuPath) {
     setMenuPath(pathname)
@@ -164,41 +163,44 @@ export function MobileNav({
 
   function itemClass(href: string) {
     const current = pathOf(href) === pathname
-    return `flex min-h-12 touch-manipulation items-center border-b border-[rgb(198_163_107_/_.2)] py-3 text-lg ${current ? "text-cranberry-bright" : "text-ivory"}`
+    return `flex min-h-12 touch-manipulation items-center border-b border-[rgb(198_163_107_/_.2)] py-3.5 text-base font-semibold ${
+      current ? "text-cranberry-bright" : "text-ivory"
+    }`
   }
+
+  const navItems = primaryNav.filter((item) => {
+    if (item.href === "/") return false
+    if (item.href === "/speakers") return showSpeakers
+    if (item.href === "/venue") return showVenue
+    if (item.href === "/sponsors") return showSponsors
+    return true
+  })
 
   const panel = (
     <nav
       id={panelId}
-      className="fixed inset-0 z-[80] flex flex-col bg-navy text-ivory"
-      aria-label="Mobile"
+      className="fixed inset-0 z-[80] flex h-[100dvh] max-h-[100dvh] flex-col bg-navy text-ivory"
+      aria-label="Site menu"
       onClickCapture={onMenuClickCapture}
     >
-      <div className="flex items-center justify-end border-b border-[rgb(198_163_107_/_.3)] px-4 py-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
+      <div className="flex items-center justify-between border-b border-[rgb(198_163_107_/_.3)] px-4 py-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
+        <p className="text-sm font-semibold tracking-[0.14em] text-gold uppercase">Menu</p>
         <button
           type="button"
-          className="inline-flex h-11 min-w-11 touch-manipulation items-center justify-center border border-[rgb(198_163_107_/_.5)] px-4 text-sm font-semibold"
+          className="inline-flex h-12 min-w-12 touch-manipulation items-center justify-center border border-[rgb(198_163_107_/_.5)] px-4 text-sm font-semibold"
           onClick={() => closeMenu(false)}
         >
           Close
         </button>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        {primaryNav
-          .filter((item) => {
-            if (item.href === "/") return false
-            if (item.href === "/speakers") return showSpeakers
-            if (item.href === "/venue") return showVenue
-            if (item.href === "/sponsors") return showSponsors
-            return true
-          })
-          .map((item) => (
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4">
+        {navItems.map((item) => (
           <Link key={item.href} href={item.href} aria-current={pathOf(item.href) === pathname ? "page" : undefined} className={itemClass(item.href)}>
             {item.label}
           </Link>
         ))}
         {account ? (
-          <div className="border-b border-[rgb(198_163_107_/_.2)] text-lg text-ivory [&_a]:flex [&_a]:min-h-12 [&_a]:w-full [&_a]:touch-manipulation [&_a]:items-center [&_a]:py-3">
+          <div className="border-b border-[rgb(198_163_107_/_.2)] text-base text-ivory [&_a]:flex [&_a]:min-h-12 [&_a]:w-full [&_a]:touch-manipulation [&_a]:items-center [&_a]:py-3.5 [&_a]:font-semibold">
             {account}
           </div>
         ) : null}
@@ -208,6 +210,11 @@ export function MobileNav({
           </Link>
         ))}
       </div>
+      <div className="border-t border-[rgb(198_163_107_/_.3)] px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        <Link href={ctaHref} className="btn flex min-h-12 w-full items-center justify-center text-base">
+          {ctaLabel}
+        </Link>
+      </div>
     </nav>
   )
 
@@ -216,9 +223,10 @@ export function MobileNav({
       <button
         ref={buttonRef}
         type="button"
-        className="inline-flex h-11 min-h-11 min-w-11 touch-manipulation items-center justify-center border border-ink px-4 text-sm font-semibold text-ink"
+        className="inline-flex h-12 min-h-12 min-w-12 touch-manipulation items-center justify-center border border-ink px-4 text-sm font-semibold text-ink"
         aria-expanded={open}
         aria-controls={panelId}
+        aria-label="Open menu"
         onClick={openMenu}
       >
         Menu

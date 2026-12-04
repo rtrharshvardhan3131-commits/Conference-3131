@@ -39,8 +39,29 @@
 8. **A11y**
    - Gold focus rings; skip link; lazy club logos; priority hero mark.
 
+## Mobile-first addendum (phone-only audience)
+
+- **Layout:** Phone-first on every viewport. Marketing content capped ~1100px; forms ~560px (`container-form`). No separate desktop chrome.
+- **Header:** Logo + Menu only. Full-height sheet (`100dvh`) with ≥48px rows and primary CTA pinned at the bottom above the safe area.
+- **Sticky bottom bar:** Full-width “Get early-bird alert” / “Register now”. Hidden on `/register`, `/contact`, `/login`, and while `#early-bird-alert` is in view.
+- **Hero:** Logo (~168–190px) → title → tagline → date pills → primary button → compact countdown (DD/HH/MM; seconds hidden under `sm`). Share on WhatsApp under the CTAs.
+- **Forms:** Labels above fields; +91 WhatsApp prefix; club searchable bottom sheet; draft in `sessionStorage`; blur validation with text errors.
+- **Contact:** WhatsApp helpline button when `public_phone` is set.
+- **OG:** Large logo + “13–14 Feb 2027” for WhatsApp thumbnails.
+- **Deferred (note for later):** Delegate PWA + offline QR pass + bottom tabs; admin one-handed camera check-in; registration wizard camera compress / UPI return resilience (wizard not reopened while registration is closed).
+
+### Mobile check list (360 / 390)
+
+Verify in Chrome DevTools (portrait) and attach screenshots if needed:
+
+| Width | Home hero first screen | Bottom bar | Menu sheet | Early Bird form | Contact |
+| --- | --- | --- | --- | --- | --- |
+| 360px | title + dates + CTA visible | full width, safe area | 48px rows + bottom CTA | one column, club sheet | form usable |
+| 390px | same | same | same | same | same |
+| 320px | no horizontal overflow | same | same | same | same |
+
 ## Editor follow-up
 
 1. Apply `20261204160000_early_bird_alert_signups.sql` in Supabase before Early Bird signups can persist the new fields.
 2. Update live FAQ / page / highlight rows per `docs/COPY-CHANGES.md`.
-3. Optional: set `public_email` / `public_phone` in admin Settings so Contact and Footer show them.
+3. Optional: set `public_email` / `public_phone` in admin Settings so Contact and Footer show them (enables WhatsApp helpline).

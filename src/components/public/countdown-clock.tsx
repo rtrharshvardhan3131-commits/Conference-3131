@@ -15,10 +15,7 @@ function countdownParts(now: number, target: number, startDate: string, endDate:
   const hours = Math.floor((remaining % 86400000) / 3600000)
   const minutes = Math.floor((remaining % 3600000) / 60000)
   const seconds = Math.floor((remaining % 60000) / 1000)
-  const parts: Array<readonly [string, string, number]> = []
-  if (days > 0) parts.push(["days", "Days", days])
-  parts.push(["hours", "Hours", hours], ["minutes", "Minutes", minutes], ["seconds", "Seconds", seconds])
-  return { parts }
+  return { days, hours, minutes, seconds }
 }
 
 export function CountdownClock({
@@ -28,7 +25,6 @@ export function CountdownClock({
   endDate,
   timeZone,
   serverNow,
-  tone = "band",
 }: {
   target: number
   label: string
@@ -43,10 +39,9 @@ export function CountdownClock({
   useEffect(() => {
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
     if (reduceMotion) return
-    const update = () => setNow(Date.now())
-    const id = window.setInterval(update, 1000)
+    const id = window.setInterval(() => setNow(Date.now()), 1000)
     const onVisible = () => {
-      if (document.visibilityState === "visible") update()
+      if (document.visibilityState === "visible") setNow(Date.now())
     }
     document.addEventListener("visibilitychange", onVisible)
     return () => {
@@ -56,33 +51,39 @@ export function CountdownClock({
   }, [])
 
   const clock = countdownParts(now, target, startDate, endDate, timeZone)
-  const band = tone === "band" || tone === "rail"
 
   if ("status" in clock) {
-    return <p className={`text-lg font-semibold ${band ? "text-ivory" : "text-cranberry"}`}>{clock.status}</p>
+    return <p className="text-base font-semibold text-ivory">{clock.status}</p>
   }
 
-  const columns = clock.parts.length + 1
+  const units = [
+    { key: "days", label: "Days", value: clock.days, hideIfZero: true, alwaysMobile: true },
+    { key: "hours", label: "Hrs", value: clock.hours },
+    { key: "minutes", label: "Min", value: clock.minutes },
+    { key: "seconds", label: "Sec", value: clock.seconds, desktopOnly: true },
+  ].filter((unit) => {
+    if (unit.hideIfZero && unit.value <= 0) return false
+    return true
+  })
 
   return (
-    <div
-      className="grid gap-4 md:items-end"
-      style={{ gridTemplateColumns: `minmax(0,1.1fr) repeat(${clock.parts.length}, minmax(0,1fr))` }}
-      aria-live="polite"
-    >
-      <p className="eyebrow md:pr-3">{label}</p>
-      {clock.parts.map(([unit, partLabel, value], index) => (
-        <div
-          key={unit}
-          className={`text-center ${index > 0 ? "md:border-l md:border-[rgb(198_163_107_/_.25)]" : ""} md:px-2`}
-        >
-          <p className="font-serif text-[clamp(1.75rem,4vw,2.65rem)] leading-none font-semibold text-ivory tabular-nums">
-            {String(value).padStart(2, "0")}
-          </p>
-          <p className="mt-1.5 text-[0.6rem] tracking-[0.14em] text-gold uppercase">{partLabel}</p>
-        </div>
-      ))}
-      <span className="sr-only">{columns} countdown units</span>
+    <div aria-live="polite">
+      <p className="eyebrow mb-2">{label}</p>
+      <div className="flex items-end justify-between gap-1 sm:gap-2">
+        {units.map((unit, index) => (
+          <div
+            key={unit.key}
+            className={`min-w-0 flex-1 text-center ${unit.desktopOnly ? "hidden sm:block" : ""} ${
+              index > 0 ? "border-l border-[rgb(198_163_107_/_.25)]" : ""
+            }`}
+          >
+            <p className="font-serif text-[clamp(1.35rem,6.5vw,2.1rem)] leading-none font-semibold text-ivory tabular-nums">
+              {String(unit.value).padStart(2, "0")}
+            </p>
+            <p className="mt-1 text-[0.7rem] tracking-[0.12em] text-gold uppercase">{unit.label}</p>
+          </div>
+        ))}
+      </div>
     </div>
   )
 }

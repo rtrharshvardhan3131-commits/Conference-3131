@@ -39,6 +39,7 @@ export default async function HomePage() {
         startDate={site.event.startDate}
         endDate={site.event.endDate}
         timeZone={site.event.timezone}
+        shareUrl={process.env.NEXT_PUBLIC_APP_URL ?? "https://sovereign.rotaract3131.org"}
       />
 
       {!site.event.registrationOpen ? <EarlyBirdAlertSection /> : null}
@@ -51,13 +52,13 @@ export default async function HomePage() {
         <p className="eyebrow">At a glance</p>
         <h2 className="section-title mt-2">The district, gathered</h2>
         <div className="section-rule" aria-hidden="true" />
-        <div className="mt-6 grid gap-3 md:grid-cols-4">
-          <article className="panel flex flex-col justify-end p-5 md:col-span-2 md:min-h-[200px]">
-            <p className="font-serif text-[clamp(2.1rem,4vw,3.4rem)] leading-none text-ivory">2 days</p>
-            <p className="mt-1 font-serif text-[clamp(1.8rem,3.4vw,3rem)] italic leading-none text-cranberry-bright">1 night</p>
+        <div className="mt-6 grid gap-3 md:grid-cols-2">
+          <article className="panel flex flex-col justify-end p-4 sm:p-5">
+            <p className="font-serif text-[clamp(2rem,8vw,3rem)] leading-none text-ivory">2 days</p>
+            <p className="mt-1 font-serif text-[clamp(1.7rem,7vw,2.6rem)] italic leading-none text-cranberry-bright">1 night</p>
             <p className="mt-3 text-sm text-ivory/80">Residential district conference format</p>
           </article>
-          <article className="panel flex flex-col justify-end p-5">
+          <article className="panel flex flex-col justify-end p-4 sm:p-5">
             <p className="eyebrow">Scale</p>
             <p className="mt-2 font-serif text-3xl text-ivory">About {site.event.planningAttendance}</p>
             <p className="mt-1 text-sm text-ivory/80">delegates planned</p>
@@ -66,9 +67,9 @@ export default async function HomePage() {
             <EarlyBirdTile slabs={site.slabs} registrationOpen={site.event.registrationOpen} />
           </Suspense>
           {venueGlance ? (
-            <article className="panel flex flex-col justify-end p-5 md:col-span-4">
+            <article className="panel flex flex-col justify-end p-4 sm:p-5 md:col-span-2">
               <p className="eyebrow">Setting</p>
-              <p className="mt-2 font-serif text-xl text-ivory md:text-2xl">{venueGlance}</p>
+              <p className="mt-2 font-serif text-xl text-ivory sm:text-2xl">{venueGlance}</p>
             </article>
           ) : null}
         </div>
@@ -77,17 +78,17 @@ export default async function HomePage() {
       <HomeSlabsTimeline slabs={site.slabs} registrationOpen={site.event.registrationOpen} />
 
       <section className="gateway-pad py-11 md:py-14">
-        <div className="grid items-start gap-8 lg:grid-cols-[0.9fr_1.1fr]">
+        <div className="grid items-start gap-6 md:grid-cols-2 md:gap-8">
           <div>
             <p className="eyebrow">Delegate benefits</p>
             <h2 className="section-title mt-2">What registration gathers</h2>
             <div className="section-rule" aria-hidden="true" />
-            <p className="mt-3 max-w-xl text-sm text-ivory/80">
+            <p className="mt-3 max-w-xl text-sm text-ivory/80 sm:text-base">
               Here is what we are planning for delegates. Specific inclusions will be shared as they are confirmed.
             </p>
             <Link
               href={site.event.registrationOpen ? "/register" : "/#early-bird-alert"}
-              className="btn mt-5 inline-flex min-h-11"
+              className="btn mt-5 flex min-h-12 w-full items-center justify-center text-base sm:inline-flex sm:w-auto"
             >
               {site.event.registrationOpen ? "Register now" : "Get early-bird alert"}
             </Link>
