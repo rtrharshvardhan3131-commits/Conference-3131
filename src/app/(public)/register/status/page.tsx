@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { Suspense } from "react"
 import { connection } from "next/server"
 import { PageIntro } from "@/components/public/page-intro"
+import { SummitLoader } from "@/components/ui/summit-loader"
 
 export const metadata: Metadata = { title: "My registration", robots: { index: false, follow: false } }
 
@@ -12,7 +13,7 @@ const notices: Record<string, string> = {
 
 export default function StatusPage({ searchParams }: { searchParams: Promise<{ notice?: string }> }) {
   return (
-      <Suspense fallback={<PageIntro eyebrow="Registration" title="My registration" summary="Looking up the registration." />}>
+    <Suspense fallback={<SummitLoader label="Looking up your registration" fullscreen />}>
       <StatusBody searchParams={searchParams} />
     </Suspense>
   )

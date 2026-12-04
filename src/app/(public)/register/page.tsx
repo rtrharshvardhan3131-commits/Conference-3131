@@ -4,6 +4,7 @@ import { Suspense } from "react"
 import { connection } from "next/server"
 import { RegistrationWizard } from "@/components/register/wizard"
 import { PageIntro } from "@/components/public/page-intro"
+import { SummitLoader } from "@/components/ui/summit-loader"
 import { isEasebuzzConfigured, supabaseSecretKey } from "@/lib/env"
 import { getCachedPublicSite } from "@/server/content"
 
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
 
 export default function RegisterPage() {
   return (
-    <Suspense fallback={<PageIntro eyebrow="RIY 2026–27" title="Register" summary="Checking registration status…" />}>
+    <Suspense fallback={<SummitLoader label="Opening registration" fullscreen />}>
       <RegisterBody />
     </Suspense>
   )

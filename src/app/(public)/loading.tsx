@@ -1,9 +1,5 @@
-import { PageSkeleton } from "@/components/ui/page-skeleton"
+import { SummitLoader } from "@/components/ui/summit-loader"
 
 export default function Loading() {
-  return (
-    <div className="container-summit py-10">
-      <PageSkeleton label="Opening this page" />
-    </div>
-  )
+  return <SummitLoader label="Opening this page" fullscreen />
 }

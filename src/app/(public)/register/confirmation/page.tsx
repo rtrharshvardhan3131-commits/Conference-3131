@@ -5,6 +5,7 @@ import { connection } from "next/server"
 import { RegistrationPass } from "@/components/public/registration-pass"
 import { StatusTracker } from "@/components/public/status-tracker"
 import { PageIntro } from "@/components/public/page-intro"
+import { SummitLoader } from "@/components/ui/summit-loader"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { supabaseSecretKey } from "@/lib/env"
 import { readRegistrationAccess } from "@/server/access-cookie"
@@ -19,7 +20,7 @@ export default function ConfirmationPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
   return (
-    <Suspense fallback={<PageIntro eyebrow="Registration" title="Checking your registration" summary="This takes a moment." />}>
+    <Suspense fallback={<SummitLoader label="Checking your registration" fullscreen />}>
       <ConfirmationBody searchParams={searchParams} />
     </Suspense>
   )
