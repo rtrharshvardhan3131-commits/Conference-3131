@@ -9,18 +9,39 @@ import { PrimaryLinks } from "@/components/public/primary-links"
 export function SiteHeader({
   account,
   registrationOpen = false,
+  showSpeakers = false,
+  showVenue = false,
+  showSponsors = false,
 }: {
   account: ReactNode
   registrationOpen?: boolean
+  showSpeakers?: boolean
+  showVenue?: boolean
+  showSponsors?: boolean
 }) {
-  const registerLabel = registrationOpen ? "Register now" : "Registration opening soon"
+  const ctaHref = registrationOpen ? "/register" : "/#early-bird-alert"
+  const ctaLabel = registrationOpen ? "Register now" : "Get early-bird alert"
   return (
     <header className="gateway-topbar sticky top-0 z-50 w-full max-w-full">
-      <div className="flex min-h-[64px] w-full items-center gap-3 px-4 py-2 lg:hidden">
+      <div className="flex min-h-[64px] w-full items-center gap-2 px-3 py-2 sm:gap-3 sm:px-4 lg:hidden">
         <Link href="/" className="min-w-0 flex-1" aria-label="Rotaract District 3131 home">
           <DistrictLogo priority className="h-8 w-auto max-w-[min(100%,168px)]" />
         </Link>
-        <MobileNav account={account} registrationOpen={registrationOpen} />
+        <Link
+          href={ctaHref}
+          className={`inline-flex min-h-11 shrink-0 items-center px-3 text-sm font-semibold ${
+            registrationOpen ? "btn" : "btn-quiet"
+          }`}
+        >
+          {registrationOpen ? "Register" : "Early Bird"}
+        </Link>
+        <MobileNav
+          account={account}
+          registrationOpen={registrationOpen}
+          showSpeakers={showSpeakers}
+          showVenue={showVenue}
+          showSponsors={showSponsors}
+        />
       </div>
 
       <div className="hidden min-h-[68px] lg:block">
@@ -29,15 +50,20 @@ export function SiteHeader({
             <DistrictLogo priority className="h-10 w-auto" />
           </Link>
           <nav className="flex min-w-0 flex-1 items-center justify-center gap-5 text-[13px] font-semibold text-ink" aria-label="Primary">
-            <PrimaryLinks />
+            <PrimaryLinks
+              registrationOpen={registrationOpen}
+              showSpeakers={showSpeakers}
+              showVenue={showVenue}
+              showSponsors={showSponsors}
+            />
           </nav>
           <div className="flex shrink-0 items-center gap-4">
             <span className="text-sm font-semibold text-ink/75 [&_a]:text-ink [&_a]:hover:text-cranberry-deep">{account}</span>
             <Link
-              href="/register"
-              className={registrationOpen ? "btn inline-flex px-4 text-sm" : "btn-quiet inline-flex px-4 text-sm"}
+              href={ctaHref}
+              className={registrationOpen ? "btn inline-flex min-h-11 px-4 text-sm" : "btn-quiet inline-flex min-h-11 px-4 text-sm"}
             >
-              {registerLabel}
+              {ctaLabel}
             </Link>
           </div>
         </div>

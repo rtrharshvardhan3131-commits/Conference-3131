@@ -54,6 +54,25 @@ export const interestSchema = z.object({
   companyWebsite: z.string().max(0).optional().default(""),
 })
 
+export const earlyBirdAlertSchema = z.object({
+  fullName: z.string().trim().min(2, "Enter your name").max(120),
+  email: emailSchema,
+  phone: z
+    .string()
+    .trim()
+    .optional()
+    .default("")
+    .transform((value) => value.replace(/[\s()-]/g, ""))
+    .refine((value) => value === "" || /^(\+91)?[6-9]\d{9}$/.test(value), "Enter a valid Indian mobile number"),
+  club: z
+    .string()
+    .trim()
+    .min(2, "Select your club")
+    .max(160)
+    .refine((value) => value === "Other" || isDistrictClub(value), "Select a District 3131 club or Other"),
+  companyWebsite: z.string().max(0).optional().default(""),
+})
+
 export const contactSchema = z.object({
   name: z.string().trim().min(2).max(120),
   email: emailSchema,

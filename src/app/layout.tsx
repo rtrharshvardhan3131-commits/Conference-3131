@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     "Two Days. One Summit. A District United. Rotaract District 3131, 13–14 February 2027.",
   openGraph: {
     title: "The SOVEREIGN Summit",
-    description: "Two Days. One Summit. A District United. 13–14 February 2027. Venue coming soon.",
+    description: "Two Days. One Summit. A District United. Rotaract District 3131 · 13–14 February 2027.",
     url: process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000",
     siteName: "The SOVEREIGN Summit",
     type: "website",

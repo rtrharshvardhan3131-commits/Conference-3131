@@ -1,5 +1,7 @@
 "use client"
 
+import Link from "next/link"
+
 export default function GlobalError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
     <html lang="en">
@@ -12,9 +14,9 @@ export default function GlobalError({ reset }: { error: Error & { digest?: strin
               <button type="button" onClick={reset} style={{ minHeight: "2.75rem", padding: "0 1rem", background: "#d22163", color: "#fff", border: 0, font: "inherit" }}>
                 Try again
               </button>
-              <a href="/" style={{ minHeight: "2.75rem", display: "inline-flex", alignItems: "center", padding: "0 1rem", color: "#172033" }}>
+              <Link href="/" style={{ minHeight: "2.75rem", display: "inline-flex", alignItems: "center", padding: "0 1rem", color: "#172033" }}>
                 Home
-              </a>
+              </Link>
             </div>
           </div>
         </main>

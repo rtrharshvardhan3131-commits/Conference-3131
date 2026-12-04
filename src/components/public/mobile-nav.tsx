@@ -7,15 +7,21 @@ import { createPortal } from "react-dom"
 import { primaryNav } from "@/components/public/nav"
 
 function moreLinks(registrationOpen: boolean) {
-  return [
-    { href: "/register/status", label: "My registration" },
+  const links = [
     { href: "/contact", label: "Contact" },
-    { href: "/register", label: registrationOpen ? "Register now" : "Registration opening soon" },
+    {
+      href: registrationOpen ? "/register" : "/#early-bird-alert",
+      label: registrationOpen ? "Register now" : "Get early-bird alert",
+    },
     { href: "/privacy", label: "Privacy Policy" },
     { href: "/terms", label: "Terms and Conditions" },
     { href: "/refunds", label: "Refund and Cancellation Policy" },
     { href: "/accessibility", label: "Accessibility" },
-  ] as const
+  ]
+  if (registrationOpen) {
+    links.unshift({ href: "/register/status", label: "My registration" })
+  }
+  return links
 }
 
 function pathOf(href: string) {
@@ -30,9 +36,15 @@ function subscribe() {
 export function MobileNav({
   account,
   registrationOpen = false,
+  showSpeakers = false,
+  showVenue = false,
+  showSponsors = false,
 }: {
   account: ReactNode
   registrationOpen?: boolean
+  showSpeakers?: boolean
+  showVenue?: boolean
+  showSponsors?: boolean
 }) {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
@@ -172,7 +184,15 @@ export function MobileNav({
         </button>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        {primaryNav.filter((item) => item.href !== "/").map((item) => (
+        {primaryNav
+          .filter((item) => {
+            if (item.href === "/") return false
+            if (item.href === "/speakers") return showSpeakers
+            if (item.href === "/venue") return showVenue
+            if (item.href === "/sponsors") return showSponsors
+            return true
+          })
+          .map((item) => (
           <Link key={item.href} href={item.href} aria-current={pathOf(item.href) === pathname ? "page" : undefined} className={itemClass(item.href)}>
             {item.label}
           </Link>
@@ -196,7 +216,7 @@ export function MobileNav({
       <button
         ref={buttonRef}
         type="button"
-        className="inline-flex h-11 min-w-11 touch-manipulation items-center justify-center border border-ink px-4 text-sm font-semibold text-ink"
+        className="inline-flex h-11 min-h-11 min-w-11 touch-manipulation items-center justify-center border border-ink px-4 text-sm font-semibold text-ink"
         aria-expanded={open}
         aria-controls={panelId}
         onClick={openMenu}

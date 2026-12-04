@@ -1,7 +1,7 @@
 "use client"
 
 import { usePathname } from "next/navigation"
-import { useEffect, useId, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react"
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 
 function pathOf(href: string) {
@@ -9,22 +9,24 @@ function pathOf(href: string) {
   return path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path
 }
 
+function subscribe() {
+  return () => {}
+}
+
 export function MobileSheet({ children, label = "Menu" }: { children: ReactNode; label?: string }) {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
-  const [mounted, setMounted] = useState(false)
+  const [menuPath, setMenuPath] = useState(pathname)
+  const mounted = useSyncExternalStore(subscribe, () => true, () => false)
   const panelId = useId()
   const buttonRef = useRef<HTMLButtonElement>(null)
   const ignoreOpen = useRef(false)
   const menuEntry = useRef(false)
 
-  useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  useLayoutEffect(() => {
-    setOpen(false)
-  }, [pathname])
+  if (pathname !== menuPath) {
+    setMenuPath(pathname)
+    if (open) setOpen(false)
+  }
 
   useEffect(() => {
     function onPop() {

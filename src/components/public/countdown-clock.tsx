@@ -42,12 +42,8 @@ export function CountdownClock({
 
   useEffect(() => {
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    if (reduceMotion) {
-      setNow(Date.now())
-      return
-    }
+    if (reduceMotion) return
     const update = () => setNow(Date.now())
-    update()
     const id = window.setInterval(update, 1000)
     const onVisible = () => {
       if (document.visibilityState === "visible") update()

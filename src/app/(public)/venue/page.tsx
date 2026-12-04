@@ -1,10 +1,12 @@
 import type { Metadata } from "next"
-import { NotifyForm } from "@/components/public/notify-form"
+import Link from "next/link"
 import { PageIntro } from "@/components/public/page-intro"
-import { ComingSoon } from "@/components/ui/badge"
 import { getCachedPublicSite } from "@/server/content"
 
-export const metadata: Metadata = { title: "Venue" }
+export const metadata: Metadata = {
+  title: "Venue",
+  description: "Venue details for The SOVEREIGN Summit, Rotaract District 3131.",
+}
 
 export default async function VenuePage() {
   const site = await getCachedPublicSite()
@@ -21,43 +23,46 @@ export default async function VenuePage() {
         ["Guidelines", site.venue.guidelines],
       ]
     : []
+
   return (
     <>
       <PageIntro
         eyebrow="Place"
-        title={published ? site.venue.name ?? "Venue" : "Venue Announcement Coming Soon"}
-        summary={published ? site.venue.address ?? undefined : `Preferred region: ${site.venue.region}. The final venue will be published after the District Rotaract Representative approves it.`}
+        title={published ? site.venue.name ?? "Venue" : "Venue"}
+        summary={
+          published
+            ? site.venue.address ?? undefined
+            : `Preferred region: ${site.venue.region}. The final venue will be announced soon.`
+        }
       />
-      <div className="container-summit py-16">
+      <div className="container-summit py-12 md:py-16">
         {published ? (
-          <dl className="max-w-3xl divide-y divide-line border-y border-line">
-            {blocks.filter(([, value]) => value).map(([label, value]) => (
-              <div key={String(label)} className="grid gap-2 py-6 md:grid-cols-[14rem_1fr]">
-                <dt className="text-sm tracking-[0.16em] text-gold-ink uppercase">{label}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
+          <dl className="max-w-3xl divide-y divide-[rgb(198_163_107_/_.22)] border-y border-[rgb(198_163_107_/_.22)] text-ivory">
+            {blocks
+              .filter(([, value]) => value)
+              .map(([label, value]) => (
+                <div key={String(label)} className="grid gap-2 py-6 md:grid-cols-[14rem_1fr]">
+                  <dt className="text-sm tracking-[0.16em] text-gold uppercase">{label}</dt>
+                  <dd className="text-ivory/85">{value}</dd>
+                </div>
+              ))}
             {site.venue.mapUrl ? (
               <div className="py-6">
-                <a className="underline decoration-gold underline-offset-4" href={site.venue.mapUrl}>Open the map</a>
+                <a className="underline decoration-gold underline-offset-4" href={site.venue.mapUrl}>
+                  Open the map
+                </a>
               </div>
             ) : null}
           </dl>
         ) : (
-          <div className="grid max-w-2xl gap-8">
-            <p className="text-slate">Room assignments are never published on this page. They will be visible only to the relevant delegate and authorised administrators.</p>
-            <section className="border border-line bg-paper p-5">
-              <ComingSoon />
-              <h2 className="mt-3 font-serif text-3xl text-navy">Map</h2>
-              <p className="mt-2 text-slate">The map stays unpublished until the venue is approved.</p>
-            </section>
-            <section className="border border-line bg-paper p-5">
-              <ComingSoon />
-              <h2 className="mt-3 font-serif text-3xl text-navy">Travel from Pune</h2>
-              <p className="mt-2 text-slate">To be announced. Transport options will be published with the venue.</p>
-              {site.event.venueTargetNote ? <p className="mt-2 text-sm text-slate">{site.event.venueTargetNote}</p> : null}
-            </section>
-            <NotifyForm topic="venue" targetNote={site.event.venueTargetNote} />
+          <div className="max-w-xl border border-[rgb(198_163_107_/_.28)] bg-panel p-6 text-ivory md:p-8">
+            <p className="font-serif text-3xl text-ivory">Venue drops soon</p>
+            <p className="mt-3 text-sm text-ivory/80">
+              Preferred region: {site.venue.region}. Get an early-bird alert and we will write when the venue is announced.
+            </p>
+            <Link href="/#early-bird-alert" className="btn mt-6 inline-flex min-h-11">
+              Get early-bird alert
+            </Link>
           </div>
         )}
       </div>

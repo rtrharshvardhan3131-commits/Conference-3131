@@ -8,13 +8,20 @@ import { getCachedPublicSite } from "@/server/content"
 
 export default async function PublicLayout({ children }: { children: React.ReactNode }) {
   const site = await getCachedPublicSite()
+  const showSpeakers = site.speakers.length > 0
+  const showVenue = site.venue.status === "published" && Boolean(site.venue.name)
+  const showSponsors = site.sponsorTiers.some((tier) => tier.sponsors.length > 0)
+
   return (
     <div className="flex min-h-full w-full min-w-0 max-w-full flex-col">
-      <a href="#content" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-ivory focus:px-4 focus:py-2">
+      <a href="#content" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-ivory focus:px-4 focus:py-2 focus:text-navy">
         Skip to content
       </a>
       <SiteHeader
         registrationOpen={site.event.registrationOpen}
+        showSpeakers={showSpeakers}
+        showVenue={showVenue}
+        showSponsors={showSponsors}
         account={
           <Suspense fallback={null}>
             <AccountLink />
@@ -35,7 +42,12 @@ export default async function PublicLayout({ children }: { children: React.React
       </main>
       <RegisterBar registrationOpen={site.event.registrationOpen} />
       <RegisterFooterGate>
-        <SiteFooter site={site} />
+        <SiteFooter
+          site={site}
+          showSpeakers={showSpeakers}
+          showVenue={showVenue}
+          showSponsors={showSponsors}
+        />
       </RegisterFooterGate>
     </div>
   )

@@ -3,7 +3,7 @@
 import { headers } from "next/headers"
 import { ZodError } from "zod"
 import { matchDistrictMembers, normalizeRotaryId, type DistrictMemberLookup } from "@/domain/district-members"
-import { contactSchema, interestSchema, sponsorshipSchema } from "@/domain/schemas"
+import { contactSchema, earlyBirdAlertSchema, interestSchema, sponsorshipSchema } from "@/domain/schemas"
 import { isSupabaseConfigured } from "@/lib/env"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { sendEnquiryAcknowledgement } from "@/server/email"
@@ -210,6 +210,42 @@ export async function subscribeInterest(_previous: ActionState, formData: FormDa
     return { ok: true, message: error?.code === "23505" ? "You're already on this list." : "You're on the list. We'll write when this is published." }
   } catch (error) {
     if (error instanceof ZodError) return { ok: false, message: error.issues[0]?.message ?? "Enter a valid email address." }
+    return { ok: false, message: checkoutErrorMessage(error) }
+  }
+}
+
+export async function subscribeEarlyBirdAlert(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  try {
+    if (!isSupabaseConfigured()) return { ok: false, message: publicError("APP:unconfigured") }
+    const parsed = earlyBirdAlertSchema.parse({
+      fullName: formData.get("fullName"),
+      email: formData.get("email"),
+      phone: formData.get("phone") ?? "",
+      club: formData.get("club"),
+      companyWebsite: formData.get("companyWebsite") ?? "",
+    })
+    if (parsed.companyWebsite) return { ok: true, message: "You're on the Early Bird list." }
+    const headerStore = await headers()
+    await limit("early_bird", `${clientAddress(headerStore)}:${parsed.email}`, 6)
+    const admin = createAdminClient()
+    const payload = {
+      email: parsed.email,
+      topic: "early_bird",
+      full_name: parsed.fullName,
+      phone: parsed.phone || null,
+      club: parsed.club,
+    }
+    const { error } = await admin.from("interest_signups").insert(payload)
+    if (error?.code === "23505") {
+      return { ok: true, message: "You're already on the Early Bird alert list." }
+    }
+    if (error) {
+      logServerError("early_bird_signup", error)
+      return { ok: false, message: "We could not save your alert just now. Please try again shortly." }
+    }
+    return { ok: true, message: "You're on the list. We'll write when Early Bird opens." }
+  } catch (error) {
+    if (error instanceof ZodError) return { ok: false, message: error.issues[0]?.message ?? "Check the form and try again." }
     return { ok: false, message: checkoutErrorMessage(error) }
   }
 }

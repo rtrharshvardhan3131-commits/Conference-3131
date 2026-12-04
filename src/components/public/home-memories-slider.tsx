@@ -1,33 +1,41 @@
 "use client"
 
 import Image from "next/image"
-import { useEffect, useEffectEvent, useRef, useState } from "react"
+import { useEffect, useState, useSyncExternalStore } from "react"
 import { previousConferences } from "@/content/previous-conferences"
 
 const INTERVAL_MS = 4800
+
+function subscribeReduceMotion(onStoreChange: () => void) {
+  const media = window.matchMedia("(prefers-reduced-motion: reduce)")
+  media.addEventListener("change", onStoreChange)
+  return () => media.removeEventListener("change", onStoreChange)
+}
+
+function getReduceMotion() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches
+}
 
 export function HomeMemoriesSlider() {
   const slides = previousConferences
   const [index, setIndex] = useState(0)
   const [paused, setPaused] = useState(false)
-  const reduceMotion = useRef(false)
+  const reduceMotion = useSyncExternalStore(subscribeReduceMotion, getReduceMotion, () => false)
   const total = slides.length
 
-  const goTo = useEffectEvent((next: number) => {
-    setIndex(((next % total) + total) % total)
-  })
-
   useEffect(() => {
-    reduceMotion.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  }, [])
-
-  useEffect(() => {
-    if (paused || reduceMotion.current || total < 2) return
-    const id = window.setInterval(() => goTo(index + 1), INTERVAL_MS)
+    if (paused || reduceMotion || total < 2) return
+    const id = window.setInterval(() => {
+      setIndex((current) => (current + 1) % total)
+    }, INTERVAL_MS)
     return () => window.clearInterval(id)
-  }, [index, paused, total])
+  }, [paused, reduceMotion, total])
 
   const current = slides[index]
+
+  function goTo(next: number) {
+    setIndex(((next % total) + total) % total)
+  }
 
   return (
     <section
@@ -47,25 +55,15 @@ export function HomeMemoriesSlider() {
             <p className="eyebrow">From the district</p>
             <h2 className="section-title mt-2">Previous conferences</h2>
             <div className="section-rule" aria-hidden="true" />
-            <p className="mt-3 max-w-xl text-sm text-ivory/70">
+            <p className="mt-3 max-w-xl text-sm text-ivory/80">
               Moments from earlier Rotaract District 3131 conferences.
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              className="btn-ghost min-h-10 min-w-10 px-0 text-sm"
-              aria-label="Previous photo"
-              onClick={() => goTo(index - 1)}
-            >
+            <button type="button" className="btn-ghost min-h-11 min-w-11 px-0 text-sm" aria-label="Previous photo" onClick={() => goTo(index - 1)}>
               ‹
             </button>
-            <button
-              type="button"
-              className="btn-ghost min-h-10 min-w-10 px-0 text-sm"
-              aria-label="Next photo"
-              onClick={() => goTo(index + 1)}
-            >
+            <button type="button" className="btn-ghost min-h-11 min-w-11 px-0 text-sm" aria-label="Next photo" onClick={() => goTo(index + 1)}>
               ›
             </button>
           </div>
@@ -77,7 +75,7 @@ export function HomeMemoriesSlider() {
           className="flex w-full"
           style={{
             transform: `translate3d(-${index * 100}%, 0, 0)`,
-            transition: reduceMotion.current ? undefined : "transform 700ms cubic-bezier(0.22, 1, 0.36, 1)",
+            transition: reduceMotion ? undefined : "transform 700ms cubic-bezier(0.22, 1, 0.36, 1)",
           }}
         >
           {slides.map((slide, slideIndex) => (
@@ -104,7 +102,7 @@ export function HomeMemoriesSlider() {
             {String(index + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
           </p>
           <p className="mt-1 font-serif text-xl text-ivory md:text-2xl">{current.title}</p>
-          <p className="mt-0.5 text-sm text-ivory/75">{current.detail}</p>
+          <p className="mt-0.5 text-sm text-ivory/80">{current.detail}</p>
         </div>
       </div>
 

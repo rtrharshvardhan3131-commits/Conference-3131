@@ -30,7 +30,7 @@ export async function RegistrationPass({
     club,
     `${slab} · ${amount}`,
     status,
-    "Keep this message. The desk checks the Rotary ID on the server.",
+    "Keep this message. The desk checks your Rotary ID against your registration.",
   ].join("\n")
   const whatsapp = `https://wa.me/?text=${encodeURIComponent(message)}`
 
@@ -56,8 +56,8 @@ export async function RegistrationPass({
         <div>
           <p className="text-sm text-slate">
             {paid
-              ? "Show this code at the desk. It carries the reference only. The desk confirms payment on the server."
-              : "This code is not valid for entry until the payment is confirmed on the server."}
+              ? "Show this code at the desk. It carries your reference only. The desk confirms your payment status."
+              : "This code is not valid for entry until your payment is confirmed."}
           </p>
           <div className="mt-4 grid gap-3">
             <a className="btn inline-flex min-h-12 justify-center" href={whatsapp} target="_blank" rel="noreferrer">Send confirmation on WhatsApp</a>

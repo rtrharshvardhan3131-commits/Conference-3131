@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useId, useMemo, useRef, useState } from "react"
+import { useId, useMemo, useRef, useState } from "react"
 import { ROTARACT_CLUBS } from "@/domain/clubs"
 
 export function ClubCombobox({
@@ -16,10 +16,12 @@ export function ClubCombobox({
 }) {
   const listId = useId()
   const [query, setQuery] = useState(value)
+  const [trackedValue, setTrackedValue] = useState(value)
   const [open, setOpen] = useState(false)
-  useEffect(() => {
-    if (value && value !== query) setQuery(value)
-  }, [value, query])
+  if (value !== trackedValue) {
+    setTrackedValue(value)
+    setQuery(value)
+  }
   const [active, setActive] = useState(0)
   const optionRefs = useRef<Array<HTMLButtonElement | null>>([])
   const matches = useMemo(() => {

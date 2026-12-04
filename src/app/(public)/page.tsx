@@ -1,29 +1,35 @@
+import type { Metadata } from "next"
 import Link from "next/link"
+import Image from "next/image"
 import { Suspense } from "react"
 import { connection } from "next/server"
+import { EarlyBirdAlertSection } from "@/components/public/early-bird-alert"
 import { HomeHero } from "@/components/public/home-hero"
 import { HomeSlabsTimeline } from "@/components/public/home-slabs-timeline"
 import { HostClubsSection } from "@/components/public/host-clubs"
-import { NotifyForm } from "@/components/public/notify-form"
-import { showPriceOnHome, showSocialProof } from "@/domain/experience"
-import type { PublicSlab } from "@/domain/public-site"
+import { showSocialProof } from "@/domain/experience"
+import type { PublicSlab, PublicSite } from "@/domain/public-site"
 import { activeSlabs } from "@/domain/slabs"
-import { formatInrFromPaise } from "@/domain/money"
 import { formatEventRange } from "@/lib/format"
 import { getCachedPublicSite } from "@/server/content"
 import { loadSocialProof } from "@/server/social-proof"
 
+export const metadata: Metadata = {
+  title: { absolute: "The SOVEREIGN Summit" },
+  description: "Two Days. One Summit. A District United. Rotaract District 3131 conference · 13–14 February 2027.",
+}
+
 export default async function HomePage() {
   const site = await getCachedPublicSite()
-  const venueName = site.venue.status === "published" && site.venue.name ? site.venue.name : "Venue announcement coming soon"
   const publishedSponsors = site.sponsorTiers.filter((tier) => tier.sponsors.length > 0)
-  const venueGlance = site.venue.status === "published" && site.venue.name
-    ? site.venue.name
-    : "A resort outside Pune — announcement coming soon"
-  const showOpenPrice = showPriceOnHome(process.env.NEXT_PUBLIC_SHOW_PRICE_ON_HOME)
+  const venuePublished = site.venue.status === "published" && Boolean(site.venue.name)
+  const venueGlance = venuePublished ? site.venue.name! : site.venue.region
+  const jsonLd = eventJsonLd(site)
 
   return (
     <div>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+
       <HomeHero
         tagline={site.event.tagline}
         dates={formatEventRange(site.event.startDate, site.event.endDate)}
@@ -35,6 +41,8 @@ export default async function HomePage() {
         timeZone={site.event.timezone}
       />
 
+      {!site.event.registrationOpen ? <EarlyBirdAlertSection /> : null}
+
       <Suspense fallback={null}>
         <SocialProof />
       </Suspense>
@@ -45,51 +53,28 @@ export default async function HomePage() {
         <div className="section-rule" aria-hidden="true" />
         <div className="mt-6 grid gap-3 md:grid-cols-4">
           <article className="panel flex flex-col justify-end p-5 md:col-span-2 md:min-h-[200px]">
-            <p className="font-serif text-[clamp(2.4rem,4vw,3.4rem)] leading-none text-ivory">2 days</p>
-            <p className="mt-1 font-serif text-[clamp(2rem,3.4vw,3rem)] italic leading-none text-cranberry-bright">1 night</p>
-            <p className="mt-3 text-sm text-ivory/65">Residential district conference format</p>
+            <p className="font-serif text-[clamp(2.1rem,4vw,3.4rem)] leading-none text-ivory">2 days</p>
+            <p className="mt-1 font-serif text-[clamp(1.8rem,3.4vw,3rem)] italic leading-none text-cranberry-bright">1 night</p>
+            <p className="mt-3 text-sm text-ivory/80">Residential district conference format</p>
           </article>
           <article className="panel flex flex-col justify-end p-5">
             <p className="eyebrow">Scale</p>
             <p className="mt-2 font-serif text-3xl text-ivory">About {site.event.planningAttendance}</p>
-            <p className="mt-1 text-sm text-ivory/65">delegates planned</p>
+            <p className="mt-1 text-sm text-ivory/80">delegates planned</p>
           </article>
           <Suspense fallback={<div className="panel" aria-hidden="true" />}>
             <EarlyBirdTile slabs={site.slabs} registrationOpen={site.event.registrationOpen} />
           </Suspense>
-          <article className="panel flex flex-col justify-end p-5 md:col-span-4">
-            <p className="eyebrow">Setting</p>
-            <p className="mt-2 font-serif text-xl text-ivory md:text-2xl">{venueGlance}</p>
-          </article>
+          {venueGlance ? (
+            <article className="panel flex flex-col justify-end p-5 md:col-span-4">
+              <p className="eyebrow">Setting</p>
+              <p className="mt-2 font-serif text-xl text-ivory md:text-2xl">{venueGlance}</p>
+            </article>
+          ) : null}
         </div>
       </section>
 
       <HomeSlabsTimeline slabs={site.slabs} registrationOpen={site.event.registrationOpen} />
-
-      <HostClubsSection tone="dark" />
-
-      {showOpenPrice ? (
-        <Suspense fallback={null}>
-          <OpenSlabPrice slabs={site.slabs} registrationOpen={site.event.registrationOpen} />
-        </Suspense>
-      ) : null}
-
-      <section className="gateway-pad py-11 md:py-14">
-        <p className="eyebrow">Programme</p>
-        <h2 className="section-title mt-2">Agenda, speakers, and venue</h2>
-        <div className="section-rule" aria-hidden="true" />
-        <p className="mt-3 max-w-2xl text-sm text-ivory/70">
-          {site.speakers.length === 0 && site.sessions.length === 0 && site.venue.status !== "published"
-            ? "Speakers, session timings, and the venue will be announced soon. Check back here for updates."
-            : "Everything announced so far is linked below. More will be added as it is confirmed."}
-        </p>
-        <ul className="mt-6 grid gap-3 sm:grid-cols-2">
-          <TeaserCard href="/agenda" title="Agenda" detail={site.sessions.length === 0 ? "Coming soon" : `${site.sessions.length} published sessions`} />
-          <TeaserCard href="/speakers" title="Speakers" detail={site.speakers.length === 0 ? "Coming soon" : site.speakers.map((speaker) => speaker.name).join(", ")} />
-          <TeaserCard href="/venue" title="Venue" detail={venueName} />
-          <TeaserCard href="/about" title="Recognition" detail="Coming soon — awards will be shared here." />
-        </ul>
-      </section>
 
       <section className="gateway-pad py-11 md:py-14">
         <div className="grid items-start gap-8 lg:grid-cols-[0.9fr_1.1fr]">
@@ -97,11 +82,14 @@ export default async function HomePage() {
             <p className="eyebrow">Delegate benefits</p>
             <h2 className="section-title mt-2">What registration gathers</h2>
             <div className="section-rule" aria-hidden="true" />
-            <p className="mt-3 max-w-xl text-sm text-ivory/70">
+            <p className="mt-3 max-w-xl text-sm text-ivory/80">
               Here is what we are planning for delegates. Specific inclusions will be shared as they are confirmed.
             </p>
-            <Link href="/register" className="btn mt-5 inline-flex">
-              Registration opening soon
+            <Link
+              href={site.event.registrationOpen ? "/register" : "/#early-bird-alert"}
+              className="btn mt-5 inline-flex min-h-11"
+            >
+              {site.event.registrationOpen ? "Register now" : "Get early-bird alert"}
             </Link>
           </div>
           <ol className="border-t border-[rgb(198_163_107_/_.25)]">
@@ -109,12 +97,46 @@ export default async function HomePage() {
               <li key={item.title} className="border-b border-[rgb(198_163_107_/_.18)] py-3.5">
                 <p className="text-[0.65rem] tracking-[0.14em] text-gold">{String(index + 1).padStart(2, "0")}</p>
                 <h3 className="mt-0.5 text-[0.95rem] font-semibold text-ivory">{item.title}</h3>
-                <p className="mt-0.5 text-sm text-ivory/70">{item.detail}</p>
+                <p className="mt-0.5 text-sm text-ivory/80">{item.detail}</p>
               </li>
             ))}
           </ol>
         </div>
       </section>
+
+      <HostClubsSection tone="dark" />
+
+      {site.speakers.length > 0 ? (
+        <section className="gateway-pad py-11 md:py-14">
+          <p className="eyebrow">Line-up</p>
+          <h2 className="section-title mt-2">Speakers</h2>
+          <div className="section-rule" aria-hidden="true" />
+          <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {site.speakers.map((speaker) => (
+              <li key={speaker.id} className="panel p-4">
+                {speaker.photoUrl ? (
+                  <Image
+                    src={speaker.photoUrl}
+                    alt={speaker.name}
+                    width={480}
+                    height={600}
+                    sizes="(max-width: 1024px) 45vw, 280px"
+                    className="mb-3 h-40 w-full object-cover"
+                  />
+                ) : null}
+                <h3 className="font-serif text-2xl text-ivory">{speaker.name}</h3>
+                <p className="mt-1 text-sm text-ivory/80">
+                  {speaker.designation}
+                  {speaker.organization ? `, ${speaker.organization}` : ""}
+                </p>
+              </li>
+            ))}
+          </ul>
+          <Link href="/speakers" className="btn-ghost mt-6 inline-flex min-h-11">
+            All speakers
+          </Link>
+        </section>
+      ) : null}
 
       <section className="gateway-pad py-11 md:py-14">
         <div className="flex flex-wrap items-end justify-between gap-3">
@@ -131,7 +153,7 @@ export default async function HomePage() {
           {site.faqs.slice(0, 4).map((faq) => (
             <div key={faq.id} className="panel surface-lift p-4">
               <dt className="text-[0.95rem] font-semibold text-ivory">{faq.question}</dt>
-              <dd className="mt-1.5 text-sm text-ivory/70">{faq.answer}</dd>
+              <dd className="mt-1.5 text-sm text-ivory/80">{faq.answer}</dd>
             </div>
           ))}
         </dl>
@@ -141,43 +163,61 @@ export default async function HomePage() {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="eyebrow">For partners</p>
-            <h2 className="section-title mt-2">Partnership categories</h2>
+            <h2 className="section-title mt-2">{publishedSponsors.length > 0 ? "Our partners" : "Partnerships"}</h2>
             <div className="section-rule" aria-hidden="true" />
           </div>
-          <Link href="/sponsors" className="btn-ghost inline-flex">
+          <Link href="/sponsors" className="btn-ghost inline-flex min-h-11">
             Partner with the Summit
           </Link>
         </div>
-        <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {site.sponsorTiers.map((tier) => (
-            <li key={tier.id} className="panel surface-lift p-4">
-              <p className="text-[0.95rem] font-semibold text-ivory">{tier.name}</p>
-              <p className="mt-1 text-sm text-ivory/70">
-                {tier.sponsors.length > 0 ? tier.sponsors.map((sponsor) => sponsor.name).join(", ") : "Open — partners will be announced soon."}
-              </p>
-            </li>
-          ))}
-        </ul>
-        {publishedSponsors.length === 0 ? (
-          <div className="mt-5 max-w-md">
-            <p className="text-sm text-ivory/70">Partners will be announced here soon. Leave your email and we will let you know.</p>
-            <NotifyForm topic="sponsors" targetNote={site.event.sponsorsTargetNote} />
-          </div>
-        ) : null}
+        {publishedSponsors.length > 0 ? (
+          <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {publishedSponsors.map((tier) => (
+              <li key={tier.id} className="panel surface-lift p-4">
+                <p className="text-[0.95rem] font-semibold text-ivory">{tier.name}</p>
+                <p className="mt-1 text-sm text-ivory/80">{tier.sponsors.map((sponsor) => sponsor.name).join(", ")}</p>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-5 text-sm text-ivory/80">
+            Interested in partnering with the Summit?{" "}
+            <Link href="/sponsors" className="font-semibold text-gold underline underline-offset-4">
+              Visit the partners page
+            </Link>
+            .
+          </p>
+        )}
       </section>
     </div>
   )
 }
 
-function TeaserCard({ href, title, detail }: { href: string; title: string; detail: string }) {
-  return (
-    <li className="panel surface-lift p-5">
-      <Link href={href} className="font-serif text-xl text-ivory hover:text-cranberry-bright">
-        {title}
-      </Link>
-      <p className="mt-1.5 text-sm text-ivory/70">{detail}</p>
-    </li>
-  )
+function eventJsonLd(site: PublicSite) {
+  const venuePublished = site.venue.status === "published" && site.venue.name
+  return {
+    "@context": "https://schema.org",
+    "@type": "Event",
+    name: site.event.name,
+    startDate: site.event.startDate,
+    endDate: site.event.endDate,
+    eventStatus: "https://schema.org/EventScheduled",
+    eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+    description: site.event.tagline,
+    organizer: {
+      "@type": "Organization",
+      name: "Rotaract District 3131",
+    },
+    ...(venuePublished
+      ? {
+          location: {
+            "@type": "Place",
+            name: site.venue.name,
+            address: site.venue.address ?? undefined,
+          },
+        }
+      : {}),
+  }
 }
 
 async function EarlyBirdTile({ slabs, registrationOpen }: { slabs: PublicSlab[]; registrationOpen: boolean }) {
@@ -196,7 +236,9 @@ async function EarlyBirdTile({ slabs, registrationOpen }: { slabs: PublicSlab[];
         <p className="eyebrow">First slab</p>
         <p className="mt-2 font-serif text-2xl text-ivory">{earlyBird?.name ?? "Early Bird"}</p>
         <span className="status-pill status-pill-soon mt-3 w-fit">Opening soon</span>
-        <p className="mt-2 text-sm text-ivory/65">No slab is open yet.</p>
+        <Link href="/#early-bird-alert" className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-gold underline underline-offset-4">
+          Get early-bird alert
+        </Link>
       </article>
     )
   }
@@ -206,15 +248,15 @@ async function EarlyBirdTile({ slabs, registrationOpen }: { slabs: PublicSlab[];
       <article className="panel flex flex-col justify-end p-5">
         <p className="eyebrow">Registration</p>
         <p className="mt-2 font-serif text-2xl text-ivory">{earlyBird?.name ?? "Early Bird"}</p>
-        <p className="mt-2 text-sm text-ivory/65">No slab window is open yet.</p>
+        <p className="mt-2 text-sm text-ivory/80">No slab window is open yet.</p>
       </article>
     )
   }
 
   const isEarlyBird = /early bird/i.test(open.name)
   return (
-    <article className={`flex flex-col justify-end p-5 ${isEarlyBird ? "bg-cranberry text-ivory" : "panel text-ivory"}`}>
-      <p className={`text-[0.68rem] font-semibold tracking-[0.18em] uppercase ${isEarlyBird ? "text-ivory/80" : "text-gold"}`}>Open now</p>
+    <article className={`flex flex-col justify-end p-5 ${isEarlyBird ? "bg-cranberry text-white" : "panel text-ivory"}`}>
+      <p className={`text-[0.68rem] font-semibold tracking-[0.18em] uppercase ${isEarlyBird ? "text-white/85" : "text-gold"}`}>Open now</p>
       <p className="mt-2 font-serif text-2xl leading-tight">{open.name}</p>
       <Link href="/register" className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold underline decoration-ivory underline-offset-4">
         Register now
@@ -227,23 +269,8 @@ async function SocialProof() {
   const proof = await loadSocialProof()
   if (!proof || !showSocialProof(proof.delegates)) return null
   return (
-    <p className="gateway-pad py-3 text-center text-sm text-ivory/75">
+    <p className="gateway-pad py-3 text-center text-sm text-ivory/80">
       {proof.delegates} delegates registered · {proof.clubs} clubs
-    </p>
-  )
-}
-
-async function OpenSlabPrice({ slabs, registrationOpen }: { slabs: PublicSlab[]; registrationOpen: boolean }) {
-  await connection()
-  if (!registrationOpen) return null
-  const open = activeSlabs(
-    slabs.map((slab) => ({ ...slab, status: "published" as const })),
-    new Date(),
-  )[0]
-  if (!open) return null
-  return (
-    <p className="gateway-pad pb-6 text-sm text-ivory">
-      Open now: {open.name} · {formatInrFromPaise(open.pricePaise)}
     </p>
   )
 }
