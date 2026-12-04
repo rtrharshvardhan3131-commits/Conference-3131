@@ -15,7 +15,7 @@ export async function DocumentPage({ slug }: { slug: string }) {
   return (
     <>
       <PageIntro eyebrow={site.event.districtName} title={page.title} summary={page.summary} />
-      <article className="container-summit prose-summit max-w-3xl py-16 text-lg">
+      <article className="container-summit prose-summit max-w-3xl py-8 text-base md:py-10">
         {paragraphs(page.body).map((paragraph) => (
           <p key={paragraph.slice(0, 32)}>{paragraph}</p>
         ))}

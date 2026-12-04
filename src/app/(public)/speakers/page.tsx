@@ -31,7 +31,7 @@ export default async function SpeakersPage() {
                   <h2 className="font-serif text-4xl text-navy">{speaker.name}</h2>
                   <p className="mt-2 text-slate">{speaker.designation}{speaker.organization ? `, ${speaker.organization}` : ""}</p>
                   <p className="mt-5 max-w-2xl">{speaker.biography}</p>
-                  {speaker.sessionTitle ? <p className="mt-4 text-sm text-gold">{speaker.sessionTitle}</p> : null}
+                  {speaker.sessionTitle ? <p className="mt-4 text-sm text-gold-ink">{speaker.sessionTitle}</p> : null}
                   {speaker.links.length > 0 ? (
                     <ul className="mt-4 flex gap-4">
                       {speaker.links.map((link) => (

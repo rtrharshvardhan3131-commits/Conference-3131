@@ -23,6 +23,8 @@
 # misc
 .DS_Store
 *.pem
+/tmp-emblem.png
+/tmp-host-logos/
 
 # debug
 npm-debug.log*

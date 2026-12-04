@@ -13,15 +13,17 @@ export async function ActiveSlab({
   await connection()
   // eslint-disable-next-line react-hooks/purity
   const serverNow = Date.now()
-  const current = activeSlabs(
-    slabs.map((slab) => ({ ...slab, status: "published" as const })),
-    new Date(serverNow),
-  )[0] ?? null
-  const open = registrationOpen && current
+  const current = registrationOpen
+    ? activeSlabs(
+        slabs.map((slab) => ({ ...slab, status: "published" as const })),
+        new Date(serverNow),
+      )[0] ?? null
+    : null
+  const open = Boolean(current)
 
   return (
     <div className="panel flex h-full min-w-0 flex-col px-6 py-8 md:px-8">
-      {open ? (
+      {open && current ? (
         <>
           <h3 className="font-serif text-3xl">{current.name}</h3>
           <p className="mt-3 max-w-xl text-slate">{current.description}</p>
@@ -38,11 +40,13 @@ export async function ActiveSlab({
         </>
       ) : (
         <>
-          <h3 className="font-serif text-3xl">Registration is closed</h3>
-          <p className="mt-3 max-w-xl text-slate">There is no open registration slab. The action stays unavailable until an administrator publishes one.</p>
+          <h3 className="font-serif text-3xl">Registration opening soon</h3>
+          <p className="mt-3 max-w-xl text-slate">
+            No slab is open yet. Early Bird opens first, then Slab 1, Slab 2, and Final.
+          </p>
           <div className="mt-auto pt-8">
             <button type="button" disabled className="btn inline-flex">
-              Register Now
+              Opening soon
             </button>
           </div>
         </>

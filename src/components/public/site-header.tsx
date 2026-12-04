@@ -1,37 +1,45 @@
+"use client"
+
 import Link from "next/link"
+import type { ReactNode } from "react"
 import { DistrictLogo } from "@/components/public/district-logo"
 import { MobileNav } from "@/components/public/mobile-nav"
 import { PrimaryLinks } from "@/components/public/primary-links"
 
 export function SiteHeader({
   account,
+  registrationOpen = false,
 }: {
-  account: React.ReactNode
+  account: ReactNode
+  registrationOpen?: boolean
 }) {
+  const registerLabel = registrationOpen ? "Register now" : "Registration opening soon"
   return (
-    <header className="sticky top-0 z-50 w-full max-w-full bg-navy text-ivory">
-      <div className="relative flex w-full min-w-0 items-center gap-2 border-b border-ivory/10 px-4 py-2 lg:hidden">
-        <Link href="/" className="min-w-0 flex-1" aria-label="Rotaract District 3131">
-          <DistrictLogo priority className="h-10 w-auto max-w-full" />
+    <header className="gateway-topbar sticky top-0 z-50 w-full max-w-full">
+      <div className="flex min-h-[64px] w-full items-center gap-3 px-4 py-2 lg:hidden">
+        <Link href="/" className="min-w-0 flex-1" aria-label="Rotaract District 3131 home">
+          <DistrictLogo priority className="h-8 w-auto max-w-[min(100%,168px)]" />
         </Link>
-        <Link href="/register" className="btn inline-flex min-h-11 shrink-0 px-3 py-2 text-sm">
-          Register
-        </Link>
-        <MobileNav account={account} />
+        <MobileNav account={account} registrationOpen={registrationOpen} />
       </div>
 
-      <div className="hidden border-b border-ivory/10 lg:block">
-        <div className="container-summit flex items-center justify-between gap-4 py-3">
-          <Link href="/" className="shrink-0" aria-label="Rotaract District 3131">
-            <DistrictLogo priority className="h-12 w-auto" />
+      <div className="hidden min-h-[68px] lg:block">
+        <div className="flex min-h-[68px] items-center gap-6 px-8 py-2 xl:px-10">
+          <Link href="/" className="shrink-0" aria-label="Rotaract District 3131 home">
+            <DistrictLogo priority className="h-10 w-auto" />
           </Link>
-          <nav className="flex items-center gap-5 text-sm" aria-label="Primary">
+          <nav className="flex min-w-0 flex-1 items-center justify-center gap-5 text-[13px] font-semibold text-ink" aria-label="Primary">
             <PrimaryLinks />
-            <span className="text-ivory">{account}</span>
-            <Link href="/register" className="btn inline-flex min-h-11 px-4 py-2 text-sm">
-              Register Now
-            </Link>
           </nav>
+          <div className="flex shrink-0 items-center gap-4">
+            <span className="text-sm font-semibold text-ink/75 [&_a]:text-ink [&_a]:hover:text-cranberry-deep">{account}</span>
+            <Link
+              href="/register"
+              className={registrationOpen ? "btn inline-flex px-4 text-sm" : "btn-quiet inline-flex px-4 text-sm"}
+            >
+              {registerLabel}
+            </Link>
+          </div>
         </div>
       </div>
     </header>

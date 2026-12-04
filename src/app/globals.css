@@ -1,16 +1,18 @@
 @import "tailwindcss";
 
 @theme {
-  --color-navy: #0c1424;
+  --color-navy: #0b1220;
+  --color-panel: #121c2e;
   --color-ink: #172033;
   --color-magenta: #c6a36b;
   --color-magenta-deep: #a4844e;
   --color-gold: #c6a36b;
   --color-gold-deep: #a4844e;
-  /* Logo cranberry. White text is 5.07:1 on #d22163 and 7.41:1 on the hover shade. */
+  --color-gold-ink: #8a6d3b;
   --color-cranberry: #d22163;
   --color-cranberry-deep: #a41a4d;
   --color-cranberry-soft: #f8e7ee;
+  --color-cranberry-bright: #f2528f;
   --color-ivory: #f6f1e7;
   --color-wash: #f6f1e7;
   --color-paper: #fffdf8;
@@ -18,11 +20,9 @@
   --color-line: #e4dccb;
   --font-serif: var(--font-display), Georgia, "Times New Roman", serif;
   --font-sans: var(--font-body), "Segoe UI", sans-serif;
-  /* Existing panels are square. Tokens exist so later screens can share one radius. */
   --radius-control: 0px;
   --radius-card: 0px;
   --radius-pill: 999px;
-  /* 44px minimum tap target. */
   --spacing-tap: 2.75rem;
 }
 
@@ -33,15 +33,20 @@ html {
 
 body {
   margin: 0;
-  background: var(--color-ivory);
-  color: var(--color-ink);
+  background-color: var(--color-navy);
+  background-image:
+    radial-gradient(ellipse 90% 55% at 50% -10%, rgb(210 33 99 / 0.16), transparent 55%),
+    radial-gradient(ellipse 60% 40% at 100% 20%, rgb(198 163 107 / 0.08), transparent 45%),
+    linear-gradient(rgb(198 163 107 / 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(198 163 107 / 0.045) 1px, transparent 1px);
+  background-size: auto, auto, 48px 48px, 48px 48px;
+  background-attachment: fixed;
+  color: var(--color-ivory);
   font-family: var(--font-sans);
-  font-size: 1.05rem;
-  line-height: 1.65;
+  font-size: 0.95rem;
+  line-height: 1.55;
 }
 
-/* A fieldset defaults to min-width: min-content, which pushes the registration
-   form wider than a phone and clips the right half. */
 fieldset {
   min-width: 0;
   max-width: 100%;
@@ -52,12 +57,11 @@ video {
   max-width: 100%;
 }
 
-/* 16px type stops iOS from zooming on focus. 3rem keeps the tap target above 44px. */
 input:not([type="checkbox"]):not([type="radio"]),
 select,
 textarea {
   font-size: 1rem;
-  min-height: 3rem;
+  min-height: 2.75rem;
   max-width: 100%;
   min-width: 0;
   border-radius: var(--radius-control);
@@ -65,10 +69,10 @@ textarea {
 
 input[type="checkbox"],
 input[type="radio"] {
-  width: 1.25rem;
-  height: 1.25rem;
-  min-height: 1.25rem;
-  accent-color: var(--color-navy);
+  width: 1.125rem;
+  height: 1.125rem;
+  min-height: 1.125rem;
+  accent-color: var(--color-cranberry);
   flex: none;
 }
 
@@ -81,8 +85,8 @@ input[type="radio"] {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-cranberry);
-  outline-offset: 3px;
+  outline: 2px solid var(--color-cranberry-bright);
+  outline-offset: 2px;
 }
 
 ::selection {
@@ -93,12 +97,21 @@ input[type="radio"] {
 .container-summit {
   box-sizing: border-box;
   width: 100%;
-  max-width: 1120px;
+  max-width: 1040px;
   margin-inline: auto;
-  padding-inline: 1rem;
+  padding-inline: 1.25rem;
 }
 
-/* Mobile registration follows a single-page form: the action stays at the bottom of the screen. */
+.gateway-pad {
+  padding-inline: 1.25rem;
+}
+
+@media (min-width: 64rem) {
+  .gateway-pad {
+    padding-inline: 3rem;
+  }
+}
+
 @media (max-width: 63.99rem) {
   .register-next {
     position: fixed;
@@ -108,7 +121,7 @@ input[type="radio"] {
     width: 100%;
     max-width: none;
     margin: 0;
-    padding-bottom: calc(0.85rem + env(safe-area-inset-bottom));
+    padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
   }
 }
 
@@ -116,29 +129,68 @@ input[type="radio"] {
   font-family: var(--font-serif);
   font-weight: 600;
   letter-spacing: -0.02em;
-  line-height: 1.05;
+  line-height: 0.98;
 }
 
 .eyebrow {
-  color: var(--color-cranberry);
-  font-size: 0.78rem;
+  color: var(--color-gold);
+  font-size: 0.68rem;
   font-weight: 600;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
 }
 
 .section-title {
   font-family: var(--font-serif);
-  font-size: clamp(2.1rem, 4vw, 3.2rem);
-  font-weight: 500;
-  line-height: 1.15;
-  color: var(--color-ink);
+  font-size: clamp(1.65rem, 2.6vw, 2.45rem);
+  font-weight: 600;
+  line-height: 1.12;
+  color: var(--color-ivory);
   text-align: left;
 }
 
+.section-rule {
+  width: 2.5rem;
+  height: 2px;
+  margin-top: 0.75rem;
+  background: linear-gradient(90deg, var(--color-cranberry), var(--color-gold));
+}
+
 .panel {
-  border: 1px solid var(--color-line);
-  background: var(--color-paper);
+  border: 1px solid rgb(198 163 107 / 0.22);
+  background: rgb(18 28 46 / 0.92);
+}
+
+.hairline {
+  border: 1px solid rgb(198 163 107 / 0.22);
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+  border: 1px solid rgb(198 163 107 / 0.45);
+  padding: 0.15rem 0.55rem;
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-gold);
+}
+
+.status-pill-soon {
+  border-color: rgb(242 82 143 / 0.45);
+  color: var(--color-cranberry-bright);
+}
+
+.meta-chip {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid rgb(198 163 107 / 0.28);
+  background: rgb(246 241 231 / 0.04);
+  padding: 0.35rem 0.65rem;
+  font-size: 0.78rem;
+  color: rgb(246 241 231 / 0.78);
 }
 
 @layer components {
@@ -147,22 +199,28 @@ input[type="radio"] {
     align-items: center;
     justify-content: center;
     min-height: var(--spacing-tap);
-    background: var(--color-gold);
-    color: var(--color-navy);
-    padding: 0.75rem 1.2rem;
+    background: var(--color-cranberry);
+    color: #fff;
+    padding: 0.55rem 1.15rem;
+    font-size: 0.9rem;
     font-weight: 600;
-    transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+    letter-spacing: 0.01em;
+    transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease, transform 160ms ease;
   }
 
   .btn:hover {
-    background: var(--color-gold-deep);
+    background: var(--color-cranberry-deep);
+  }
+
+  .btn:active {
+    transform: translateY(1px);
   }
 
   .btn:disabled {
     cursor: not-allowed;
-    background: var(--color-line);
-    color: var(--color-slate);
-    box-shadow: none;
+    background: rgb(246 241 231 / 0.2);
+    color: rgb(246 241 231 / 0.55);
+    transform: none;
   }
 
   .btn-ghost {
@@ -170,242 +228,116 @@ input[type="radio"] {
     align-items: center;
     justify-content: center;
     min-height: var(--spacing-tap);
-    border: 1px solid var(--color-ink);
+    border: 1px solid rgb(198 163 107 / 0.7);
     background: transparent;
-    padding: 0.7rem 1.25rem;
+    padding: 0.5rem 1.05rem;
+    font-size: 0.9rem;
     font-weight: 600;
-    color: var(--color-ink);
+    color: var(--color-ivory);
     transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
   }
 
   .btn-ghost:hover {
-    border-color: var(--color-magenta);
-    color: var(--color-magenta);
+    border-color: var(--color-gold);
+    color: var(--color-gold);
+    background: rgb(198 163 107 / 0.06);
+  }
+
+  .btn-quiet {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--spacing-tap);
+    border: 1px solid rgb(23 32 51 / 0.2);
+    background: transparent;
+    padding: 0.5rem 1.05rem;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--color-ink);
+    transition: border-color 160ms ease, color 160ms ease, background-color 160ms ease;
+  }
+
+  .btn-quiet:hover {
+    border-color: var(--color-cranberry);
+    color: var(--color-cranberry-deep);
+    background: rgb(210 33 99 / 0.04);
   }
 }
 
 .prose-summit p + p {
-  margin-top: 1.15rem;
+  margin-top: 0.9rem;
 }
 
 .prose-summit p {
-  color: var(--color-ink);
-  line-height: 1.7;
+  color: rgb(246 241 231 / 0.82);
+  line-height: 1.65;
+  font-size: 0.98rem;
 }
 
 .desk form.grid {
-  border: 1px solid var(--color-line);
-  background: var(--color-paper);
-  padding: 1.25rem;
+  border: 1px solid rgb(198 163 107 / 0.28);
+  background: var(--color-panel);
+  padding: 1rem;
+  color: var(--color-ivory);
 }
 
-.reign-stage {
-  display: grid;
-  width: min(42vw, 168px);
-  place-items: center;
+.gateway-topbar {
+  background: rgb(255 253 248 / 0.94);
+  color: var(--color-ink);
+  min-height: 68px;
+  border-bottom: 1px solid rgb(198 163 107 / 0.28);
+  backdrop-filter: blur(12px);
 }
 
-.cinematic-hero,
-.cinematic-band {
-  background-color: #070b14;
-  overflow: clip;
+.gateway-ring-spin {
+  transform-origin: 280px 280px;
+  animation: gateway-spin-cw 90s linear infinite;
 }
 
-.cinematic-band {
-  background-image:
-    radial-gradient(ellipse 70% 90% at 50% 42%, rgba(210, 33, 99, 0.32), transparent 64%),
-    radial-gradient(ellipse 48% 60% at 50% 68%, rgba(198, 163, 107, 0.16), transparent 58%);
+.gateway-ring-spin-reverse {
+  transform-origin: 280px 280px;
+  animation: gateway-spin-ccw 140s linear infinite;
 }
 
-.hero-balance {
-  display: grid;
-  gap: 1.5rem;
+.reveal-up {
+  animation: reveal-up 500ms ease both;
 }
 
-.hero-mark-col {
-  display: flex;
-  justify-content: center;
+.surface-lift {
+  transition: border-color 180ms ease, background-color 180ms ease;
 }
 
-@media (min-width: 64rem) {
-  .hero-balance.container-summit {
-    max-width: min(96vw, 96rem);
-  }
-
-  .hero-balance {
-    grid-template-columns: minmax(0, 1.05fr) minmax(22rem, 0.9fr);
-    column-gap: 2rem;
-    align-items: center;
-    min-height: calc(100svh - 6.5rem);
-  }
+.surface-lift:hover {
+  border-color: rgb(198 163 107 / 0.55);
+  background: rgb(22 34 54 / 0.96);
 }
 
-.orbit-slot {
-  width: min(100%, 26rem);
-  margin-inline: auto;
-}
-
-.orbit-stage {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 1;
-}
-
-.orbit-stage::before {
-  content: "";
-  position: absolute;
-  top: 27.5%;
-  left: 51.3%;
-  z-index: 0;
-  width: 170%;
-  height: 170%;
-  pointer-events: none;
-  background:
-    radial-gradient(circle at 50% 50%, rgba(210, 33, 99, 0.42), transparent 46%),
-    radial-gradient(circle at 50% 56%, rgba(198, 163, 107, 0.2), transparent 42%);
-  transform: translate(-50%, -50%);
-}
-
-.orbit-svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-
-.orbit-spin {
-  transform-box: view-box;
-  transform-origin: 513px 275px;
-  animation: orbit-spin 96s linear infinite;
-}
-
-.orbit-nucleus {
-  position: absolute;
-  top: 27.5%;
-  left: 51.3%;
-  z-index: 2;
-  width: 3.6%;
-  height: 3.6%;
-  pointer-events: none;
-  transform: translate(-50%, -50%);
-}
-
-.orbit-nucleus-ring,
-.orbit-nucleus-dot {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  border-radius: 50%;
-  transform: translate(-50%, -50%);
-}
-
-.orbit-nucleus-ring {
-  width: 100%;
-  height: 100%;
-  border: 1.5px solid rgba(246, 241, 231, 0.9);
-}
-
-.orbit-nucleus-dot {
-  width: 33%;
-  height: 33%;
-  background: #d22163;
-}
-
-.orbit-logo {
-  position: absolute;
-  top: 42%;
-  left: 50%;
-  z-index: 1;
-  display: flex;
-  width: 50%;
-  transform: translate(-50%, -50%);
-  align-items: center;
-  justify-content: center;
-}
-
-.orbit-logo .reign-stage {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  justify-content: center;
-}
-
-.orbit-logo .reign-logo {
-  width: 100%;
-  height: auto;
-  max-width: 100%;
-  max-height: none;
-  object-fit: contain;
-  animation: none;
-}
-
-.orbit-note {
-  position: absolute;
-  right: 8%;
-  bottom: 7%;
-  left: 8%;
-  z-index: 1;
-  margin: 0;
-  text-align: center;
-  font-size: 0.62rem;
-  line-height: 1.45;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: rgb(246 241 231 / 0.78);
-}
-
-@media (min-width: 64rem) {
-  .orbit-slot {
-    width: min(100%, calc(100svh - 11rem), 42rem);
-    margin-inline: auto;
-  }
-}
-
-@keyframes orbit-spin {
+@keyframes gateway-spin-cw {
   to { transform: rotate(360deg); }
 }
 
-.reign-logo {
-  width: auto;
-  height: auto;
-  max-width: 100%;
-  max-height: min(28vh, 220px);
-  transform-origin: center;
-  animation: reign-float 5.6s ease-in-out infinite;
+@keyframes gateway-spin-ccw {
+  to { transform: rotate(-360deg); }
 }
 
-@keyframes reign-float {
-  0%, 100% {
-    transform: translate3d(0, 0, 0);
-    filter: drop-shadow(0 8px 8px rgb(0 0 0 / 0.32));
-  }
-  50% {
-    transform: translate3d(0, -12px, 0);
-    filter: drop-shadow(0 20px 14px rgb(0 0 0 / 0.16));
-  }
-}
-
-.hero-rise {
-  animation: hero-rise 0.9s ease both;
-}
-
-.scroll-cue {
-  animation: cue 1.8s ease-in-out infinite;
-}
-
-@keyframes hero-rise {
-  from { opacity: 0; transform: translateY(18px); }
+@keyframes reveal-up {
+  from { opacity: 0; transform: translateY(14px); }
   to { opacity: 1; transform: none; }
 }
 
-@keyframes cue {
-  50% { transform: translateY(6px); }
-}
-
-
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
+  .gateway-ring-spin,
+  .gateway-ring-spin-reverse,
+  .reveal-up {
+    animation: none !important;
+  }
+  .surface-lift,
+  .btn,
+  .btn-ghost,
+  .btn-quiet {
+    transition: none !important;
+  }
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;

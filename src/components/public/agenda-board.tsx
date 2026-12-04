@@ -31,7 +31,7 @@ export function AgendaBoard({ dates, sessions }: { dates: string[]; sessions: Pu
         <ol className="mt-8 border-l border-line pl-4">
           {day.map((session) => (
             <li key={session.id} className="relative grid gap-3 border-b border-line py-6 md:grid-cols-[9rem_1fr]">
-              <p className="text-gold">{session.startsAt}–{session.endsAt}</p>
+              <p className="text-gold-ink">{session.startsAt}–{session.endsAt}</p>
               <div>
                 <p className="text-sm tracking-[0.16em] text-slate uppercase">{session.category}</p>
                 <h3 className="mt-1 font-serif text-3xl">{session.title}</h3>

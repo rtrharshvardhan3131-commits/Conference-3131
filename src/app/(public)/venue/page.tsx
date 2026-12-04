@@ -33,7 +33,7 @@ export default async function VenuePage() {
           <dl className="max-w-3xl divide-y divide-line border-y border-line">
             {blocks.filter(([, value]) => value).map(([label, value]) => (
               <div key={String(label)} className="grid gap-2 py-6 md:grid-cols-[14rem_1fr]">
-                <dt className="text-sm tracking-[0.16em] text-gold uppercase">{label}</dt>
+                <dt className="text-sm tracking-[0.16em] text-gold-ink uppercase">{label}</dt>
                 <dd>{value}</dd>
               </div>
             ))}

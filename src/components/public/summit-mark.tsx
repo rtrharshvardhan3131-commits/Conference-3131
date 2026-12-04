@@ -1,17 +1,10 @@
-import Image from "next/image"
+import { ReignLogo } from "@/components/public/reign-logo"
 
-export function SummitMark() {
+/** Official SOVEREIGN Summit circular logo. */
+export function SummitMark({ className }: { className?: string }) {
   return (
-    <div className="reign-stage">
-      <Image
-        src="/images/reign-logo.png"
-        alt="REIGN. Rotaract Empowering Individuals for Growth and Networking. DRR Dr. Karishma Awari. RIY 2026–27, RID 3131."
-        width={653}
-        height={1024}
-        priority
-        sizes="(max-width: 1024px) 240px, 304px"
-        className="reign-logo"
-      />
+    <div className={className ?? "max-w-xs"}>
+      <ReignLogo className="h-auto w-full" priority />
     </div>
   )
 }

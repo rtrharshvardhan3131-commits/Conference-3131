@@ -1,10 +1,17 @@
 import "server-only"
 import { cacheLife, cacheTag } from "next/cache"
+import { hostClubsLabel } from "@/content/host-clubs"
 import { initialSite } from "@/content/initial-site"
 import type { FieldRequirements, PublicSite } from "@/domain/public-site"
 import { isSupabaseConfigured, supabaseUrl } from "@/lib/env"
 import { createPublicClient } from "@/lib/supabase/public"
 import { logServerError } from "@/server/errors"
+
+function publishedHostClub(value: string | null | undefined): string {
+  const raw = (value ?? "").trim()
+  if (!raw || raw.toLowerCase() === "a club still to be announced") return hostClubsLabel
+  return raw
+}
 
 function requirements(value: unknown): FieldRequirements {
   const source = value && typeof value === "object" ? (value as Record<string, unknown>) : {}
@@ -64,14 +71,14 @@ async function loadSite(): Promise<PublicSite> {
       subtitle: settings.data.subtitle,
       rotaractYear: settings.data.rotaract_year,
       districtName: settings.data.district_name,
-      hostClub: settings.data.host_club,
+      hostClub: publishedHostClub(settings.data.host_club),
       startDate: settings.data.starts_on,
       endDate: settings.data.ends_on,
       timezone: settings.data.timezone,
       durationLabel: settings.data.duration_label,
       tagline: settings.data.tagline,
       planningAttendance: settings.data.planning_attendance ?? 0,
-      registrationOpen: settings.data.registration_open,
+      registrationOpen: settings.data.registration_open === true,
       publicEmail: settings.data.public_email,
       publicPhone: settings.data.public_phone,
       policyVersion: settings.data.policy_version,

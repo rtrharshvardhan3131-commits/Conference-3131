@@ -3,13 +3,13 @@ import Image from "next/image"
 export function DistrictLogo({ className, priority = false }: { className?: string; priority?: boolean }) {
   return (
     <Image
-      src="/images/rotaract-district-3131.png"
+      src="/images/district-3131-logo.png"
       alt="Rotaract District 3131"
-      width={778}
+      width={807}
       height={283}
       priority={priority}
-      sizes="(max-width: 1024px) 176px, 240px"
-      className={className ?? "h-11 w-auto max-w-full"}
+      sizes="(max-width: 1024px) 160px, 220px"
+      className={className ?? "h-[52px] w-auto max-w-full"}
       style={{ width: "auto", maxWidth: "100%" }}
     />
   )

@@ -1,5 +1,4 @@
 import { Suspense } from "react"
-import Link from "next/link"
 import { AccountLink } from "@/components/public/account-link"
 import { RegisterBar } from "@/components/public/register-bar"
 import { SiteFooter } from "@/components/public/site-footer"
@@ -15,25 +14,26 @@ export default async function PublicLayout({ children }: { children: React.React
         Skip to content
       </a>
       <SiteHeader
+        registrationOpen={site.event.registrationOpen}
         account={
-          <Suspense fallback={<Link href="/login">Delegate Login</Link>}>
+          <Suspense fallback={null}>
             <AccountLink />
           </Suspense>
         }
       />
       {site.unavailable ? (
-        <p className="border-b border-ivory/10 bg-[#10192b] px-5 py-3 text-center text-sm text-ivory" role="status">
+        <p className="border-b border-line bg-navy px-5 py-3 text-center text-sm text-ivory" role="status">
           We&apos;ll be back shortly. The live conference record could not be loaded, so this page is showing the approved starting copy. Registration cannot be saved until the connection returns.
         </p>
       ) : !site.configured ? (
-        <p className="border-b border-ivory/10 bg-[#10192b] px-5 py-2 text-center text-sm text-ivory/80">
+        <p className="border-b border-line bg-navy px-5 py-2 text-center text-sm text-ivory/80">
           Database not connected. This website is showing the approved initial conference information. Registration and administration need Supabase.
         </p>
       ) : null}
       <main id="content" className="w-full min-w-0 max-w-full flex-1 pb-24 lg:pb-0">
         {children}
       </main>
-      <RegisterBar />
+      <RegisterBar registrationOpen={site.event.registrationOpen} />
       <RegisterFooterGate>
         <SiteFooter site={site} />
       </RegisterFooterGate>

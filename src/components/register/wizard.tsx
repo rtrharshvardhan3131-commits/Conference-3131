@@ -377,7 +377,7 @@ export function RegistrationWizard({
     return (
       <div className="grid gap-4">
         <p className="panel p-8">Registration opens when the conference database is connected. Only the slab that is open today is shown. Checkout is not live.</p>
-        {openSlabs.length === 0 ? <p className="font-serif text-4xl">Registration is closed.</p> : null}
+        {openSlabs.length === 0 ? <p className="font-serif text-2xl md:text-3xl">Registration opening soon</p> : null}
         {openSlabs.map((slab) => (
           <article key={slab.id} className="panel p-5">
             <h2 className="font-serif text-3xl">{slab.name}</h2>
@@ -389,10 +389,20 @@ export function RegistrationWizard({
     )
   }
   if (!registrationOpen) {
-    return <p className="font-serif text-4xl">Registration is closed.</p>
+    return (
+      <div>
+        <p className="font-serif text-2xl md:text-3xl">Registration opening soon</p>
+        <p className="mt-3 text-slate">Early Bird will open first. Check back here when the organising committee opens registration.</p>
+      </div>
+    )
   }
   if (openSlabs.length === 0) {
-    return <p className="font-serif text-4xl">Registration is closed.</p>
+    return (
+      <div>
+        <p className="font-serif text-2xl md:text-3xl">Registration opening soon</p>
+        <p className="mt-3 text-slate">No registration slab is open yet. Early Bird opens first when the committee starts registration.</p>
+      </div>
+    )
   }
 
   const consentReady = consent.terms && consent.privacy && consent.refunds && consent.guidelines

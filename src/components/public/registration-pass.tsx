@@ -46,7 +46,7 @@ export async function RegistrationPass({
           ["Status", status],
         ].map(([label, value]) => (
           <div key={label} className="grid gap-1 py-4 sm:grid-cols-[10rem_1fr]">
-            <dt className="text-sm tracking-[0.14em] text-gold uppercase">{label}</dt>
+            <dt className="text-sm tracking-[0.14em] text-gold-ink uppercase">{label}</dt>
             <dd className="break-all">{value}</dd>
           </div>
         ))}

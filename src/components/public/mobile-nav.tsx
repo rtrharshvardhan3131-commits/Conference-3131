@@ -2,41 +2,51 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { useEffect, useId, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react"
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import { primaryNav } from "@/components/public/nav"
 
-const more = [
-  { href: "/register/status", label: "My registration" },
-  { href: "/contact", label: "Contact" },
-  { href: "/register", label: "Register" },
-  { href: "/privacy", label: "Privacy Policy" },
-  { href: "/terms", label: "Terms and Conditions" },
-  { href: "/refunds", label: "Refund and Cancellation Policy" },
-  { href: "/accessibility", label: "Accessibility" },
-] as const
+function moreLinks(registrationOpen: boolean) {
+  return [
+    { href: "/register/status", label: "My registration" },
+    { href: "/contact", label: "Contact" },
+    { href: "/register", label: registrationOpen ? "Register now" : "Registration opening soon" },
+    { href: "/privacy", label: "Privacy Policy" },
+    { href: "/terms", label: "Terms and Conditions" },
+    { href: "/refunds", label: "Refund and Cancellation Policy" },
+    { href: "/accessibility", label: "Accessibility" },
+  ] as const
+}
 
 function pathOf(href: string) {
   const path = href.split("#")[0]?.split("?")[0] || "/"
   return path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path
 }
 
-export function MobileNav({ account }: { account: ReactNode }) {
+function subscribe() {
+  return () => {}
+}
+
+export function MobileNav({
+  account,
+  registrationOpen = false,
+}: {
+  account: ReactNode
+  registrationOpen?: boolean
+}) {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
-  const [mounted, setMounted] = useState(false)
+  const [menuPath, setMenuPath] = useState(pathname)
+  const mounted = useSyncExternalStore(subscribe, () => true, () => false)
   const panelId = useId()
   const buttonRef = useRef<HTMLButtonElement>(null)
   const ignoreOpen = useRef(false)
   const menuEntry = useRef(false)
 
-  useEffect(() => {
-    setMounted(true)
-  }, [])
-
-  useLayoutEffect(() => {
-    setOpen(false)
-  }, [pathname])
+  if (pathname !== menuPath) {
+    setMenuPath(pathname)
+    if (open) setOpen(false)
+  }
 
   useEffect(() => {
     function onPop() {
@@ -142,7 +152,7 @@ export function MobileNav({ account }: { account: ReactNode }) {
 
   function itemClass(href: string) {
     const current = pathOf(href) === pathname
-    return `flex min-h-12 touch-manipulation items-center border-b border-ivory/10 py-3 text-lg ${current ? "text-gold" : "text-ivory"}`
+    return `flex min-h-12 touch-manipulation items-center border-b border-[rgb(198_163_107_/_.2)] py-3 text-lg ${current ? "text-cranberry-bright" : "text-ivory"}`
   }
 
   const panel = (
@@ -152,25 +162,27 @@ export function MobileNav({ account }: { account: ReactNode }) {
       aria-label="Mobile"
       onClickCapture={onMenuClickCapture}
     >
-      <div className="flex items-center justify-end border-b-2 border-cranberry px-4 py-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
+      <div className="flex items-center justify-end border-b border-[rgb(198_163_107_/_.3)] px-4 py-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
         <button
           type="button"
-          className="inline-flex min-h-11 touch-manipulation items-center justify-center border border-ivory/40 px-3 text-sm"
+          className="inline-flex h-11 min-w-11 touch-manipulation items-center justify-center border border-[rgb(198_163_107_/_.5)] px-4 text-sm font-semibold"
           onClick={() => closeMenu(false)}
         >
           Close
         </button>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        {primaryNav.map((item) => (
+        {primaryNav.filter((item) => item.href !== "/").map((item) => (
           <Link key={item.href} href={item.href} aria-current={pathOf(item.href) === pathname ? "page" : undefined} className={itemClass(item.href)}>
             {item.label}
           </Link>
         ))}
-        <div className="border-b border-ivory/10 text-lg text-ivory [&_a]:flex [&_a]:min-h-12 [&_a]:w-full [&_a]:touch-manipulation [&_a]:items-center [&_a]:py-3">
-          {account}
-        </div>
-        {more.map((item) => (
+        {account ? (
+          <div className="border-b border-[rgb(198_163_107_/_.2)] text-lg text-ivory [&_a]:flex [&_a]:min-h-12 [&_a]:w-full [&_a]:touch-manipulation [&_a]:items-center [&_a]:py-3">
+            {account}
+          </div>
+        ) : null}
+        {moreLinks(registrationOpen).map((item) => (
           <Link key={item.href} href={item.href} aria-current={pathOf(item.href) === pathname ? "page" : undefined} className={itemClass(item.href)}>
             {item.label}
           </Link>
@@ -184,7 +196,7 @@ export function MobileNav({ account }: { account: ReactNode }) {
       <button
         ref={buttonRef}
         type="button"
-        className="inline-flex min-h-11 touch-manipulation items-center justify-center border border-ivory/40 px-3 text-sm"
+        className="inline-flex h-11 min-w-11 touch-manipulation items-center justify-center border border-ink px-4 text-sm font-semibold text-ink"
         aria-expanded={open}
         aria-controls={panelId}
         onClick={openMenu}

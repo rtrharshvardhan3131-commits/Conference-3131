@@ -9,18 +9,20 @@ function current(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`)
 }
 
+const centreNav = primaryNav.filter((item) => item.href !== "/")
+
 export function PrimaryLinks() {
   const pathname = usePathname()
   return (
     <>
-      {primaryNav.map((item) => {
+      {centreNav.map((item) => {
         const active = current(pathname, item.href)
         return (
           <Link
             key={item.href}
             href={item.href}
             aria-current={active ? "page" : undefined}
-            className={active ? "text-gold" : "text-ivory/85 hover:text-gold"}
+            className={`inline-flex min-h-11 items-center ${active ? "text-cranberry-deep" : "text-ink hover:text-navy"}`}
           >
             {item.label}
           </Link>
@@ -29,7 +31,7 @@ export function PrimaryLinks() {
       <Link
         href="/register/status"
         aria-current={current(pathname, "/register/status") ? "page" : undefined}
-        className={current(pathname, "/register/status") ? "text-gold" : "text-ivory/85 hover:text-gold"}
+        className={`inline-flex min-h-11 items-center ${current(pathname, "/register/status") ? "text-cranberry-deep" : "text-ink hover:text-navy"}`}
       >
         My registration
       </Link>

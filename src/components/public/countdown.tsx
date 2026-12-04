@@ -6,11 +6,13 @@ export async function LiveCountdown({
   endDate,
   timeZone,
   tone = "paper",
+  label = "The Summit begins",
 }: {
   startDate: string
   endDate: string
   timeZone: string
-  tone?: "paper" | "rail"
+  tone?: "paper" | "rail" | "band"
+  label?: string
 }) {
   await connection()
   // Request time, after connection(), so the first numbers match the server render.
@@ -21,7 +23,7 @@ export async function LiveCountdown({
   return (
     <CountdownClock
       target={target}
-      label="The Summit begins"
+      label={label}
       startDate={startDate}
       endDate={endDate}
       timeZone={timeZone}

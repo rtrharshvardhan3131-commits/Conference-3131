@@ -31,7 +31,7 @@ export function FaqList({ faqs }: { faqs: { id: string; category: string; questi
           title: faq.question,
           body: (
             <p>
-              <span className="text-xs tracking-[0.14em] text-gold uppercase">{faq.category}</span>
+              <span className="text-xs tracking-[0.14em] text-gold-ink uppercase">{faq.category}</span>
               <span className="mt-2 block">{faq.answer}</span>
             </p>
           ),

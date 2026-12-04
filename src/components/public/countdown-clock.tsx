@@ -38,7 +38,7 @@ export function CountdownClock({
   timeZone: string
   serverNow: number
   onDark?: boolean
-  tone?: "paper" | "rail"
+  tone?: "paper" | "rail" | "band"
 }) {
   const [now, setNow] = useState(serverNow)
 
@@ -57,37 +57,58 @@ export function CountdownClock({
   }, [])
 
   const clock = countdownParts(now, target, startDate, endDate, timeZone)
-  const rail = tone === "rail" || onDark
+  const band = tone === "band" || tone === "rail" || onDark
+
+  if ("status" in clock) {
+    return <p className={`text-lg font-semibold ${band ? "text-ivory" : "text-cranberry"}`}>{clock.status}</p>
+  }
+
+  if (tone === "band") {
+    return (
+      <div className="grid gap-4 md:grid-cols-5 md:items-end" aria-live="polite">
+        <p className="eyebrow md:pr-3">{label}</p>
+        {clock.parts.map(([unit, partLabel, value], index) => (
+          <div
+            key={unit}
+            className={`text-center ${index > 0 ? "md:border-l md:border-[rgb(198_163_107_/_.25)]" : ""} md:px-2`}
+          >
+            <p className="font-serif text-[28px] leading-none font-semibold text-ivory tabular-nums lg:text-[42px]">
+              {String(value).padStart(2, "0")}
+            </p>
+            <p className="mt-1.5 text-[0.6rem] tracking-[0.14em] text-gold uppercase">{partLabel}</p>
+          </div>
+        ))}
+      </div>
+    )
+  }
+
+  if (band) {
+    return (
+      <div aria-live="polite">
+        <p className="text-[0.68rem] font-semibold tracking-[0.28em] text-gold uppercase">{label}</p>
+        <div className="mt-3 grid grid-cols-4 border-t border-[rgb(198_163_107_/_.3)]">
+          {clock.parts.map(([unit, partLabel, value]) => (
+            <div key={unit} className="flex min-w-0 flex-col items-center border-r border-[rgb(198_163_107_/_.2)] px-1 py-3 text-center last:border-r-0">
+              <p className="font-serif text-[clamp(1.8rem,4vw,3.25rem)] leading-none font-semibold text-ivory tabular-nums">{String(value).padStart(2, "0")}</p>
+              <p className="mt-2 text-[0.62rem] tracking-[0.16em] text-ivory/60 uppercase">{partLabel}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div aria-live="polite">
-      {"status" in clock ? (
-        <p className={`text-lg font-semibold ${rail ? "text-ivory" : "text-cranberry"}`}>{clock.status}</p>
-      ) : rail ? (
-        <div>
-          <p className="text-[0.68rem] font-semibold tracking-[0.28em] text-gold uppercase">{label}</p>
-          <div className="mt-3 grid grid-cols-4 border-t border-gold/40">
-            {clock.parts.map(([unit, partLabel, value]) => (
-              <div key={unit} className="flex min-w-0 flex-col items-center border-r border-gold/25 px-1 py-3 text-center last:border-r-0">
-                <p className="font-serif text-[clamp(1.8rem,4vw,3.25rem)] leading-none font-semibold text-ivory tabular-nums">{String(value).padStart(2, "0")}</p>
-                <p className="mt-2 text-[0.62rem] tracking-[0.16em] text-ivory/60 uppercase">{partLabel}</p>
-              </div>
-            ))}
+      <p className="mb-3 text-xs font-semibold tracking-[0.18em] text-gold uppercase">{label}</p>
+      <div className="grid grid-cols-4 gap-2">
+        {clock.parts.map(([unit, partLabel, value]) => (
+          <div key={unit} className="min-w-0 border border-[rgb(198_163_107_/_.3)] bg-panel px-1 py-3 text-center">
+            <p className="font-serif text-3xl font-semibold text-ivory tabular-nums sm:text-4xl">{String(value).padStart(2, "0")}</p>
+            <p className="mt-1 text-[0.68rem] tracking-[0.14em] text-ivory/70 uppercase">{partLabel}</p>
           </div>
-        </div>
-      ) : (
-        <div>
-          <p className="mb-3 text-xs font-semibold tracking-[0.18em] text-cranberry uppercase">{label}</p>
-          <div className="grid grid-cols-4 gap-2">
-            {clock.parts.map(([unit, partLabel, value]) => (
-              <div key={unit} className="min-w-0 border border-cranberry/15 bg-paper px-1 py-3 text-center">
-                <p className="font-serif text-3xl font-semibold text-cranberry tabular-nums sm:text-4xl">{String(value).padStart(2, "0")}</p>
-                <p className="mt-1 text-[0.68rem] tracking-[0.14em] text-ink/70 uppercase">{partLabel}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+        ))}
+      </div>
     </div>
   )
 }
