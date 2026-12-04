@@ -52,11 +52,7 @@ export function PrimaryLinks({
         >
           My registration
         </Link>
-      ) : (
-        <Link href="/#early-bird-alert" className="inline-flex min-h-11 items-center text-ink hover:text-navy">
-          Early Bird alert
-        </Link>
-      )}
+      ) : null}
     </>
   )
 }

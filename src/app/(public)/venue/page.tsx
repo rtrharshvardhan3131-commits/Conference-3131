@@ -58,10 +58,10 @@ export default async function VenuePage() {
           <div className="max-w-xl border border-[rgb(198_163_107_/_.28)] bg-panel p-6 text-ivory md:p-8">
             <p className="font-serif text-3xl text-ivory">Venue drops soon</p>
             <p className="mt-3 text-sm text-ivory/80">
-              Preferred region: {site.venue.region}. Get an early-bird alert and we will write when the venue is announced.
+              Preferred region: {site.venue.region}. The final venue will be announced soon.
             </p>
-            <Link href="/#early-bird-alert" className="btn mt-6 inline-flex min-h-11">
-              Get early-bird alert
+            <Link href="/register" className="btn mt-6 inline-flex min-h-11">
+              Registration opening soon
             </Link>
           </div>
         )}

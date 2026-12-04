@@ -20,9 +20,9 @@ export default async function AgendaPage() {
         {site.sessions.length === 0 ? (
           <div className="max-w-xl border border-[rgb(198_163_107_/_.28)] bg-panel p-6 text-ivory md:p-8">
             <p className="font-serif text-3xl text-ivory">Agenda drops soon</p>
-            <p className="mt-3 text-sm text-ivory/80">We will publish sessions here as they are confirmed. Get an early-bird alert so you hear first.</p>
-            <Link href="/#early-bird-alert" className="btn mt-6 inline-flex min-h-11">
-              Get early-bird alert
+            <p className="mt-3 text-sm text-ivory/80">We will publish sessions here as they are confirmed.</p>
+            <Link href="/register" className="btn mt-6 inline-flex min-h-11">
+              Registration opening soon
             </Link>
           </div>
         ) : (

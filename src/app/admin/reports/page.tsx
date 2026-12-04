@@ -56,7 +56,7 @@ export default async function ReportsPage() {
       <div className="mt-8 flex flex-wrap gap-4">
         <a className="inline-flex min-h-11 items-center border border-navy px-4" href="/api/admin/exports/registrations">Registration CSV</a>
         {finance ? <a className="inline-flex min-h-11 items-center border border-navy px-4" href="/api/admin/exports/payments">Payment CSV</a> : null}
-        <a className="inline-flex min-h-11 items-center border border-navy px-4" href="/api/admin/exports/interest-signups">Interest & Early Bird CSV</a>
+        <a className="inline-flex min-h-11 items-center border border-navy px-4" href="/api/admin/exports/interest-signups">Interest signups CSV</a>
       </div>
       <h2 className="mt-12 font-serif text-3xl text-navy">By club</h2>
       <ul className="mt-4 divide-y divide-line border-y border-line">

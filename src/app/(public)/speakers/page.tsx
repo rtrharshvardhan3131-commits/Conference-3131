@@ -22,9 +22,9 @@ export default async function SpeakersPage() {
         {site.speakers.length === 0 ? (
           <div className="max-w-xl border border-[rgb(198_163_107_/_.28)] bg-panel p-6 text-ivory md:p-8">
             <p className="font-serif text-3xl text-ivory">Speakers drop soon</p>
-            <p className="mt-3 text-sm text-ivory/80">Get notified when Early Bird opens and the programme takes shape.</p>
-            <Link href="/#early-bird-alert" className="btn mt-6 inline-flex min-h-11">
-              Get early-bird alert
+            <p className="mt-3 text-sm text-ivory/80">Speaker profiles will appear here when they are announced.</p>
+            <Link href="/register" className="btn mt-6 inline-flex min-h-11">
+              Registration opening soon
             </Link>
           </div>
         ) : (

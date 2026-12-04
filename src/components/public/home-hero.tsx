@@ -12,8 +12,6 @@ export function HomeHero({
   startDate,
   endDate,
   timeZone,
-  primaryHref = "/#early-bird-alert",
-  primaryLabel = "Get early-bird alert",
   shareUrl,
 }: {
   tagline: string
@@ -24,12 +22,10 @@ export function HomeHero({
   startDate: string
   endDate: string
   timeZone: string
-  primaryHref?: string
-  primaryLabel?: string
   shareUrl: string
 }) {
-  const ctaHref = registrationOpen ? "/register" : primaryHref
-  const ctaLabel = registrationOpen ? "Register now" : primaryLabel
+  const ctaHref = "/register"
+  const ctaLabel = registrationOpen ? "Register now" : "Registration opening soon"
 
   return (
     <section className="gateway-pad relative overflow-x-clip pb-8 pt-5 sm:pb-10 sm:pt-8">
@@ -71,7 +67,14 @@ export function HomeHero({
         </div>
 
         <div className="mt-5 flex flex-col gap-2">
-          <Link href={ctaHref} className="btn flex min-h-12 w-full items-center justify-center text-base">
+          <Link
+            href={ctaHref}
+            className={
+              registrationOpen
+                ? "btn flex min-h-12 w-full items-center justify-center text-base"
+                : "btn-ghost flex min-h-12 w-full items-center justify-center text-base"
+            }
+          >
             {ctaLabel}
           </Link>
           {hasAgenda ? (

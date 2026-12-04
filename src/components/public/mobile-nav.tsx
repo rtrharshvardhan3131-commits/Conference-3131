@@ -51,8 +51,8 @@ export function MobileNav({
   const buttonRef = useRef<HTMLButtonElement>(null)
   const ignoreOpen = useRef(false)
   const menuEntry = useRef(false)
-  const ctaHref = registrationOpen ? "/register" : "/#early-bird-alert"
-  const ctaLabel = registrationOpen ? "Register now" : "Get early-bird alert"
+  const ctaHref = "/register"
+  const ctaLabel = registrationOpen ? "Register now" : "Registration opening soon"
 
   if (pathname !== menuPath) {
     setMenuPath(pathname)

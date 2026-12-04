@@ -3,7 +3,6 @@ import Link from "next/link"
 import Image from "next/image"
 import { Suspense } from "react"
 import { connection } from "next/server"
-import { EarlyBirdAlertSection } from "@/components/public/early-bird-alert"
 import { HomeHero } from "@/components/public/home-hero"
 import { HomeSlabsTimeline } from "@/components/public/home-slabs-timeline"
 import { HostClubsSection } from "@/components/public/host-clubs"
@@ -41,8 +40,6 @@ export default async function HomePage() {
         timeZone={site.event.timezone}
         shareUrl={process.env.NEXT_PUBLIC_APP_URL ?? "https://sovereign.rotaract3131.org"}
       />
-
-      {!site.event.registrationOpen ? <EarlyBirdAlertSection /> : null}
 
       <Suspense fallback={null}>
         <SocialProof />
@@ -87,10 +84,10 @@ export default async function HomePage() {
               Here is what we are planning for delegates. Specific inclusions will be shared as they are confirmed.
             </p>
             <Link
-              href={site.event.registrationOpen ? "/register" : "/#early-bird-alert"}
+              href="/register"
               className="btn mt-5 flex min-h-12 w-full items-center justify-center text-base sm:inline-flex sm:w-auto"
             >
-              {site.event.registrationOpen ? "Register now" : "Get early-bird alert"}
+              {site.event.registrationOpen ? "Register now" : "Registration opening soon"}
             </Link>
           </div>
           <ol className="border-t border-[rgb(198_163_107_/_.25)]">
@@ -237,9 +234,7 @@ async function EarlyBirdTile({ slabs, registrationOpen }: { slabs: PublicSlab[];
         <p className="eyebrow">First slab</p>
         <p className="mt-2 font-serif text-2xl text-ivory">{earlyBird?.name ?? "Early Bird"}</p>
         <span className="status-pill status-pill-soon mt-3 w-fit">Opening soon</span>
-        <Link href="/#early-bird-alert" className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-gold underline underline-offset-4">
-          Get early-bird alert
-        </Link>
+        <p className="mt-2 text-sm text-ivory/80">Prices will be announced with registration.</p>
       </article>
     )
   }
