@@ -50,14 +50,19 @@ const changePasswordSchema = z
     path: ["confirm"],
   })
 
-export async function completeMandatoryPasswordChange(_previous: { message: string }, formData: FormData) {
-  if (!isSupabaseConfigured()) return { message: "Sign-in is not connected yet." }
+export async function completeMandatoryPasswordChange(
+  _previous: { message: string; saved?: boolean },
+  formData: FormData,
+) {
+  if (!isSupabaseConfigured()) return { message: "Sign-in is not connected yet.", saved: false }
   try {
     const supabase = await createServerSupabase()
     const { data: userData } = await supabase.auth.getUser()
     const user = userData.user
     if (!user) redirect("/login")
-    if (!user.email) return { message: "Your account email is missing. Sign in again from the welcome email." }
+    if (!user.email) {
+      return { message: "Your account email is missing. Sign in again from the welcome email.", saved: false }
+    }
     if (!userMustChangePassword(user)) redirect("/delegate")
 
     const parsed = changePasswordSchema.parse({
@@ -74,7 +79,7 @@ export async function completeMandatoryPasswordChange(_previous: { message: stri
         must_change_password: false,
       },
     })
-    if (adminError) return { message: "The password could not be updated. Try a different one." }
+    if (adminError) return { message: "The password could not be updated. Try a different one.", saved: false }
 
     await clearMustChangePassword(user.id)
 
@@ -86,6 +91,7 @@ export async function completeMandatoryPasswordChange(_previous: { message: stri
     if (reauthError) {
       return {
         message: "Your password was saved. Sign in again with your new password to open the portal.",
+        saved: false,
       }
     }
 
@@ -93,14 +99,18 @@ export async function completeMandatoryPasswordChange(_previous: { message: stri
     if (userMustChangePassword(refreshed.user)) {
       return {
         message: "Your password was saved. Sign in again with your new password to open the portal.",
+        saved: false,
       }
     }
 
-    redirect("/delegate")
+    // Client offers browser password save, then navigates to /delegate.
+    return { message: "", saved: true }
   } catch (error) {
     if (isRedirectError(error)) throw error
-    if (error instanceof ZodError) return { message: error.issues[0]?.message ?? "Check the form and try again." }
-    return { message: "The password could not be updated." }
+    if (error instanceof ZodError) {
+      return { message: error.issues[0]?.message ?? "Check the form and try again.", saved: false }
+    }
+    return { message: "The password could not be updated.", saved: false }
   }
 }
 
@@ -142,7 +152,8 @@ export async function sendMagicLink(_previous: { message: string }, formData: Fo
 export async function signOut() {
   if (isSupabaseConfigured()) {
     const supabase = await createServerSupabase()
-    await supabase.auth.signOut()
+    // Local only: other devices stay signed in until they sign out themselves.
+    await supabase.auth.signOut({ scope: "local" })
   }
   redirect("/")
 }
