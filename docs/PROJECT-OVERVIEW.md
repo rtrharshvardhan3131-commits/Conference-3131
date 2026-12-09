@@ -21,7 +21,7 @@ This repository is both:
 1. The **public conference website** (story, programme placeholders, policies, FAQ, contact).
 2. The **working registration platform** (delegate form, Easebuzz checkout + manual screenshot fallback, delegate portal, committee desk).
 
-Live production URL: https://conference-3131-dcnp.vercel.app  
+Live production URL: https://rotaractsovereignsummit.org  
 Local development: http://localhost:3000
 
 ---
@@ -232,7 +232,7 @@ Government ID, photograph, and payment proof download only through staff-authent
 | Data / auth / files | Supabase (Postgres, Auth, Storage, RLS) |
 | Forms | Zod + React Hook Form |
 | Email | Nodemailer SMTP (`SMTP_*` / `MAIL_*`); optional legacy Gmail app password fallback |
-| Hosting | Vercel project `conference-3131-dcnp` |
+| Hosting | Vercel (custom domain `rotaractsovereignsummit.org`) |
 
 Important behaviour constraints:
 

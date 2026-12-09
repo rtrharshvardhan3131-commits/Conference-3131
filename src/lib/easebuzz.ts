@@ -145,7 +145,8 @@ export function easebuzzDashboardBaseUrl(env: EasebuzzEnv = easebuzzCredentials(
 }
 
 export function siteUrl(): string {
-  return read("NEXT_PUBLIC_SITE_URL") ?? read("NEXT_PUBLIC_APP_URL") ?? "http://localhost:3000"
+  // Keep in sync with `@/lib/env` — production origin is rotaractsovereignsummit.org.
+  return read("NEXT_PUBLIC_SITE_URL") ?? read("NEXT_PUBLIC_APP_URL") ?? "https://rotaractsovereignsummit.org"
 }
 
 export function sha512(value: string): string {

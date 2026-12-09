@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Figtree, Newsreader } from "next/font/google";
+import { appUrl } from "@/lib/env";
 import "./globals.css";
 
 const display = Newsreader({
@@ -19,7 +20,7 @@ const body = Figtree({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"),
+  metadataBase: new URL(appUrl()),
   title: {
     default: "The SOVEREIGN Summit",
     template: "%s · The SOVEREIGN Summit",
@@ -37,7 +38,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "The SOVEREIGN Summit",
     description: "Two Days. One Summit. A District United. Rotaract District 3131 · 13–14 February 2027.",
-    url: process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000",
+    url: appUrl(),
     siteName: "The SOVEREIGN Summit",
     type: "website",
   },

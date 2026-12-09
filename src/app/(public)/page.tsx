@@ -10,6 +10,7 @@ import { showSocialProof } from "@/domain/experience"
 import { formatInrFromPaise } from "@/domain/money"
 import type { PublicSlab, PublicSite } from "@/domain/public-site"
 import { activeSlabs, isEarlyBirdSlab, isPreEarlyBirdSlab } from "@/domain/slabs"
+import { appUrl } from "@/lib/env"
 import { formatEventRange } from "@/lib/format"
 import { getCachedPublicSite } from "@/server/content"
 import { loadSocialProof } from "@/server/social-proof"
@@ -39,7 +40,7 @@ export default async function HomePage() {
         startDate={site.event.startDate}
         endDate={site.event.endDate}
         timeZone={site.event.timezone}
-        shareUrl={process.env.NEXT_PUBLIC_APP_URL ?? "https://sovereign.rotaract3131.org"}
+        shareUrl={appUrl()}
       />
 
       <Suspense fallback={null}>

@@ -5,7 +5,7 @@ import { headers } from "next/headers"
 import { ZodError } from "zod"
 import { isStaff } from "@/domain/permissions"
 import { loginSchema } from "@/domain/schemas"
-import { isSupabaseConfigured } from "@/lib/env"
+import { appUrl, isSupabaseConfigured } from "@/lib/env"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { createServerSupabase } from "@/lib/supabase/server"
 import { getActor } from "@/server/session"
@@ -55,7 +55,7 @@ export async function sendMagicLink(_previous: { message: string }, formData: Fo
     const supabase = await createServerSupabase()
     const { error } = await supabase.auth.signInWithOtp({
       email,
-      options: { emailRedirectTo: `${process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"}/auth/callback` },
+      options: { emailRedirectTo: `${appUrl().replace(/\/$/, "")}/auth/callback` },
     })
     if (error) {
       return {

@@ -1,7 +1,18 @@
+/** Canonical public origin for production (WhatsApp share, emails, OG, callbacks). */
+export const PRODUCTION_SITE_URL = "https://rotaractsovereignsummit.org"
+
 function read(name: string): string | undefined {
   const value = process.env[name]
   if (!value || value.trim().length === 0) return undefined
   return value.trim()
+}
+
+function defaultPublicOrigin(): string {
+  // Prefer the live domain whenever this is a production build or a Vercel production deploy.
+  if (process.env.VERCEL_ENV === "production" || process.env.NODE_ENV === "production") {
+    return PRODUCTION_SITE_URL
+  }
+  return "http://localhost:3000"
 }
 
 export function isSupabaseConfigured(): boolean {
@@ -31,7 +42,7 @@ export function isEasebuzzConfigured(): boolean {
 }
 
 export function siteUrl(): string {
-  return read("NEXT_PUBLIC_SITE_URL") ?? read("NEXT_PUBLIC_APP_URL") ?? "http://localhost:3000"
+  return read("NEXT_PUBLIC_SITE_URL") ?? read("NEXT_PUBLIC_APP_URL") ?? defaultPublicOrigin()
 }
 
 export function smtpHost(): string | undefined {
@@ -90,7 +101,7 @@ export function gmailAppPassword(): string | undefined {
 }
 
 export function appUrl(): string {
-  return read("NEXT_PUBLIC_APP_URL") ?? "http://localhost:3000"
+  return read("NEXT_PUBLIC_APP_URL") ?? defaultPublicOrigin()
 }
 
 export function signingSecret(): string | undefined {
