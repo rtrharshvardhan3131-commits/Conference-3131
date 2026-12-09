@@ -86,11 +86,6 @@ export async function HomeSlabsTimeline({
                 <div>
                   <p className="font-semibold text-ivory">{card.name}</p>
                   <p className="mt-2 font-serif text-2xl text-ivory">{formatInrFromPaise(card.pricePaise)}</p>
-                  {card.key === earlyBird?.id && earlyBird.quantityLimit != null ? (
-                    <p className="mt-1 text-sm text-ivory/70">
-                      {Math.max(0, earlyBird.quantityLimit - earlyBird.quantitySold)} of {earlyBird.quantityLimit} places left
-                    </p>
-                  ) : null}
                 </div>
                 {card.state === "closed" ? <span className="status-pill status-pill-soon">Closed</span> : null}
                 {card.state === "open" ? <span className="status-pill status-pill-soon">Open now</span> : null}

@@ -118,27 +118,19 @@ async function loadSite(): Promise<PublicSite> {
     },
     pages: pageMap,
     highlights: (highlights.data ?? []).map((item) => ({ title: item.title, detail: item.detail })),
-    slabs: await (async () => {
-      const seatRows = await supabase.rpc("published_slab_seat_counts")
-      const soldById = new Map<string, number>(
-        ((seatRows.data ?? []) as Array<{ slab_id: string; seats_held: number }>).map((row) => [
-          row.slab_id,
-          row.seats_held,
-        ]),
-      )
-      return (slabs.data ?? []).map((slab) => ({
-        id: slab.id,
-        name: slab.name,
-        description: slab.description,
-        benefits: slab.benefits ?? [],
-        pricePaise: slab.price_paise,
-        startsAt: slab.starts_at,
-        endsAt: slab.ends_at ?? null,
-        quantityLimit: slab.quantity_limit,
-        quantitySold: soldById.get(slab.id) ?? 0,
-        sortOrder: slab.sort_order,
-      }))
-    })(),
+    // Do not expose seat limits or sold counts on the public site — capacity is enforced in Postgres.
+    slabs: (slabs.data ?? []).map((slab) => ({
+      id: slab.id,
+      name: slab.name,
+      description: slab.description,
+      benefits: slab.benefits ?? [],
+      pricePaise: slab.price_paise,
+      startsAt: slab.starts_at,
+      endsAt: slab.ends_at ?? null,
+      quantityLimit: null,
+      quantitySold: 0,
+      sortOrder: slab.sort_order,
+    })),
     faqs: (faqs.data ?? []).map((faq) => ({
       id: faq.id,
       category: faq.category,

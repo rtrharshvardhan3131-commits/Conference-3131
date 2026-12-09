@@ -74,5 +74,12 @@ export async function claimRegistrationAccess(sessionKey: string, slabId?: strin
       message: "Registration access could not be checked. Refresh and try again.",
     }
   }
-  return asSnapshot((data ?? null) as Record<string, unknown> | null)
+  const snapshot = asSnapshot((data ?? null) as Record<string, unknown> | null)
+  // Keep capacity numbers server-side only; public clients must not see remaining/sold counts.
+  return {
+    ...snapshot,
+    quantityLimit: null,
+    seatsHeld: null,
+    remaining: null,
+  }
 }

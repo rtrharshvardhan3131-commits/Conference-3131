@@ -69,14 +69,9 @@ export function RegistrationAccessGate({
         <p className="mt-3 text-sm text-ivory/80">
           {access.message ??
             (access.mode === "full"
-              ? "All 25 Early Bird places are taken. Further slabs will open later."
+              ? "Early Bird registration is full. Further slabs will open later."
               : "Registration is not open right now.")}
         </p>
-        {access.quantityLimit != null ? (
-          <p className="mt-2 text-sm text-ivory/70">
-            {access.seatsHeld ?? 0} / {access.quantityLimit} places used
-          </p>
-        ) : null}
       </div>
     )
   }
@@ -92,9 +87,6 @@ export function RegistrationAccessGate({
         </p>
         <p className="mt-4 font-serif text-4xl text-gold">{access.position ?? "—"}</p>
         <p className="mt-1 text-sm text-ivory/70">Your place in the queue</p>
-        {access.remaining != null ? (
-          <p className="mt-4 text-sm text-ivory/80">{access.remaining} place{access.remaining === 1 ? "" : "s"} left</p>
-        ) : null}
         <p className="mt-4 text-xs text-ivory/60">This page refreshes automatically. Do not open registration in another tab.</p>
       </div>
     )
@@ -104,15 +96,8 @@ export function RegistrationAccessGate({
     <>
       {access.mode === "admitted" && access.expiresAt ? (
         <div className="mb-4 border border-cranberry-bright/50 bg-[rgb(210_33_99_/_.14)] px-4 py-3 text-sm text-ivory">
-          Your form access is reserved for a short time
-          {access.remaining != null ? ` · ${access.remaining} place${access.remaining === 1 ? "" : "s"} left` : ""}.
-          Complete registration before it expires.
+          Your form access is reserved for a short time. Complete registration before it expires.
         </div>
-      ) : null}
-      {access.mode === "open" && access.remaining != null && access.quantityLimit != null ? (
-        <p className="mb-4 text-sm text-ivory/80">
-          Early Bird · {access.remaining} of {access.quantityLimit} places left
-        </p>
       ) : null}
       {children({ ...access, sessionKey })}
     </>
