@@ -132,6 +132,7 @@ async function sendWelcomeForRegistration(args: {
     subject: content.subject,
     html: content.html,
     text: content.text,
+    attachments: content.attachments,
   })
 }
 
@@ -270,6 +271,7 @@ export async function sendTestWelcomeEmailTo(to: string): Promise<void> {
     subject: `[TEST] ${content.subject}`,
     html: content.html,
     text: content.text,
+    attachments: content.attachments,
   })
 }
 

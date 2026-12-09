@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs"
 import path from "node:path"
-import { appUrl } from "@/lib/env"
+import type { Attachment } from "nodemailer/lib/mailer"
 
 export type WelcomeEmailInput = {
   fullName: string
@@ -22,6 +22,7 @@ export type WelcomeEmailContent = {
   subject: string
   html: string
   text: string
+  attachments: Attachment[]
 }
 
 const PAGE_BG = "#f6f1e7"
@@ -40,15 +41,36 @@ function escapeHtml(value: string): string {
     .replaceAll('"', "&quot;")
 }
 
-function absoluteAsset(relativePath: string): string {
-  const base = appUrl().replace(/\/$/, "")
-  return `${base}${relativePath.startsWith("/") ? relativePath : `/${relativePath}`}`
+function publicFile(...parts: string[]): string | null {
+  const filePath = path.join(process.cwd(), "public", ...parts)
+  return existsSync(filePath) ? filePath : null
 }
 
-function summitLogoHtml(): string {
-  const filePath = path.join(process.cwd(), "public", "email", "summit-logo.png")
-  if (existsSync(filePath)) {
-    return `<img src="${absoluteAsset("/email/summit-logo.png")}" alt="The SOVEREIGN Summit" width="160" style="display:block;height:auto;border:0;max-width:160px;" />`
+function cidAttachment(cid: string, filename: string, filePath: string): Attachment {
+  return {
+    filename,
+    path: filePath,
+    cid,
+    contentDisposition: "inline",
+  }
+}
+
+/** Inline logo attachments so Gmail and other clients do not depend on public URL fetches. */
+export function welcomeEmailAttachments(): Attachment[] {
+  const attachments: Attachment[] = []
+  const district =
+    publicFile("images", "district-3131-logo.png") ?? publicFile("images", "rotaract-district-3131.png")
+  const summit = publicFile("email", "summit-logo.png") ?? publicFile("images", "sovereign-summit-logo.png")
+  const reign = publicFile("images", "reign-logo.png")
+  if (district) attachments.push(cidAttachment("district-logo", "district-3131-logo.png", district))
+  if (summit) attachments.push(cidAttachment("summit-logo", "summit-logo.png", summit))
+  if (reign) attachments.push(cidAttachment("reign-logo", "reign-logo.png", reign))
+  return attachments
+}
+
+function summitLogoHtml(hasCid: boolean): string {
+  if (hasCid) {
+    return `<img src="cid:summit-logo" alt="The SOVEREIGN Summit" width="160" style="display:block;height:auto;border:0;max-width:160px;" />`
   }
   return `<p style="margin:0;font-family:Georgia,serif;font-size:18px;letter-spacing:.12em;color:${NAVY};">THE SOVEREIGN SUMMIT</p>`
 }
@@ -57,8 +79,9 @@ function hostClubHtml(name?: string | null, logoUrl?: string | null): string {
   const trimmedName = name?.trim()
   const trimmedLogo = logoUrl?.trim()
   if (!trimmedName && !trimmedLogo) return ""
+  // Host club logos may be remote HTTPS URLs from storage; keep those as remote assets.
   const logo = trimmedLogo
-    ? `<img src="${escapeHtml(trimmedLogo.startsWith("http") ? trimmedLogo : absoluteAsset(trimmedLogo))}" alt="${escapeHtml(trimmedName || "Host club")}" width="72" style="display:block;height:auto;border:0;max-width:72px;margin:0 auto 6px;" />`
+    ? `<img src="${escapeHtml(trimmedLogo)}" alt="${escapeHtml(trimmedName || "Host club")}" width="72" style="display:block;height:auto;border:0;max-width:72px;margin:0 auto 6px;" />`
     : ""
   const label = trimmedName
     ? `<p style="margin:0;font-family:Arial,sans-serif;font-size:11px;color:${SLATE};text-align:center;">${escapeHtml(trimmedName)}</p>`
@@ -78,9 +101,19 @@ export function buildWelcomeEmail(input: WelcomeEmailInput): WelcomeEmailContent
   const subject = `Welcome to The SOVEREIGN Summit · ${input.reference}`
   const portalUrl = escapeHtml(input.magicLinkUrl)
   const support = input.supportMailbox?.trim()
-  const districtLogo = absoluteAsset("/images/district-3131-logo.png")
-  const reignLogo = absoluteAsset("/images/reign-logo.png")
+  const attachments = welcomeEmailAttachments()
+  const hasDistrict = attachments.some((item) => item.cid === "district-logo")
+  const hasSummit = attachments.some((item) => item.cid === "summit-logo")
+  const hasReign = attachments.some((item) => item.cid === "reign-logo")
   const host = hostClubHtml(input.hostClubName, input.hostClubLogoUrl)
+
+  const districtImg = hasDistrict
+    ? `<img src="cid:district-logo" alt="Rotaract District 3131" width="110" style="display:block;height:auto;border:0;max-width:110px;" />`
+    : `<p style="margin:0;font-family:Arial,sans-serif;font-size:12px;color:${NAVY};">Rotaract District 3131</p>`
+
+  const reignImg = hasReign
+    ? `<img src="cid:reign-logo" alt="REIGN" width="72" style="display:block;height:auto;border:0;max-width:72px;" />`
+    : ""
 
   const html = `<!doctype html>
 <html lang="en">
@@ -93,10 +126,8 @@ export function buildWelcomeEmail(input: WelcomeEmailInput): WelcomeEmailContent
           <td style="padding:20px 28px;border-bottom:1px solid ${LINE};">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
               <tr>
-                <td align="left" valign="middle" width="33%">
-                  <img src="${districtLogo}" alt="Rotaract District 3131" width="110" style="display:block;height:auto;border:0;max-width:110px;" />
-                </td>
-                <td align="center" valign="middle" width="34%">${summitLogoHtml()}</td>
+                <td align="left" valign="middle" width="33%">${districtImg}</td>
+                <td align="center" valign="middle" width="34%">${summitLogoHtml(hasSummit)}</td>
                 ${host || `<td width="33%"></td>`}
               </tr>
             </table>
@@ -147,9 +178,7 @@ export function buildWelcomeEmail(input: WelcomeEmailInput): WelcomeEmailContent
           <td style="background:${NAVY};padding:22px 28px;">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
               <tr>
-                <td align="left" valign="middle" width="88">
-                  <img src="${reignLogo}" alt="REIGN" width="72" style="display:block;height:auto;border:0;max-width:72px;" />
-                </td>
+                <td align="left" valign="middle" width="88">${reignImg}</td>
                 <td align="left" valign="middle" style="padding-left:14px;font-family:Arial,sans-serif;font-size:13px;line-height:1.5;color:#d7dde8;">
                   DRR Dr. Karishma Awari · RIY 2026-27 | RID 3131
                 </td>
@@ -195,5 +224,5 @@ export function buildWelcomeEmail(input: WelcomeEmailInput): WelcomeEmailContent
     `Rotaract District 3131 · The SOVEREIGN Summit · 13–14 February 2027`,
   ].filter((line) => line !== undefined)
 
-  return { subject, html, text: textLines.join("\n") }
+  return { subject, html, text: textLines.join("\n"), attachments }
 }

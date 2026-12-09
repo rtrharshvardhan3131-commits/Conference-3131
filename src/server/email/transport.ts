@@ -83,6 +83,7 @@ export async function sendMail(args: {
   subject: string
   html: string
   text: string
+  attachments?: import("nodemailer/lib/mailer").Attachment[]
 }): Promise<void> {
   const active = getMailTransport()
   if (!verified) {
@@ -100,5 +101,6 @@ export async function sendMail(args: {
     subject: args.subject,
     html: args.html,
     text: args.text,
+    attachments: args.attachments,
   })
 }
