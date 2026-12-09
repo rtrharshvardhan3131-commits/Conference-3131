@@ -1,4 +1,3 @@
-import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { Suspense } from "react"
 import { connection } from "next/server"
@@ -14,35 +13,18 @@ import { isSupabaseConfigured } from "@/lib/env"
 import { createServerSupabase } from "@/lib/supabase/server"
 import { requirePermission } from "@/server/session"
 
-export async function generateMetadata(): Promise<Metadata> {
-  "use cache"
-  return {
-    title: "Registration",
-    robots: { index: false, follow: false },
-  }
-}
-
 export const instant = false
 
-async function DynamicConnectionMarker() {
-  await connection()
-  return null
-}
-
-export default function RegistrationDetail({ params }: { params: Promise<{ id: string }> }) {
+export default function RegistrationDetailPage({ params }: { params: Promise<{ id: string }> }) {
   return (
-    <>
-      <Suspense fallback={<PageSkeleton label="Opening registration" />}>
-        <RegistrationDetailBody params={params} />
-      </Suspense>
-      <Suspense fallback={null}>
-        <DynamicConnectionMarker />
-      </Suspense>
-    </>
+    <Suspense fallback={<PageSkeleton label="Opening registration" />}>
+      <RegistrationDetailBody params={params} />
+    </Suspense>
   )
 }
 
 async function RegistrationDetailBody({ params }: { params: Promise<{ id: string }> }) {
+  await connection()
   await requirePermission("view_registrations")
   const { id } = await params
   if (!isSupabaseConfigured()) return <OfflineDesk title="Registration" />

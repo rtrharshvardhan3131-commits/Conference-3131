@@ -1,4 +1,4 @@
-import { ImageResponse } from "next/og"
+﻿import { ImageResponse } from "next/og"
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"
 
@@ -6,14 +6,18 @@ export const alt = "The SOVEREIGN Summit. 13–14 Feb 2027. Rotaract District 31
 export const size = { width: 1200, height: 630 }
 export const contentType = "image/png"
 
-export default async function OpenGraphImage() {
-  let logoSrc: string | null = null
+async function logoDataUrl() {
+  "use cache"
   try {
     const bytes = await readFile(join(process.cwd(), "public/images/sovereign-summit-logo.png"))
-    logoSrc = `data:image/png;base64,${bytes.toString("base64")}`
+    return `data:image/png;base64,${bytes.toString("base64")}`
   } catch {
-    logoSrc = null
+    return null
   }
+}
+
+export default async function OpenGraphImage() {
+  const logoSrc = await logoDataUrl()
 
   return new ImageResponse(
     (
