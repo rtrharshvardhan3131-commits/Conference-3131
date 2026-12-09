@@ -58,7 +58,13 @@ export async function completeMandatoryPasswordChange(_previous: { message: stri
     const user = userData.user
     if (!user) redirect("/login")
     if (!user.email) return { message: "Your account email is missing. Sign in again from the welcome email." }
-    if (!userMustChangePassword(user)) redirect("/delegate")
+
+    async function destinationForUser() {
+      const actor = await getActor()
+      return actor && isStaff(actor.roles) ? "/admin" : "/delegate"
+    }
+
+    if (!userMustChangePassword(user)) redirect(await destinationForUser())
 
     const parsed = changePasswordSchema.parse({
       password: formData.get("password"),
@@ -96,7 +102,7 @@ export async function completeMandatoryPasswordChange(_previous: { message: stri
       }
     }
 
-    redirect("/delegate")
+    redirect(await destinationForUser())
   } catch (error) {
     if (isRedirectError(error)) throw error
     if (error instanceof ZodError) return { message: error.issues[0]?.message ?? "Check the form and try again." }
