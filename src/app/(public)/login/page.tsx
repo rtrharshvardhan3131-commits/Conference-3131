@@ -10,14 +10,14 @@ async function LoginNotice({
   const params = await searchParams
   if (params.sent === "1") {
     return (
-      <p className="container-summit mt-8 max-w-xl border border-line bg-paper px-4 py-3 text-sm">
+      <p className="container-summit surface-light mt-8 max-w-xl border border-line bg-paper px-4 py-3 text-sm text-ink">
         If that email can sign in, a link is on its way. It usually arrives within a minute. The link expires after a short time — request a new one from this page if it no longer works.
       </p>
     )
   }
   if (params.error === "expired" || params.notice === "expired") {
     return (
-      <p className="container-summit mt-8 max-w-xl border border-line bg-paper px-4 py-3 text-sm">
+      <p className="container-summit surface-light mt-8 max-w-xl border border-line bg-paper px-4 py-3 text-sm text-ink">
         That sign-in link has expired or was already used. Enter your registration email below and request a new link. Passwords are never sent by email.
       </p>
     )

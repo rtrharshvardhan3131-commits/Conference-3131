@@ -61,7 +61,9 @@ video {
 input:not([type="checkbox"]):not([type="radio"]),
 select,
 textarea {
-  color: var(--color-ink);
+  /* Inherit from the surrounding surface so dark forms stay ivory and light forms stay ink. */
+  color: inherit;
+  caret-color: currentColor;
   font-size: 1rem;
   min-height: 2.75rem;
   max-width: 100%;
@@ -71,8 +73,19 @@ textarea {
 
 input::placeholder,
 textarea::placeholder {
-  color: var(--color-slate);
+  color: color-mix(in srgb, currentColor 55%, transparent);
   opacity: 1;
+}
+
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  -webkit-text-fill-color: currentColor;
+  caret-color: currentColor;
+  transition: background-color 99999s ease-out;
+  box-shadow: 0 0 0 1000px transparent inset;
 }
 
 input[type="checkbox"],
@@ -116,6 +129,58 @@ input[type="radio"] {
   max-width: 34rem;
   margin-inline: auto;
   padding-inline: 1rem;
+}
+
+/* Light committee / paper surfaces: inputs inherit dark ink. */
+.desk,
+.surface-light {
+  color: var(--color-ink);
+}
+
+.desk input:not([type="checkbox"]):not([type="radio"]),
+.desk select,
+.desk textarea,
+.surface-light input:not([type="checkbox"]):not([type="radio"]),
+.surface-light select,
+.surface-light textarea {
+  color: var(--color-ink);
+  caret-color: var(--color-ink);
+  -webkit-text-fill-color: var(--color-ink);
+}
+
+.desk input::placeholder,
+.desk textarea::placeholder,
+.surface-light input::placeholder,
+.surface-light textarea::placeholder {
+  color: var(--color-slate);
+  -webkit-text-fill-color: var(--color-slate);
+}
+
+/* Dark registration panel: force readable ivory field text. */
+.register-dark input:not([type="checkbox"]):not([type="radio"]),
+.register-dark select,
+.register-dark textarea {
+  color: var(--color-ivory);
+  caret-color: var(--color-ivory);
+  -webkit-text-fill-color: var(--color-ivory);
+  background-color: var(--color-navy);
+  border-color: rgb(198 163 107 / 0.35);
+}
+
+.register-dark input::placeholder,
+.register-dark textarea::placeholder {
+  color: rgb(246 241 231 / 0.55);
+  -webkit-text-fill-color: rgb(246 241 231 / 0.55);
+}
+
+.register-dark input:-webkit-autofill,
+.register-dark input:-webkit-autofill:hover,
+.register-dark input:-webkit-autofill:focus,
+.register-dark textarea:-webkit-autofill,
+.register-dark select:-webkit-autofill {
+  -webkit-text-fill-color: var(--color-ivory);
+  caret-color: var(--color-ivory);
+  box-shadow: 0 0 0 1000px var(--color-navy) inset;
 }
 
 .gateway-pad {

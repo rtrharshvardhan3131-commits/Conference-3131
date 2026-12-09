@@ -7,7 +7,7 @@ export function LoginForm() {
   const [state, action, pending] = useActionState(signIn, { message: "" })
   const [linkState, linkAction, linkPending] = useActionState(sendMagicLink, { message: "" })
   return (
-    <div className="container-summit grid max-w-xl gap-6 py-10 md:py-16 text-ink">
+    <div className="container-summit surface-light grid max-w-xl gap-6 py-10 md:py-16 text-ink">
       {state.message ? <p role="alert" className="border border-red-800/30 bg-red-50 px-4 py-3 text-sm text-red-900">{state.message}</p> : null}
       <form action={action} className="grid gap-4 border border-line bg-paper px-5 py-6">
         <h2 className="font-serif text-2xl text-ink">Password</h2>
