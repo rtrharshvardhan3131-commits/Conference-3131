@@ -82,8 +82,9 @@ export function mailReplyTo(): string | undefined {
   return read("MAIL_REPLY_TO") ?? mailFromAddress()
 }
 
+/** @deprecated Trial mail redirect removed — welcome mail always goes to the registration email. */
 export function emailTestRecipient(): string | undefined {
-  return read("EMAIL_TEST_RECIPIENT")
+  return undefined
 }
 
 export function isSmtpConfigured(): boolean {

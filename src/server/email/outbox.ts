@@ -1,7 +1,7 @@
 import "server-only"
 import { formatInrFromPaise } from "@/domain/money"
 import { participantRoleLabel } from "@/domain/participant-role"
-import { appUrl, emailTestRecipient, isEmailConfigured } from "@/lib/env"
+import { appUrl, isEmailConfigured } from "@/lib/env"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { provisionWelcomeCredentials } from "@/server/delegate-account"
 import { logServerError } from "@/server/errors"
@@ -26,11 +26,6 @@ type ProcessResult = {
   sent: number
   failed: number
   skipped: number
-}
-
-function deliveryAddress(to: string): string {
-  const test = emailTestRecipient()
-  return test && test.includes("@") ? test : to
 }
 
 async function markFailed(id: string, message: string) {
@@ -113,7 +108,7 @@ async function sendWelcomeForRegistration(args: {
   })
 
   await sendMail({
-    to: deliveryAddress(args.toEmail),
+    to: args.toEmail,
     subject: content.subject,
     html: content.html,
     text: content.text,
@@ -255,7 +250,7 @@ export async function sendTestWelcomeEmailTo(to: string): Promise<void> {
   })
 
   await sendMail({
-    to: deliveryAddress(to),
+    to,
     subject: `[TEST] ${content.subject}`,
     html: content.html,
     text: content.text,
