@@ -1,5 +1,6 @@
+import { randomInt } from "node:crypto"
+import { createClient } from "@supabase/supabase-js"
 import nodemailer from "nodemailer"
-import { provisionWelcomeCredentials } from "../src/server/delegate-account"
 import { buildWelcomeEmail } from "../src/server/email/welcome-template"
 
 const email = "rtr.harshvardhan3131@gmail.com"
@@ -10,6 +11,41 @@ const liveAppUrl = (
   "https://rotaractsovereignsummit.org"
 ).replace(/\/$/, "")
 
+const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789"
+
+function createDelegatePassword() {
+  let password = ""
+  for (let index = 0; index < 12; index += 1) password += alphabet[randomInt(alphabet.length)]
+  return password
+}
+
+async function provisionWelcomeCredentials(to: string, fullName: string): Promise<string> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const key = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY
+  if (!url || !key) throw new Error("Supabase admin env missing")
+  const admin = createClient(url, key, { auth: { persistSession: false } })
+  const oneTimePassword = createDelegatePassword()
+  const created = await admin.auth.admin.createUser({
+    email: to,
+    password: oneTimePassword,
+    email_confirm: true,
+    user_metadata: { full_name: fullName },
+    app_metadata: { must_change_password: true },
+  })
+  if (!created.error && created.data.user) return oneTimePassword
+
+  const { data: listed } = await admin.auth.admin.listUsers({ page: 1, perPage: 200 })
+  const existing = listed.users.find((user) => user.email?.toLowerCase() === to.toLowerCase())
+  if (!existing) throw new Error(created.error?.message ?? "user_create_failed")
+
+  const updated = await admin.auth.admin.updateUserById(existing.id, {
+    password: oneTimePassword,
+    app_metadata: { ...(existing.app_metadata ?? {}), must_change_password: true },
+  })
+  if (updated.error) throw new Error(updated.error.message)
+  return oneTimePassword
+}
+
 async function main() {
   const pass = (process.env.GMAIL_APP_PASSWORD || "").replaceAll(" ", "")
   if (!pass) {
@@ -18,7 +54,7 @@ async function main() {
   }
 
   const loginUrl = `${liveAppUrl}/login`
-  const { oneTimePassword } = await provisionWelcomeCredentials(email, "Harshvardhan Kale")
+  const oneTimePassword = await provisionWelcomeCredentials(email, "Harshvardhan Kale")
   const content = buildWelcomeEmail({
     fullName: "Harshvardhan Kale",
     email,
