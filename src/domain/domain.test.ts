@@ -10,7 +10,8 @@ import { applyFailedPayment, applyVerifiedPayment, requestRegistration } from "@
 import { ROTARACT_CLUBS } from "@/domain/clubs"
 import { fieldRequirementsMet, registrationDetailsSchema } from "@/domain/schemas"
 import { quoteCoupon, type StoredCoupon } from "@/domain/coupons"
-import { activeSlabs, firstRegistrationSlab, quoteSlab } from "@/domain/slabs"
+import { emailMatchesAllowlist, isEarlyBirdIneligible } from "@/domain/eligibility"
+import { activeSlabs, currentOpenSlab, firstRegistrationSlab, quoteSlab } from "@/domain/slabs"
 import { overlappingSessionIds, sessionTimeValid } from "@/domain/sessions"
 import { canTransitionPayment, canTransitionRegistration } from "@/domain/status"
 import type { RegistrationSlab } from "@/domain/types"
@@ -23,9 +24,9 @@ const early: RegistrationSlab = {
   name: "Early Bird",
   description: "Provisional early registration",
   benefits: ["Delegate registration"],
-  pricePaise: 180000,
+  pricePaise: 149900,
   startsAt: "2026-10-01T00:00:00+05:30",
-  endsAt: "2026-11-30T23:59:59+05:30",
+  endsAt: null,
   quantityLimit: 2,
   quantitySold: 0,
   status: "published",
@@ -76,27 +77,27 @@ describe("coupons", () => {
   })
 
   it("reduces the slab fee by a published percent or fixed offer", () => {
-    expect(quoteCoupon(180000, offer(), now)).toEqual({
+    expect(quoteCoupon(149900, offer(), now)).toEqual({
       ok: true,
       code: "SUMMIT10",
       name: "Summit 10",
-      discountPaise: 18000,
-      amountPaise: 162000,
+      discountPaise: 14990,
+      amountPaise: 134910,
     })
-    expect(quoteCoupon(180000, offer({ kind: "amount", percent: null, amountPaise: 50000, name: "Flat 500" }), now)).toMatchObject({
+    expect(quoteCoupon(149900, offer({ kind: "amount", percent: null, amountPaise: 50000, name: "Flat 500" }), now)).toMatchObject({
       ok: true,
       discountPaise: 50000,
-      amountPaise: 130000,
+      amountPaise: 99900,
     })
   })
 
   it("rejects an offer that is closed, exhausted, or would remove the fee", () => {
-    expect(quoteCoupon(180000, offer({ status: "draft" }), now).ok).toBe(false)
-    expect(quoteCoupon(180000, offer({ endsAt: "2026-10-01T00:00:00+05:30" }), now).ok).toBe(false)
-    expect(quoteCoupon(180000, offer({ startsAt: "2026-11-01T00:00:00+05:30" }), now).ok).toBe(false)
-    expect(quoteCoupon(180000, offer({ quantityLimit: 2, quantityUsed: 2 }), now).ok).toBe(false)
-    expect(quoteCoupon(180000, offer({ percent: 100 }), now).ok).toBe(false)
-    expect(quoteCoupon(180000, offer({ kind: "amount", percent: null, amountPaise: 180000 }), now).ok).toBe(false)
+    expect(quoteCoupon(149900, offer({ status: "draft" }), now).ok).toBe(false)
+    expect(quoteCoupon(149900, offer({ endsAt: "2026-10-01T00:00:00+05:30" }), now).ok).toBe(false)
+    expect(quoteCoupon(149900, offer({ startsAt: "2026-11-01T00:00:00+05:30" }), now).ok).toBe(false)
+    expect(quoteCoupon(149900, offer({ quantityLimit: 2, quantityUsed: 2 }), now).ok).toBe(false)
+    expect(quoteCoupon(149900, offer({ percent: 100 }), now).ok).toBe(false)
+    expect(quoteCoupon(149900, offer({ kind: "amount", percent: null, amountPaise: 149900 }), now).ok).toBe(false)
   })
 })
 
@@ -104,17 +105,37 @@ describe("slabs", () => {
   const now = new Date("2026-10-14T10:00:00+05:30")
 
   it("quotes only the database price for an open slab", () => {
-    expect(quoteSlab(early, now)).toEqual({ amountPaise: 180000 })
+    expect(quoteSlab(early, now)).toEqual({ amountPaise: 149900 })
     expect(activeSlabs([early, { ...early, id: "draft", status: "draft" }], now).map((slab) => slab.id)).toEqual(["early"])
+    expect(currentOpenSlab([early], now)?.id).toBe("early")
   })
 
-  it("rejects an expired or sold-out slab", () => {
-    expect(quoteSlab(early, new Date("2026-12-01T00:00:00+05:30"))).toEqual({ error: "slab_unavailable" })
+  it("keeps an open-ended Early Bird purchasable after the old end date", () => {
+    expect(quoteSlab(early, new Date("2026-12-01T00:00:00+05:30"))).toEqual({ amountPaise: 149900 })
+    expect(quoteSlab({ ...early, endsAt: "2026-11-30T23:59:59+05:30" }, new Date("2026-12-01T00:00:00+05:30"))).toEqual({
+      error: "slab_unavailable",
+    })
     expect(firstRegistrationSlab([
       { ...early, id: "later", sortOrder: 2, pricePaise: 229900 },
       early,
     ])?.id).toBe("early")
     expect(quoteSlab({ ...early, quantitySold: 2 }, now)).toEqual({ error: "slab_unavailable" })
+  })
+})
+
+describe("early bird eligibility", () => {
+  it("blocks DRR Designates and council members", () => {
+    expect(isEarlyBirdIneligible({ participantRole: "rotaractor", councilMember: false })).toBe(false)
+    expect(isEarlyBirdIneligible({ participantRole: "rotarian", councilMember: false })).toBe(false)
+    expect(isEarlyBirdIneligible({ participantRole: "drr_designate", councilMember: false })).toBe(true)
+    expect(isEarlyBirdIneligible({ participantRole: "rotaractor", councilMember: true })).toBe(true)
+  })
+
+  it("matches test allowlist emails and domains", () => {
+    expect(emailMatchesAllowlist("ada@club.test", "ada@club.test, @rotaract3131.org")).toBe(true)
+    expect(emailMatchesAllowlist("ops@rotaract3131.org", "@rotaract3131.org")).toBe(true)
+    expect(emailMatchesAllowlist("ops@rotaract3131.org", "rotaract3131.org")).toBe(true)
+    expect(emailMatchesAllowlist("other@example.com", "@rotaract3131.org")).toBe(false)
   })
 })
 
@@ -131,7 +152,7 @@ describe("registration book", () => {
       now,
     })
     expect(result.ok).toBe(true)
-    if (result.ok) expect(result.registration.amountPaise).toBe(180000)
+    if (result.ok) expect(result.registration.amountPaise).toBe(149900)
   })
 
   it("blocks duplicates, missing consent, and capacity", () => {
@@ -187,7 +208,7 @@ describe("registration book", () => {
       now,
     })
     if (!created.ok) throw new Error("setup")
-    expect(applyVerifiedPayment(created.state, "r1", { signatureValid: false, paidPaise: 180000 })).toMatchObject({
+    expect(applyVerifiedPayment(created.state, "r1", { signatureValid: false, paidPaise: 149900 })).toMatchObject({
       ok: false,
       code: "invalid_signature",
     })
@@ -197,11 +218,11 @@ describe("registration book", () => {
     })
     const failed = applyFailedPayment(created.state, "r1")
     expect(failed.registrations[0]?.status).toBe("payment_failed")
-    const paid = applyVerifiedPayment(created.state, "r1", { signatureValid: true, paidPaise: 180000 })
+    const paid = applyVerifiedPayment(created.state, "r1", { signatureValid: true, paidPaise: 149900 })
     expect(paid.ok).toBe(true)
     if (paid.ok) {
       expect(paid.state.registrations[0]?.status).toBe("confirmed")
-      const again = applyVerifiedPayment(paid.state, "r1", { signatureValid: true, paidPaise: 180000 })
+      const again = applyVerifiedPayment(paid.state, "r1", { signatureValid: true, paidPaise: 149900 })
       expect(again).toMatchObject({ ok: true, idempotent: true })
     }
     expect(clientPaymentReportIsIgnored()).toBe(true)
@@ -276,6 +297,7 @@ describe("transitions, permissions, webhooks, csv, and sessions", () => {
     const parsed = registrationDetailsSchema.parse({
       fullName: "Ada Lovelace",
       email: "Ada@Example.com",
+      confirmEmail: "Ada@Example.com",
       phone: "+91 98765 43210",
       participantRole: "rotaractor",
       club: "Rotaract Club of Bavdhan Pioneers",
@@ -285,6 +307,20 @@ describe("transitions, permissions, webhooks, csv, and sessions", () => {
       tshirtSize: "M",
     })
     expect(parsed.email).toBe("ada@example.com")
+    expect(parsed.phone).toBe("+919876543210")
+    expect(registrationDetailsSchema.safeParse({ ...parsed, confirmEmail: "other@example.com" }).success).toBe(false)
+    expect(
+      registrationDetailsSchema.safeParse({
+        ...parsed,
+        emergencyContactPhone: "9876543210",
+      }).success,
+    ).toBe(false)
+    expect(
+      registrationDetailsSchema.safeParse({
+        ...parsed,
+        emergencyContactPhone: "9988776655",
+      }).success,
+    ).toBe(true)
     expect(ROTARACT_CLUBS).toHaveLength(103)
     expect(registrationDetailsSchema.safeParse({ ...parsed, club: "Another club" }).success).toBe(false)
     expect(registrationDetailsSchema.safeParse({ ...parsed, participantRole: "guest" }).success).toBe(false)
@@ -340,10 +376,10 @@ describe("transitions, permissions, webhooks, csv, and sessions", () => {
     expect(lines).toContain("Early Bird")
     expect(lines).toContain("confirmed only after the finance team verifies the payment")
     expect(registrationMailSubject({ ...mail, kind: "confirmed" })).toBe("Registration confirmed · RID3131")
-    const withPassword = registrationMailLines({ ...mail, loginPassword: "SummitPass12", loginUrl: "http://localhost:3000/login" }).join("\n")
-    expect(withPassword).toContain("Password: SummitPass12")
-    expect(withPassword).toContain("This password stays the same.")
-    expect(registrationMailLines({ ...mail, kind: "confirmed", loginPassword: "SummitPass12", loginUrl: "http://localhost:3000/login" }).join("\n")).not.toContain("Password:")
+    const withLogin = registrationMailLines({ ...mail, loginUrl: "http://localhost:3000/login" }).join("\n")
+    expect(withLogin).toContain("http://localhost:3000/login")
+    expect(withLogin).not.toContain("Password:")
+    expect(registrationMailLines({ ...mail, kind: "confirmed", loginUrl: "http://localhost:3000/login" }).join("\n")).not.toContain("Password:")
   })
 
   it("prefills one district member and refuses a shared Rotary ID", () => {

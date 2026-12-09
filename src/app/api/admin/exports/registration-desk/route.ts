@@ -17,6 +17,7 @@ export async function GET() {
   const { data } = await supabase
     .from("registrations")
     .select("reference, full_name, phone, club, district_zone, status, slab_name_snapshot, checked_in_at, rotary_id, tshirt_size, participant_role")
+    .neq("is_test", true)
     .order("club")
     .limit(5000)
   const workbook = deskWorkbook((data ?? []).map((row) => ({

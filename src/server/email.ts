@@ -5,9 +5,10 @@ import nodemailer from "nodemailer"
 import { formatInrFromPaise } from "@/domain/money"
 import { participantRoleLabel } from "@/domain/participant-role"
 import { REGISTRATION_FROM_ADDRESS, REGISTRATION_FROM_NAME, registrationMailLines, registrationMailSubject, type RegistrationMail } from "@/domain/registration-mail"
-import { appUrl, isEmailConfigured } from "@/lib/env"
+import { appUrl, gmailAppPassword, isEmailConfigured, isSmtpConfigured } from "@/lib/env"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { logServerError } from "@/server/errors"
+import { sendMail } from "@/server/email/transport"
 
 const districtLogoPath = path.join(process.cwd(), "public", "images", "rotaract-district-3131.png")
 
@@ -59,22 +60,33 @@ async function deliver(args: {
     return { status: "skipped_unconfigured" as const }
   }
   try {
-    const transport = nodemailer.createTransport({
-      host: "smtp.gmail.com",
-      port: 465,
-      secure: true,
-      auth: { user: REGISTRATION_FROM_ADDRESS, pass: process.env.GMAIL_APP_PASSWORD?.replaceAll(" ", "") },
-    })
-    await transport.sendMail({
-      from: { name: REGISTRATION_FROM_NAME, address: REGISTRATION_FROM_ADDRESS },
-      to: args.to,
-      replyTo: REGISTRATION_FROM_ADDRESS,
-      subject: args.subject,
-      html: args.html,
-      attachments: existsSync(districtLogoPath)
-        ? [{ filename: "rotaract-district-3131.png", path: districtLogoPath, cid: "district-logo" }]
-        : undefined,
-    })
+    if (isSmtpConfigured()) {
+      await sendMail({
+        to: args.to,
+        subject: args.subject,
+        html: args.html,
+        text: args.subject,
+      })
+    } else {
+      const pass = gmailAppPassword()
+      if (!pass) throw new Error("gmail_unconfigured")
+      const transport = nodemailer.createTransport({
+        host: "smtp.gmail.com",
+        port: 465,
+        secure: true,
+        auth: { user: REGISTRATION_FROM_ADDRESS, pass },
+      })
+      await transport.sendMail({
+        from: { name: REGISTRATION_FROM_NAME, address: REGISTRATION_FROM_ADDRESS },
+        to: args.to,
+        replyTo: REGISTRATION_FROM_ADDRESS,
+        subject: args.subject,
+        html: args.html,
+        attachments: existsSync(districtLogoPath)
+          ? [{ filename: "rotaract-district-3131.png", path: districtLogoPath, cid: "district-logo" }]
+          : undefined,
+      })
+    }
     await admin.from("notification_logs").insert({
       template: args.template,
       recipient: args.to,
@@ -91,7 +103,7 @@ async function deliver(args: {
       registration_id: args.registrationId ?? null,
       campaign_id: args.campaignId ?? null,
       status: "failed",
-      error: "gmail_send_failed",
+      error: "email_send_failed",
     })
     return { status: "failed" as const }
   }

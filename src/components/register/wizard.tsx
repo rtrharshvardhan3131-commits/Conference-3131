@@ -19,8 +19,9 @@ import { COUNCIL_POSITIONS } from "@/domain/council-positions"
 import { PARTICIPANT_ROLES, participantRoleLabel } from "@/domain/participant-role"
 import { DISTRICT_ZONES } from "@/domain/zones"
 import { TSHIRT_SIZES } from "@/domain/tshirt"
+import { DEFAULT_EARLY_BIRD_INELIGIBLE_MESSAGE, isEarlyBirdIneligible } from "@/domain/eligibility"
 import { registrationDetailsSchema, type RegistrationDetails } from "@/domain/schemas"
-import { activeSlabs, firstRegistrationSlab } from "@/domain/slabs"
+import { currentOpenSlab } from "@/domain/slabs"
 
 type Details = RegistrationDetails
 
@@ -32,7 +33,8 @@ export function RegistrationWizard({
   serverNow,
   policyVersion,
   paymentReviewNote,
-  gatewayReady = false,
+  earlyBirdIneligibleMessage = DEFAULT_EARLY_BIRD_INELIGIBLE_MESSAGE,
+  paymentTestMode = false,
 }: {
   slabs: PublicSlab[]
   registrationOpen: boolean
@@ -41,7 +43,8 @@ export function RegistrationWizard({
   serverNow: string
   policyVersion: string
   paymentReviewNote: string
-  gatewayReady?: boolean
+  earlyBirdIneligibleMessage?: string
+  paymentTestMode?: boolean
 }) {
   const [reached, setReached] = useState(1)
   const [active, setActive] = useState(1)
@@ -66,16 +69,32 @@ export function RegistrationWizard({
   const [memberNotice, setMemberNotice] = useState("")
   const [memberToast, setMemberToast] = useState("")
   const [memberLookup, setMemberLookup] = useState(false)
-  const [manualOpen, setManualOpen] = useState(false)
-  const [gatewayRegistrationId, setGatewayRegistrationId] = useState<string | null>(null)
+  const [idempotencyKey, setIdempotencyKey] = useState(newIdempotencyKey)
   const submitLock = useRef(false)
   const historySteps = useRef<number[]>([1])
   const leaving = useRef(false)
   const router = useRouter()
   const form = useForm<Details>({
     resolver: zodResolver(registrationDetailsSchema),
-    shouldFocusError: false,
-    defaultValues: { fullName: "", email: "", phone: "", participantRole: "", rotaryId: "", club: "", designation: "", districtZone: "", tshirtSize: "", emergencyContactName: "", emergencyContactPhone: "", dietaryPreference: "", accommodationPreference: "", councilMember: false, councilPosition: "" },
+    shouldFocusError: true,
+    defaultValues: {
+      fullName: "",
+      email: "",
+      confirmEmail: "",
+      phone: "",
+      participantRole: "",
+      rotaryId: "",
+      club: "",
+      designation: "",
+      districtZone: "",
+      tshirtSize: "",
+      emergencyContactName: "",
+      emergencyContactPhone: "",
+      dietaryPreference: "",
+      accommodationPreference: "",
+      councilMember: false,
+      councilPosition: "",
+    },
   })
   const councilMember = useWatch({ control: form.control, name: "councilMember" })
   const details = useWatch({ control: form.control })
@@ -129,26 +148,56 @@ export function RegistrationWizard({
   }, [active])
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(DRAFT_KEY)
+      const raw = sessionStorage.getItem(DRAFT_KEY)
       if (!raw) return
       const saved = JSON.parse(raw) as { version?: number }
-      if (saved.version === 1) setDraftNotice(true)
+      if (saved.version === 2 || saved.version === 1) setDraftNotice(true)
     } catch {
-      try { localStorage.removeItem(DRAFT_KEY) } catch { /* The browser blocked storage. */ }
+      try { sessionStorage.removeItem(DRAFT_KEY) } catch { /* The browser blocked storage. */ }
     }
   }, [])
   useEffect(() => {
     if (!dirty) return
     const id = window.setTimeout(() => {
       try {
-        localStorage.setItem(DRAFT_KEY, JSON.stringify({ version: 1, details, consent, slabId, couponInput, manualReference }))
+        const safeDetails = {
+          fullName: details.fullName,
+          email: details.email,
+          confirmEmail: details.confirmEmail,
+          phone: details.phone,
+          participantRole: details.participantRole,
+          rotaryId: details.rotaryId,
+          club: details.club,
+          designation: details.designation,
+          districtZone: details.districtZone,
+          tshirtSize: details.tshirtSize,
+          emergencyContactName: details.emergencyContactName,
+          emergencyContactPhone: details.emergencyContactPhone,
+          dietaryPreference: details.dietaryPreference,
+          accommodationPreference: details.accommodationPreference,
+          councilMember: details.councilMember,
+          councilPosition: details.councilPosition,
+        }
+        sessionStorage.setItem(
+          DRAFT_KEY,
+          JSON.stringify({ version: 2, details: safeDetails, consent, slabId, couponInput, manualReference }),
+        )
       } catch { /* The browser blocked storage. */ }
-    }, 400)
+    }, 2500)
     return () => window.clearTimeout(id)
   }, [dirty, details, consent, slabId, couponInput, manualReference])
   useEffect(() => {
     if (form.formState.isDirty) setDirty(true)
   }, [form.formState.isDirty])
+  useEffect(() => {
+    function warn(event: BeforeUnloadEvent) {
+      if (!dirty || leaving.current) return
+      event.preventDefault()
+      event.returnValue = ""
+    }
+    window.addEventListener("beforeunload", warn)
+    return () => window.removeEventListener("beforeunload", warn)
+  }, [dirty])
   useEffect(() => {
     function onPop(event: PopStateEvent) {
       if (leaving.current || historySteps.current.length <= 1) return
@@ -199,30 +248,32 @@ export function RegistrationWizard({
     window.history.go(-delta)
   }
   function continueFromDetails() {
-    if (councilMember && firstSlab) {
-      setSlabId(firstSlab.id)
-      pushStep(3)
-      return
-    }
+    if (categoryBlocked) return
+    if (selected) setSlabId(selected.id)
     openNext(1)
   }
-  const openSlabs = activeSlabs(
+  const selected = currentOpenSlab(
     slabs.map((slab) => ({ ...slab, status: "published" as const })),
     new Date(serverNow),
   )
-  const firstSlab = firstRegistrationSlab(slabs)
-  const openSlab = openSlabs.find((slab) => slab.id === slabId) ?? openSlabs[0]
-  const selected = councilMember && firstSlab ? firstSlab : openSlab
+  const categoryBlocked = isEarlyBirdIneligible({
+    participantRole: details.participantRole,
+    councilMember: Boolean(councilMember),
+  })
   const applied = offer && selected && offer.slabId === selected.id ? offer : null
   const payablePaise = applied?.amountPaise ?? selected?.pricePaise ?? 0
 
+  useEffect(() => {
+    if (selected && selected.id !== slabId) setSlabId(selected.id)
+  }, [selected, slabId])
+
   async function applyCoupon() {
-    if (!selected) return
+    if (!selected || categoryBlocked) return
     setCouponNote("")
     setCouponPending(true)
     let result: Awaited<ReturnType<typeof previewCoupon>>
     try {
-      result = await previewCoupon({ code: couponInput, slabId: selected.id, councilMember: Boolean(councilMember) })
+      result = await previewCoupon({ code: couponInput, slabId: selected.id, councilMember: false })
     } catch {
       setCouponPending(false)
       setOffer(null)
@@ -238,18 +289,17 @@ export function RegistrationWizard({
     setOffer({ ...result.offer, slabId: selected.id })
   }
 
-  function chooseSlab(id: string) {
-    setSlabId(id)
-    setOffer(null)
-    setCouponNote("")
-  }
-
   function restoreDraft() {
     try {
-      const raw = localStorage.getItem(DRAFT_KEY)
+      const raw = sessionStorage.getItem(DRAFT_KEY)
       if (!raw) return
       const saved = JSON.parse(raw) as { details?: Details; consent?: typeof consent; slabId?: string; couponInput?: string; manualReference?: string }
-      if (saved.details) form.reset(saved.details)
+      if (saved.details) {
+        form.reset({
+          ...saved.details,
+          confirmEmail: saved.details.confirmEmail || saved.details.email || "",
+        })
+      }
       if (saved.consent) setConsent(saved.consent)
       if (saved.slabId) setSlabId(saved.slabId)
       if (typeof saved.couponInput === "string") setCouponInput(saved.couponInput)
@@ -260,7 +310,7 @@ export function RegistrationWizard({
   }
 
   async function finishLocalDraft() {
-    try { localStorage.removeItem(DRAFT_KEY) } catch { /* The draft can stay if storage is blocked. */ }
+    try { sessionStorage.removeItem(DRAFT_KEY) } catch { /* The draft can stay if storage is blocked. */ }
     const extra = historySteps.current.length - 1
     leaving.current = true
     if (extra > 0) {
@@ -286,62 +336,15 @@ export function RegistrationWizard({
     body.set("mode", mode)
     body.set("manualReference", manualReference)
     body.set("couponCode", applied?.code ?? "")
+    body.set("idempotencyKey", idempotencyKey)
     if (governmentId) body.set("governmentId", governmentId)
     if (photograph) body.set("photograph", photograph)
     if (mode === "manual" && paymentProof) body.set("paymentProof", paymentProof)
-    return beginCheckout(body)
-  }
-
-  async function startEasebuzz(registrationId: string) {
-    const response = await fetch("/api/payments/easebuzz/initiate", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ registrationId }),
-    })
-    const payload = (await response.json()) as { ok?: boolean; url?: string; message?: string }
-    if (!response.ok || !payload.ok || !payload.url) {
-      throw new Error(payload.message || "The payment page could not be opened. Please try again.")
+    const result = await beginCheckout(body)
+    if (!result.ok && /already pending or confirmed/i.test(result.message)) {
+      setIdempotencyKey(newIdempotencyKey())
     }
-    window.location.assign(payload.url)
-  }
-
-  async function payOnline() {
-    if (submitLock.current) return
-    setMessage("")
-    const governmentNote = documentNote(governmentId)
-    const photographMissing = documentNote(photograph)
-    if (governmentNote || photographMissing) {
-      setGovernmentIdNote(governmentNote ?? "")
-      setPhotographNote(photographMissing ?? "")
-      scrollToField(governmentNote ? "government-id" : "photograph")
-      return
-    }
-    if (!gatewayReady) {
-      setMessage("Online payment is not connected yet. Use bank transfer below, or try again later.")
-      return
-    }
-    submitLock.current = true
-    setPending(true)
-    try {
-      let registrationId = gatewayRegistrationId
-      if (!registrationId) {
-        const result = await createPending("easebuzz")
-        if (!result.ok) {
-          submitLock.current = false
-          setPending(false)
-          setMessage(result.message)
-          return
-        }
-        registrationId = result.data.registrationId
-        setGatewayRegistrationId(registrationId)
-        await finishLocalDraft()
-      }
-      await startEasebuzz(registrationId)
-    } catch (error) {
-      submitLock.current = false
-      setPending(false)
-      setMessage(error instanceof Error ? error.message : "The payment page could not be opened. Please try again.")
-    }
+    return result
   }
 
   async function payManual() {
@@ -379,15 +382,15 @@ export function RegistrationWizard({
   if (!databaseReady) {
     return (
       <div className="grid gap-4">
-        <p className="panel p-8">Registration opens when the conference database is connected. Only the slab that is open today is shown. Checkout is not live.</p>
-        {openSlabs.length === 0 ? <p className="font-serif text-2xl md:text-3xl">Registration opening soon</p> : null}
-        {openSlabs.map((slab) => (
-          <article key={slab.id} className="panel p-5">
-            <h2 className="font-serif text-3xl">{slab.name}</h2>
-            <p className="mt-2">{formatInrFromPaise(slab.pricePaise)}</p>
-            <p className="mt-3 text-slate">{slab.description}</p>
+        <p className="panel p-8">Registration opens when the conference database is connected. Early Bird is shown when it is open. Checkout is not live.</p>
+        {!selected ? <p className="font-serif text-2xl md:text-3xl">Registration opening soon</p> : null}
+        {selected ? (
+          <article className="panel p-5">
+            <h2 className="font-serif text-3xl">{selected.name}</h2>
+            <p className="mt-2">Early Bird: {formatInrFromPaise(selected.pricePaise)}</p>
+            <p className="mt-3 text-slate">{selected.description}</p>
           </article>
-        ))}
+        ) : null}
       </div>
     )
   }
@@ -399,11 +402,11 @@ export function RegistrationWizard({
       </div>
     )
   }
-  if (openSlabs.length === 0) {
+  if (!selected) {
     return (
       <div>
         <p className="font-serif text-2xl md:text-3xl">Registration opening soon</p>
-        <p className="mt-3 text-slate">No registration slab is open yet. Early Bird opens first when the committee starts registration.</p>
+        <p className="mt-3 text-slate">No registration window is open yet. Early Bird opens first when the committee starts registration.</p>
       </div>
     )
   }
@@ -437,14 +440,21 @@ export function RegistrationWizard({
           <p className="text-sm text-ink">Continue where you left off.</p>
           <div className="mt-3 flex gap-3">
             <button type="button" className="btn min-h-11 px-4" onClick={restoreDraft}>Continue</button>
-            <button type="button" className="min-h-11 px-3 text-sm underline" onClick={() => { setDraftNotice(false); try { localStorage.removeItem(DRAFT_KEY) } catch { /* ignore */ } }}>Start again</button>
+            <button type="button" className="min-h-11 px-3 text-sm underline" onClick={() => { setDraftNotice(false); try { sessionStorage.removeItem(DRAFT_KEY) } catch { /* ignore */ } }}>Start again</button>
           </div>
         </div>
       ) : null}
       {message ? (
-        <div role="alert" className="border border-red-800/30 bg-red-50 px-4 py-3 text-red-900">
+        <div role="alert" aria-live="assertive" className="border border-red-800/30 bg-red-50 px-4 py-3 text-red-900">
           <p>{message}</p>
-          <button type="button" className="mt-3 min-h-11 underline" onClick={() => void (gatewayReady ? payOnline() : payManual())}>Retry</button>
+          {/already pending or confirmed/i.test(message) ? (
+            <div className="mt-3 flex flex-wrap gap-3">
+              <a href="/register/status" className="min-h-11 underline">Check my registration status</a>
+              <a href="/register/confirmation" className="min-h-11 underline">Resume payment</a>
+            </div>
+          ) : (
+            <button type="button" className="mt-3 min-h-11 underline" onClick={() => void payManual()}>Retry</button>
+          )}
         </div>
       ) : null}
       <StepSection id={1} title="Details" open={active === 1} summary={oneLine([details.fullName, details.club, details.districtZone])} onEdit={active === 1 ? undefined : () => editStep(1)}>
@@ -486,10 +496,27 @@ export function RegistrationWizard({
             <Input label="Full name" autoComplete="name" disabled={memberLookup} error={quietFieldError(form.formState.errors.fullName?.message, details.fullName)} {...form.register("fullName")} />
             <Input label="Email" type="email" autoComplete="email" inputMode="email" disabled={memberLookup} error={quietFieldError(form.formState.errors.email?.message, details.email)} {...form.register("email")} />
             {emailSuggestion ? (
-              <button type="button" className="min-h-11 text-left text-sm text-cranberry" disabled={memberLookup} onClick={() => form.setValue("email", emailSuggestion, { shouldValidate: true, shouldDirty: true })}>
+              <button
+                type="button"
+                className="min-h-11 text-left text-sm text-cranberry"
+                disabled={memberLookup}
+                onClick={() => {
+                  form.setValue("email", emailSuggestion, { shouldValidate: true, shouldDirty: true })
+                  form.setValue("confirmEmail", emailSuggestion, { shouldValidate: true, shouldDirty: true })
+                }}
+              >
                 Did you mean {emailSuggestion}?
               </button>
             ) : null}
+            <Input
+              label="Confirm email"
+              type="email"
+              autoComplete="email"
+              inputMode="email"
+              disabled={memberLookup}
+              error={quietFieldError(form.formState.errors.confirmEmail?.message, details.confirmEmail)}
+              {...form.register("confirmEmail")}
+            />
             <Input label="Mobile" autoComplete="tel" inputMode="tel" disabled={memberLookup} error={quietFieldError(form.formState.errors.phone?.message, details.phone)} {...form.register("phone")} />
             <SelectField label="Are you a?" disabled={memberLookup} error={quietFieldError(form.formState.errors.participantRole?.message, details.participantRole)} {...form.register("participantRole")}>
               <option value="">Select</option>
@@ -497,9 +524,14 @@ export function RegistrationWizard({
                 <option key={role.value} value={role.value}>{role.label}</option>
               ))}
             </SelectField>
+            {details.participantRole === "drr_designate" ? (
+              <p className="border border-cranberry bg-[rgb(210_33_99_/_.12)] px-3 py-3 text-sm text-ink" role="alert">
+                {earlyBirdIneligibleMessage}
+              </p>
+            ) : null}
             <ClubCombobox
               value={details.club ?? ""}
-              disabled={memberLookup}
+              disabled={memberLookup || categoryBlocked}
               error={quietFieldError(form.formState.errors.club?.message, details.club)}
               onChange={(club) => form.setValue("club", club, { shouldValidate: true, shouldDirty: true })}
             />
@@ -518,12 +550,17 @@ export function RegistrationWizard({
               <span>I am a council member</span>
             </label>
             {councilMember ? (
-              <SelectField label="Council position" disabled={memberLookup} error={quietFieldError(form.formState.errors.councilPosition?.message, details.councilPosition)} {...form.register("councilPosition")}>
-                <option value="">Select your council position</option>
-                {COUNCIL_POSITIONS.map((position) => (
-                  <option key={position} value={position}>{position}</option>
-                ))}
-              </SelectField>
+              <>
+                <p className="border border-cranberry bg-[rgb(210_33_99_/_.12)] px-3 py-3 text-sm text-ink" role="alert">
+                  {earlyBirdIneligibleMessage}
+                </p>
+                <SelectField label="Council position" disabled={memberLookup} error={quietFieldError(form.formState.errors.councilPosition?.message, details.councilPosition)} {...form.register("councilPosition")}>
+                  <option value="">Select your council position</option>
+                  {COUNCIL_POSITIONS.map((position) => (
+                    <option key={position} value={position}>{position}</option>
+                  ))}
+                </SelectField>
+              </>
             ) : null}
             <Input label="Club position" disabled={memberLookup} error={quietFieldError(form.formState.errors.designation?.message, details.designation)} {...form.register("designation")} />
             <fieldset data-field="districtZone" disabled={memberLookup} className="grid scroll-mt-28 gap-2 border-0 p-0">
@@ -547,7 +584,6 @@ export function RegistrationWizard({
             <Input label={`Emergency contact name${requirements.emergencyContact ? "" : " (optional)"}`} autoComplete="name" disabled={memberLookup} {...form.register("emergencyContactName")} />
             <Input label={`Emergency contact number${requirements.emergencyContact ? "" : " (optional)"}`} autoComplete="tel" inputMode="tel" disabled={memberLookup} {...form.register("emergencyContactPhone")} />
             <Input label={`Dietary preference${requirements.dietary ? "" : " (optional)"}`} disabled={memberLookup} {...form.register("dietaryPreference")} />
-            <Input label={`Accommodation preference${requirements.accommodation ? "" : " (optional)"}`} disabled={memberLookup} {...form.register("accommodationPreference")} />
           <FileField
             field="government-id"
             label="Government ID"
@@ -573,57 +609,85 @@ export function RegistrationWizard({
                 setPhotographNote("")
               }}
             />
-            <button className="register-next btn min-h-12 w-full text-base" disabled={memberLookup}>Next</button>
+            {categoryBlocked ? (
+              <p className="border border-line bg-ivory px-3 py-3 text-sm text-ink" role="status">
+                {earlyBirdIneligibleMessage}
+              </p>
+            ) : null}
+            <button className="register-next btn min-h-12 w-full text-base" disabled={memberLookup || categoryBlocked}>Next</button>
             </fieldset>
           </form>
         ) : null}
       </StepSection>
       {reached >= 2 ? (
-        <StepSection id={2} title="Slab" open={active === 2} summary={selected ? (councilMember ? `First slab · ${selected.name}` : `${selected.name} · ${formatInrFromPaise(payablePaise)}`) : "Select a slab."} onEdit={active === 2 || councilMember ? undefined : () => editStep(2)}>
+        <StepSection
+          id={2}
+          title="Fee"
+          open={active === 2}
+          summary={selected ? `Early Bird: ${formatInrFromPaise(payablePaise)}` : "Early Bird fee"}
+          onEdit={active === 2 ? undefined : () => editStep(2)}
+        >
           {active === 2 ? (
             <div className="grid gap-4">
-              {councilMember && firstSlab ? (
+              {categoryBlocked ? (
+                <p className="border border-line bg-ivory px-3 py-3 text-sm text-ink" role="status">
+                  {earlyBirdIneligibleMessage}
+                </p>
+              ) : selected ? (
                 <article className="border border-line bg-ivory p-4">
-                  <p className="text-sm text-slate">First slab</p>
-                  <p className="mt-1 font-serif text-2xl text-navy">{firstSlab.name}</p>
+                  <p className="text-sm text-slate">Registration fee</p>
+                  <p className="mt-1 font-serif text-2xl text-navy">Early Bird: {formatInrFromPaise(selected.pricePaise)}</p>
+                  <p className="mt-2 text-sm text-slate">{selected.description}</p>
                 </article>
+              ) : (
+                <p className="text-sm text-slate">No registration window is open.</p>
+              )}
+              {!categoryBlocked ? (
+                <CouponField
+                  value={couponInput}
+                  note={couponNote}
+                  pending={couponPending}
+                  applied={applied}
+                  onChange={setCouponInput}
+                  onApply={() => void applyCoupon()}
+                  onClear={() => { setOffer(null); setCouponInput(""); setCouponNote("") }}
+                />
               ) : null}
-              {!councilMember ? openSlabs.map((slab) => (
-                <label key={slab.id} className="flex gap-3 border border-line bg-ivory p-4">
-                  <input type="radio" name="slab" className="mt-1 shrink-0" style={{ width: "1.25rem", height: "1.25rem", minHeight: "1.25rem", accentColor: "#0c1424" }} checked={(selected?.id ?? "") === slab.id} onChange={() => chooseSlab(slab.id)} />
-                  <span>
-                    <span className="font-serif text-2xl text-navy">{slab.name}</span>
-                    <span className="mt-1 block text-lg">{formatInrFromPaise(slab.pricePaise)}</span>
-                    <span className="mt-2 block text-sm text-slate">{slab.description}</span>
-                  </span>
-                </label>
-              )) : null}
-              <CouponField
-                value={couponInput}
-                note={couponNote}
-                pending={couponPending}
-                applied={applied}
-                onChange={setCouponInput}
-                onApply={() => void applyCoupon()}
-                onClear={() => { setOffer(null); setCouponInput(""); setCouponNote("") }}
-              />
-              {selected ? <PriceBreakdown name={councilMember ? `First slab · ${selected.name}` : selected.name} pricePaise={selected.pricePaise} discountPaise={applied?.discountPaise ?? 0} payablePaise={payablePaise} council={Boolean(councilMember)} /> : null}
-              <button type="button" className="register-next btn min-h-12 w-full text-base" disabled={!selected} onClick={() => { setDirty(true); if (selected) openNext(2) }}>Next</button>
+              {selected && !categoryBlocked ? (
+                <PriceBreakdown
+                  name="Early Bird"
+                  pricePaise={selected.pricePaise}
+                  discountPaise={applied?.discountPaise ?? 0}
+                  payablePaise={payablePaise}
+                  council={false}
+                />
+              ) : null}
+              <button
+                type="button"
+                className="register-next btn min-h-12 w-full text-base"
+                disabled={!selected || categoryBlocked}
+                onClick={() => { setDirty(true); if (selected && !categoryBlocked) openNext(2) }}
+              >
+                Next
+              </button>
             </div>
           ) : null}
         </StepSection>
       ) : null}
-      {reached >= 3 && selected ? (
+      {reached >= 3 && selected && !categoryBlocked ? (
         <StepSection id={3} title="Consent" open={active === 3} summary={consentReady ? "Policies accepted." : "Policies still need to be accepted."} onEdit={active === 3 ? undefined : () => editStep(3)}>
           {active === 3 ? (
             <div className="grid gap-4">
               <div className="border border-line bg-ivory p-4">
                 <p>{details.fullName} · {details.email}</p>
                 <p className="mt-2">{participantRoleLabel(details.participantRole ?? "")} · {details.club}</p>
-                {councilMember ? <p className="mt-2">Council · {details.councilPosition}</p> : null}
-                {councilMember ? <CouponField value={couponInput} note={couponNote} pending={couponPending} applied={applied} onChange={(value) => { setDirty(true); setCouponInput(value) }} onApply={() => void applyCoupon()} onClear={() => { setOffer(null); setCouponInput(""); setCouponNote("") }} /> : null}
-                {councilMember ? <p className="mt-4 text-sm text-slate">Council members register on the first slab, {selected.name}. That is the fee to transfer.</p> : null}
-                <PriceBreakdown name={councilMember ? `First slab · ${selected.name}` : selected.name} pricePaise={selected.pricePaise} discountPaise={applied?.discountPaise ?? 0} payablePaise={payablePaise} council={Boolean(councilMember)} />
+                <PriceBreakdown
+                  name="Early Bird"
+                  pricePaise={selected.pricePaise}
+                  discountPaise={applied?.discountPaise ?? 0}
+                  payablePaise={payablePaise}
+                  council={false}
+                />
                 <p className="mt-3 text-sm text-slate">Policy version {policyVersion}</p>
               </div>
               <Check label="I accept the Terms and Conditions." checked={consent.terms} onChange={(terms) => { setDirty(true); setConsent({ ...consent, terms }) }} href="/terms" />
@@ -637,80 +701,59 @@ export function RegistrationWizard({
           ) : null}
         </StepSection>
       ) : null}
-      {reached >= 4 && selected ? (
+      {reached >= 4 && selected && !categoryBlocked ? (
         <StepSection
           id={4}
           title="Payment"
           open={active === 4}
-          summary={gatewayReady ? `${formatInrFromPaise(payablePaise)} · pay online` : `${formatInrFromPaise(payablePaise)} · bank transfer`}
+          summary={`${formatInrFromPaise(payablePaise)} · bank transfer`}
           onEdit={active === 4 ? undefined : () => editStep(4)}
         >
           {active === 4 ? (
             <div className="grid gap-4">
+              {paymentTestMode ? (
+                <p className="border border-cranberry bg-cranberry px-4 py-3 text-sm font-semibold tracking-[0.12em] text-white uppercase" role="status">
+                  Test mode — payments here are not real settlement
+                </p>
+              ) : null}
               <p className="text-sm text-slate">Your seat is confirmed once your payment is verified. A message on your screen or in your banking app is not a confirmation on its own.</p>
               {applied ? <p className="text-sm text-slate">{applied.name} applied. {formatInrFromPaise(applied.discountPaise)} is taken off the open fee.</p> : null}
               <CopyRow label="Amount to pay" value={formatInrFromPaise(payablePaise)} />
-              {gatewayReady ? (
-                <>
-                  <button type="button" disabled={pending} className="register-next btn min-h-12 w-full text-base" onClick={() => void payOnline()}>
-                    {pending ? "Opening payment…" : `Pay ${formatInrFromPaise(payablePaise)}`}
-                  </button>
-                  {gatewayRegistrationId ? (
-                    <button type="button" disabled={pending} className="inline-flex min-h-12 items-center justify-center border border-navy px-4 font-semibold" onClick={() => void payOnline()}>
-                      Retry payment
-                    </button>
-                  ) : null}
-                </>
-              ) : (
-                <p className="border border-line bg-ivory px-4 py-3 text-sm text-slate">Online payment is not connected yet. Use bank transfer below.</p>
-              )}
-              <div className="border border-line bg-paper">
-                <button
-                  type="button"
-                  className="flex min-h-12 w-full items-center justify-between px-4 text-left font-semibold"
-                  aria-expanded={manualOpen}
-                  onClick={() => setManualOpen((open) => !open)}
-                >
-                  Pay by bank transfer instead
-                  <span className="text-sm font-normal text-slate">{manualOpen ? "Hide" : "Show"}</span>
+              <div className="grid gap-4 border border-line bg-paper px-4 py-4">
+                <p className="font-semibold text-ink">Pay by bank transfer</p>
+                <ol className="grid gap-2 text-sm text-ink">
+                  <li>1. Transfer {formatInrFromPaise(payablePaise)} to the district account.</li>
+                  <li>2. Upload the payment screenshot.</li>
+                  <li>3. Wait for finance to confirm it.</li>
+                </ol>
+                <p className="text-sm text-slate">{paymentReviewNote}</p>
+                <dl className="border border-line bg-ivory px-4">
+                  {districtBankLines().map((line) => (
+                    <div key={line.label} className="grid min-w-0 gap-1 border-b border-line py-3 last:border-b-0">
+                      <dt className="text-sm text-slate">{line.label}</dt>
+                      <dd className="flex min-w-0 items-center justify-between gap-3 break-words text-navy">{line.value || "Not published"}{line.value ? <CopyButton value={line.value} /> : null}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <p className="text-sm text-slate">Transfer only to the account shown here. A screenshot does not confirm the registration.</p>
+                <FileField
+                  field="payment-proof"
+                  label="Payment screenshot"
+                  hint="A screenshot of the online payment. JPG, PNG, WEBP, or PDF, up to 5 MB."
+                  file={paymentProof}
+                  error={paymentProofNote}
+                  onChange={(file) => {
+                    setPaymentProof(file)
+                    setPaymentProofNote("")
+                  }}
+                />
+                <label className="grid gap-2 text-sm">
+                  UTR or transaction reference, if you have one
+                  <input value={manualReference} onChange={(event) => { setDirty(true); setManualReference(event.target.value) }} className="border border-line bg-ivory px-3 py-3 text-base" />
+                </label>
+                <button type="button" disabled={pending} className="register-next btn min-h-12 w-full text-base" onClick={() => void payManual()}>
+                  {pending ? "Submitting…" : "Submit for finance review"}
                 </button>
-                {manualOpen ? (
-                  <div className="grid gap-4 border-t border-line px-4 py-4">
-                    <ol className="grid gap-2 text-sm text-ink">
-                      <li>1. Transfer {formatInrFromPaise(payablePaise)} to the district account.</li>
-                      <li>2. Upload the payment screenshot.</li>
-                      <li>3. Wait for finance to confirm it.</li>
-                    </ol>
-                    <p className="text-sm text-slate">{paymentReviewNote}</p>
-                    <dl className="border border-line bg-ivory px-4">
-                      {districtBankLines().map((line) => (
-                        <div key={line.label} className="grid min-w-0 gap-1 border-b border-line py-3 last:border-b-0">
-                          <dt className="text-sm text-slate">{line.label}</dt>
-                          <dd className="flex min-w-0 items-center justify-between gap-3 break-words text-navy">{line.value || "Not published"}{line.value ? <CopyButton value={line.value} /> : null}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                    <p className="text-sm text-slate">Transfer only to the account shown here. A screenshot does not confirm the registration.</p>
-                    <FileField
-                      field="payment-proof"
-                      label="Payment screenshot"
-                      hint="A screenshot of the online payment. JPG, PNG, WEBP, or PDF, up to 5 MB."
-                      file={paymentProof}
-                      error={paymentProofNote}
-                      onChange={(file) => {
-                        setPaymentProof(file)
-                        setPaymentProofNote("")
-                      }}
-                    />
-                    <label className="grid gap-2 text-sm">
-                      UTR or transaction reference, if you have one
-                      <input value={manualReference} onChange={(event) => { setDirty(true); setManualReference(event.target.value) }} className="border border-line bg-ivory px-3 py-3 text-base" />
-                    </label>
-                    <button type="button" disabled={pending} className="btn min-h-12 w-full text-base" onClick={() => void payManual()}>
-                      {pending ? "Submitting…" : "Submit for finance review"}
-                    </button>
-                  </div>
-                ) : null}
               </div>
             </div>
           ) : null}
@@ -796,7 +839,12 @@ function oneLine(parts: Array<string | undefined>) {
   return parts.filter(Boolean).join(" · ")
 }
 
-const DRAFT_KEY = "sovereign-summit-registration-draft"
+const DRAFT_KEY = "sovereign-summit-registration-draft-v2"
+
+function newIdempotencyKey() {
+  if (typeof crypto !== "undefined" && "randomUUID" in crypto) return crypto.randomUUID()
+  return `reg-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`
+}
 
 function PriceBreakdown({ name, pricePaise, discountPaise, payablePaise, council }: { name: string; pricePaise: number; discountPaise: number; payablePaise: number; council: boolean }) {
   return (
@@ -930,7 +978,7 @@ function FieldNote({ message }: { message?: string }) {
   return <span className="text-xs tracking-wide text-gold-deep" role="alert">{message}</span>
 }
 
-const detailFields = ["rotaryId", "fullName", "email", "phone", "participantRole", "club", "councilPosition", "designation", "districtZone", "tshirtSize"] as const
+const detailFields = ["rotaryId", "fullName", "email", "confirmEmail", "phone", "participantRole", "club", "councilPosition", "designation", "districtZone", "tshirtSize", "emergencyContactPhone"] as const
 
 function quietFieldError(message: string | undefined, value: string | undefined) {
   if (!message) return undefined

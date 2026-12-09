@@ -17,7 +17,6 @@ export type RegistrationMail = {
   reference: string
   slabName: string
   amountLabel: string
-  loginPassword?: string
   loginUrl?: string
 }
 
@@ -43,14 +42,8 @@ export function registrationMailLines(mail: RegistrationMail): string[] {
   ]
   if (mail.councilMember) lines.push(`Council position: ${mail.councilPosition}`)
   lines.push(`Slab: ${mail.slabName}`, `Amount: ${mail.amountLabel}`)
-  if (mail.kind === "submitted" && mail.loginUrl && mail.loginPassword) {
-    lines.push(
-      "Your delegate login is ready. This password stays the same.",
-      `Sign in: ${mail.loginUrl}`,
-      `Password: ${mail.loginPassword}`,
-    )
-  } else if (mail.kind === "submitted" && mail.loginUrl) {
-    lines.push(`Sign in at ${mail.loginUrl} with this email and your existing password.`)
+  if (mail.loginUrl) {
+    lines.push(`Sign in at ${mail.loginUrl} with the email used for this registration. Passwords are never sent by email.`)
   }
   lines.push("The conference is on 13–14 February 2027. Venue and programme details will appear on the website when they are approved.")
   return lines

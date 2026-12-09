@@ -7,6 +7,7 @@ import { HomeHero } from "@/components/public/home-hero"
 import { HomeSlabsTimeline } from "@/components/public/home-slabs-timeline"
 import { HostClubsSection } from "@/components/public/host-clubs"
 import { showSocialProof } from "@/domain/experience"
+import { formatInrFromPaise } from "@/domain/money"
 import type { PublicSlab, PublicSite } from "@/domain/public-site"
 import { activeSlabs } from "@/domain/slabs"
 import { formatEventRange } from "@/lib/format"
@@ -227,14 +228,17 @@ async function EarlyBirdTile({ slabs, registrationOpen }: { slabs: PublicSlab[];
         new Date(),
       )[0]
     : null
+  const showPrice = process.env.NEXT_PUBLIC_SHOW_PRICE_ON_HOME === "true"
+  const priceLabel = earlyBird || open ? formatInrFromPaise((open ?? earlyBird)!.pricePaise) : null
 
   if (!registrationOpen) {
     return (
       <article className="panel flex flex-col justify-end p-5">
-        <p className="eyebrow">First slab</p>
+        <p className="eyebrow">Early Bird</p>
         <p className="mt-2 font-serif text-2xl text-ivory">{earlyBird?.name ?? "Early Bird"}</p>
+        {showPrice && priceLabel ? <p className="mt-2 font-serif text-xl text-gold">{priceLabel}</p> : null}
         <span className="status-pill status-pill-soon mt-3 w-fit">Opening soon</span>
-        <p className="mt-2 text-sm text-ivory/80">Prices will be announced with registration.</p>
+        <p className="mt-2 text-sm text-ivory/80">Registration opens soon.</p>
       </article>
     )
   }
@@ -242,18 +246,18 @@ async function EarlyBirdTile({ slabs, registrationOpen }: { slabs: PublicSlab[];
   if (!open) {
     return (
       <article className="panel flex flex-col justify-end p-5">
-        <p className="eyebrow">Registration</p>
+        <p className="eyebrow">Early Bird</p>
         <p className="mt-2 font-serif text-2xl text-ivory">{earlyBird?.name ?? "Early Bird"}</p>
-        <p className="mt-2 text-sm text-ivory/80">No slab window is open yet.</p>
+        <p className="mt-2 text-sm text-ivory/80">No registration window is open yet.</p>
       </article>
     )
   }
 
-  const isEarlyBird = /early bird/i.test(open.name)
   return (
-    <article className={`flex flex-col justify-end p-5 ${isEarlyBird ? "bg-cranberry text-white" : "panel text-ivory"}`}>
-      <p className={`text-[0.68rem] font-semibold tracking-[0.18em] uppercase ${isEarlyBird ? "text-white/85" : "text-gold"}`}>Open now</p>
+    <article className="flex flex-col justify-end bg-cranberry p-5 text-white">
+      <p className="text-[0.68rem] font-semibold tracking-[0.18em] text-white/85 uppercase">Open now</p>
       <p className="mt-2 font-serif text-2xl leading-tight">{open.name}</p>
+      {showPrice ? <p className="mt-2 font-serif text-xl">{formatInrFromPaise(open.pricePaise)}</p> : null}
       <Link href="/register" className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold underline decoration-ivory underline-offset-4">
         Register now
       </Link>

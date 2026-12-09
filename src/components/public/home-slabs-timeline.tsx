@@ -1,45 +1,58 @@
+import { connection } from "next/server"
 import type { PublicSlab } from "@/domain/public-site"
-import { activeSlabs } from "@/domain/slabs"
+import { formatInrFromPaise } from "@/domain/money"
+import { activeSlabs, isEarlyBirdSlab } from "@/domain/slabs"
 
-export function HomeSlabsTimeline({
+function showPriceOnHome() {
+  return process.env.NEXT_PUBLIC_SHOW_PRICE_ON_HOME === "true"
+}
+
+export async function HomeSlabsTimeline({
   slabs,
   registrationOpen,
 }: {
   slabs: PublicSlab[]
   registrationOpen: boolean
 }) {
+  await connection()
+  const now = new Date()
   const open = registrationOpen
     ? activeSlabs(
         slabs.map((slab) => ({ ...slab, status: "published" as const })),
-        new Date(),
+        now,
       )[0]
     : null
-  const openId = open?.id ?? null
+  const earlyBird = slabs.find((slab) => isEarlyBirdSlab(slab)) ?? open
+  const visible = open ? [open] : earlyBird ? [earlyBird] : []
+  const showPrice = showPriceOnHome()
 
   return (
     <section className="gateway-pad py-11 md:py-14">
       <p className="eyebrow">Fees</p>
-      <h2 className="section-title mt-2">Registration slabs</h2>
+      <h2 className="section-title mt-2">Early Bird registration</h2>
       <div className="section-rule" aria-hidden="true" />
       <p className="mt-3 max-w-2xl text-sm text-ivory/80">
-        {registrationOpen
-          ? "The open slab is marked below. Complete registration to secure your seat."
-          : "No slab is open yet. Early Bird opens first, then Slab 1, Slab 2, and Final. Prices will be shown when registration opens."}
+        {registrationOpen && open
+          ? "Early Bird is open now. Complete registration to secure your seat."
+          : "Early Bird opens first. Prices appear when registration is open."}
       </p>
       <ol className="mt-8 grid gap-3 md:grid-cols-2">
-        {slabs.map((slab) => {
-          const isOpen = openId === slab.id
+        {visible.map((slab) => {
+          const isOpen = open?.id === slab.id
           return (
             <li
               key={slab.id}
               className={`panel p-4 ${isOpen ? "border-cranberry-bright bg-[rgb(210_33_99_/_.14)]" : ""}`}
             >
               <div className="flex items-start justify-between gap-2">
-                <p className="font-semibold text-ivory">{slab.name}</p>
+                <div>
+                  <p className="font-semibold text-ivory">{slab.name}</p>
+                  {showPrice ? (
+                    <p className="mt-2 font-serif text-2xl text-ivory">{formatInrFromPaise(slab.pricePaise)}</p>
+                  ) : null}
+                </div>
                 {isOpen ? <span className="status-pill status-pill-soon">Open now</span> : null}
-                {!registrationOpen && /early bird/i.test(slab.name) ? (
-                  <span className="status-pill status-pill-soon">Opening soon</span>
-                ) : null}
+                {!registrationOpen ? <span className="status-pill status-pill-soon">Opening soon</span> : null}
               </div>
             </li>
           )

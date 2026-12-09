@@ -28,6 +28,11 @@ export type PublicEvent = {
   speakersTargetNote: string | null
   sponsorsTargetNote: string | null
   venueTargetNote: string | null
+  earlyBirdIneligibleMessage: string
+  testEmailAllowlist: string
+  hostClubName: string | null
+  hostClubLogoUrl: string | null
+  supportMailbox: string | null
 }
 
 export type PublicVenue = {
@@ -54,7 +59,7 @@ export type PublicSlab = {
   benefits: string[]
   pricePaise: number
   startsAt: string
-  endsAt: string
+  endsAt: string | null
   quantityLimit: number | null
   quantitySold: number
   sortOrder: number

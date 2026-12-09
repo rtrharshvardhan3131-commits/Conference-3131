@@ -147,6 +147,7 @@ export async function beginCheckout(formData: FormData): Promise<{ ok: true; dat
       policyVersion: site.event.policyVersion,
       userId: actor?.id ?? null,
       couponCode: String(formData.get("couponCode") ?? ""),
+      idempotencyKey: String(formData.get("idempotencyKey") ?? "") || undefined,
     })
     await setRegistrationAccess(data.registrationId)
     return { ok: true, data }

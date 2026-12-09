@@ -1,5 +1,6 @@
 const publicMessages: Record<string, string> = {
-  "APP:duplicate_registration": "A registration for this email is already pending or confirmed.",
+  "APP:duplicate_registration":
+    "A registration for this email or Rotary ID is already pending or confirmed. Check my registration status, or resume payment if you still need to pay.",
   "APP:capacity_reached": "Registration has reached the limit set by the organising committee.",
   "APP:slab_unavailable": "That registration slab is not open.",
   "APP:registration_closed": "Registration is not open.",
@@ -16,6 +17,8 @@ const publicMessages: Record<string, string> = {
   "APP:council_position_required": "Select your council position.",
   "APP:coupon_invalid": "That code is not an open offer.",
   "APP:participant_role_required": "Select whether you are a Rotaractor, a Rotarian, or a DRR Designate.",
+  "APP:early_bird_ineligible":
+    "This Early Bird slab is not for DRR Designates or council members. Your registration will open separately.",
 }
 
 export function publicError(code: string, fallback = "The request could not be completed. Please try again."): string {

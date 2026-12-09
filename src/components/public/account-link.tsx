@@ -4,8 +4,13 @@ import { getActor } from "@/server/session"
 
 export async function AccountLink() {
   const actor = await getActor()
-  // Public login CTA stays hidden until registration opens to delegates.
-  if (!actor) return null
+  if (!actor) {
+    return (
+      <Link href="/login" className="hover:text-cranberry-deep">
+        Sign in
+      </Link>
+    )
+  }
   const href = isStaff(actor.roles) ? "/admin" : "/delegate"
   const label = isStaff(actor.roles) ? "Administration" : "Delegate portal"
   return (

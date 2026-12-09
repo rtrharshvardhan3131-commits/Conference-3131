@@ -5,7 +5,7 @@ import { connection } from "next/server"
 import { RegistrationWizard } from "@/components/register/wizard"
 import { PageIntro } from "@/components/public/page-intro"
 import { SummitLoader } from "@/components/ui/summit-loader"
-import { isEasebuzzConfigured, supabaseSecretKey } from "@/lib/env"
+import { supabaseSecretKey } from "@/lib/env"
 import { getCachedPublicSite } from "@/server/content"
 
 export const metadata: Metadata = {
@@ -51,7 +51,8 @@ async function RegisterBody() {
               serverNow={new Date().toISOString()}
               policyVersion={site.event.policyVersion}
               paymentReviewNote={site.event.paymentReviewNote}
-              gatewayReady={isEasebuzzConfigured()}
+              earlyBirdIneligibleMessage={site.event.earlyBirdIneligibleMessage}
+              paymentTestMode={false}
             />
           ) : (
             <div>

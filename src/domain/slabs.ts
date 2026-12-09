@@ -3,11 +3,19 @@ import type { RegistrationSlab } from "@/domain/types"
 export function isSlabPurchasable(slab: RegistrationSlab, now: Date): boolean {
   if (slab.status !== "published") return false
   const start = new Date(slab.startsAt).getTime()
-  const end = new Date(slab.endsAt).getTime()
   const time = now.getTime()
-  if (Number.isNaN(start) || Number.isNaN(end) || time < start || time > end) return false
+  if (Number.isNaN(start) || time < start) return false
+  if (slab.endsAt) {
+    const end = new Date(slab.endsAt).getTime()
+    if (Number.isNaN(end) || time > end) return false
+  }
   if (slab.quantityLimit !== null && slab.quantitySold >= slab.quantityLimit) return false
   return true
+}
+
+/** Prefer the single open published slab (server source of truth for Early Bird). */
+export function currentOpenSlab(slabs: readonly RegistrationSlab[], now: Date): RegistrationSlab | null {
+  return activeSlabs(slabs, now)[0] ?? null
 }
 
 export function firstRegistrationSlab<T extends { sortOrder: number; pricePaise: number }>(slabs: readonly T[]): T | null {
@@ -24,4 +32,8 @@ export function activeSlabs(slabs: readonly RegistrationSlab[], now: Date): Regi
 export function quoteSlab(slab: RegistrationSlab, now: Date): { amountPaise: number } | { error: "slab_unavailable" } {
   if (!isSlabPurchasable(slab, now)) return { error: "slab_unavailable" }
   return { amountPaise: slab.pricePaise }
+}
+
+export function isEarlyBirdSlab(slab: { name: string }): boolean {
+  return /early bird/i.test(slab.name)
 }

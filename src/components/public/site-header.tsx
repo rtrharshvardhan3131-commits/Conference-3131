@@ -25,8 +25,10 @@ export function SiteHeader({
         <Link href="/" className="min-w-0 flex-1" aria-label="Rotaract District 3131 home">
           <DistrictLogo priority className="h-8 w-auto max-w-[min(100%,168px)]" />
         </Link>
+        <div className="shrink-0 text-sm font-semibold text-ink [&_a]:inline-flex [&_a]:min-h-12 [&_a]:items-center [&_a]:px-2 [&_a]:hover:text-cranberry-deep">
+          {account}
+        </div>
         <MobileNav
-          account={account}
           registrationOpen={registrationOpen}
           showSpeakers={showSpeakers}
           showVenue={showVenue}

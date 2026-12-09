@@ -4,7 +4,11 @@ const ALLOWED = new Set(["image/jpeg", "image/png", "image/webp", "application/p
 
 export async function prepareUpload(file: File, onProgress: (value: number) => void): Promise<File> {
   onProgress(10)
-  const mime = file.type || (file.name.toLowerCase().endsWith(".pdf") ? "application/pdf" : "")
+  const lower = file.name.toLowerCase()
+  const mime = file.type || (lower.endsWith(".pdf") ? "application/pdf" : "")
+  if (mime === "image/heic" || mime === "image/heif" || lower.endsWith(".heic") || lower.endsWith(".heif")) {
+    throw new Error("HEIC photos are not supported here. Convert to JPG or take a screenshot, then upload again.")
+  }
   if (!ALLOWED.has(mime)) throw new Error("Use a JPG, PNG, WEBP, or PDF.")
   if (file.size > 5 * 1024 * 1024 && mime === "application/pdf") throw new Error("Use a file under 5 MB.")
   if (!uploadNeedsCompression(mime, file.size)) {

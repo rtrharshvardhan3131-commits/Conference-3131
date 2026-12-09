@@ -31,9 +31,9 @@ Local development: http://localhost:3000
 | Audience | What they do |
 | --- | --- |
 | Visitor | Reads the public pages, shares the event, asks to be notified about speakers / venue / sponsors |
-| Rotaractor, Rotarian, or DRR Designate | Registers, pays online via Easebuzz (or bank transfer + screenshot), uploads government ID and photograph |
-| Council member | Registers on the first published slab (Early Bird pricing path) even after Early Bird dates close, once an approved council position is named |
-| Confirmed delegate | Signs in to see registration status, QR check-in pass, room notes, itinerary placeholders, and support / cancellation request forms |
+| Rotaractor or Rotarian | Registers for Early Bird, pays online via Easebuzz (or bank transfer + screenshot), uploads government ID and photograph |
+| DRR Designate / council member | Not eligible for Early Bird; blocked in UI, server, and database. Separate registration opens later |
+| Confirmed delegate | Signs in via magic link (never emailed a password) to see registration status, QR check-in pass, room notes, itinerary placeholders, and support / cancellation request forms |
 | Committee staff | Runs registrations, finance review, check-in, content, offers, communications, and reports from one admin desk |
 
 ---
@@ -96,38 +96,41 @@ Until the district approves them, the public site does **not** invent:
 - A public support email or phone
 - Host club name (footer and contact say announcement is coming)
 
-Homepage fee list shows **names only** (Early Bird, Slab 1, Slab 2, Final). The open slab rupee amount appears on the registration form. Homepage prices appear only if `NEXT_PUBLIC_SHOW_PRICE_ON_HOME` is exactly `true`, and then only for the open slab.
+Homepage shows **Early Bird only** (Slab 1 / 2 / Final stay draft and hidden). The open slab rupee amount appears on the registration form. Homepage prices appear when `NEXT_PUBLIC_SHOW_PRICE_ON_HOME` is exactly `true`.
 
 ---
 
 ## 5. Registration platform
 
-### Fee slabs (provisional, admin-configurable, stored as integer paise)
+### Fee slabs (admin-configurable, stored as integer paise)
 
-| Slab | Amount | Window (as configured) |
+| Slab | Amount | Status |
 | --- | --- | --- |
-| Early Bird | ₹1,800 | Through 30 November 2026 |
-| Slab 1 | ₹2,299 | After Early Bird |
-| Slab 2 | ₹2,599 | After Slab 1 |
-| Final | ₹2,999 | Final window before the conference |
+| Early Bird | ₹1,499 | Published and open (`ends_at` may be null) |
+| Slab 1 / Slab 2 / Final | Kept in DB | `draft` — not selectable or shown publicly |
 
-The **server** calculates and validates the fee. The browser cannot set a paid amount. Coupon codes (Admin → Offers) only apply when published, inside dates and quantity, and still leave an amount to transfer.
+The **server** chooses the open slab and validates the fee. The browser cannot set a paid amount or eligibility. Coupon codes (Admin → Offers) apply against the Early Bird base when published.
+
+**Eligibility:** Early Bird is blocked for `drr_designate` and `council_member = true` in the wizard, checkout, and a database trigger. Message is editable in Settings (`early_bird_ineligible_message`).
+
+**Test mode:** allowlisted emails can register when registration is closed; rows may be flagged `is_test` under `EASEBUZZ_ENV=test` and are excluded from reports/exports by default.
 
 ### Wizard steps
 
 1. **Details**
    - Rotary ID (district member lookup can prefill name, role, club, zone)
-   - Full name, email, mobile
+   - Full name, email + confirm email, mobile (normalised to E.164)
    - Role: Rotaractor / Rotarian / DRR Designate
    - Rotaract club (district club list), club position, zone (Zone 1–7)
    - T-shirt size (XS–3XL)
-   - Emergency contact name and number
+   - Emergency contact (must differ from the delegate mobile)
    - Dietary preference, accommodation preference
-   - Optional: council member + council position
+   - Optional: council member + council position (blocks Early Bird pay path)
    - Private uploads: government ID (JPG/PNG/WEBP/PDF), professional photograph (image only)
+   - Draft text fields autosaved to sessionStorage
 
-2. **Slab**
-   - Open slab and price (council members locked to first slab)
+2. **Fee**
+   - Read-only **Early Bird: ₹1,499** (no slab picker)
    - Optional coupon code
 
 3. **Consent**
@@ -137,7 +140,7 @@ The **server** calculates and validates the fee. The browser cannot set a paid a
 4. **Payment**
    - Primary: **Pay ₹…** → Easebuzz hosted checkout (`beginCheckout` mode `easebuzz` → `/api/payments/easebuzz/initiate`)
    - Fallback: collapsed **Pay by bank transfer instead** → screenshot + optional UTR → finance Verify
-   - Amount always from server-stored paise; client amount ignored
+   - Amount always from server-stored paise; client amount ignored; idempotency key prevents duplicate creates
 
 ### Payment rules that must stay true
 
@@ -151,7 +154,8 @@ The **server** calculates and validates the fee. The browser cannot set a paid a
 ### After registration
 
 - Confirmation / status pages show progress without claiming payment is verified early.
-- When Gmail is configured, registration mail can be sent from `rtr.harshvardhan3131@gmail.com`.
+- Payment confirm (Easebuzz or finance) enqueues a **welcome** row in `email_outbox` in the same transaction. SMTP sender + cron process the queue; failures never roll back payment. Admin → Communications can resend / preview / send a test.
+- Welcome mail includes a short-lived magic sign-in link (generated at send time) to `/auth/callback` → `/delegate`. Passwords are never emailed.
 - Status lookup: Rotary ID / reference + email → access cookie → confirmation page. Mismatch returns “missing”; invalid short reference returns “invalid”.
 
 ---
@@ -227,7 +231,7 @@ Government ID, photograph, and payment proof download only through staff-authent
 | Styling | Tailwind CSS 4 + summit tokens in `globals.css` |
 | Data / auth / files | Supabase (Postgres, Auth, Storage, RLS) |
 | Forms | Zod + React Hook Form |
-| Email | Nodemailer + Gmail app password |
+| Email | Nodemailer SMTP (`SMTP_*` / `MAIL_*`); optional legacy Gmail app password fallback |
 | Hosting | Vercel project `conference-3131-dcnp` |
 
 Important behaviour constraints:

@@ -61,11 +61,18 @@ video {
 input:not([type="checkbox"]):not([type="radio"]),
 select,
 textarea {
+  color: var(--color-ink);
   font-size: 1rem;
   min-height: 2.75rem;
   max-width: 100%;
   min-width: 0;
   border-radius: var(--radius-control);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--color-slate);
+  opacity: 1;
 }
 
 input[type="checkbox"],

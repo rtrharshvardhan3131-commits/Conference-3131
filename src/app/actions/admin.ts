@@ -17,6 +17,8 @@ import { requirePermission } from "@/server/session"
 import { confirmCapturedPayment } from "@/server/checkout"
 import { reconcileStaleEasebuzzAttempts } from "@/server/easebuzz-settle"
 import { sendCampaignEmail } from "@/server/email"
+import { processEmailOutbox, requeueWelcomeEmail, sendTestWelcomeEmailTo } from "@/server/email/outbox"
+import { discardRegistrationDocuments } from "@/server/registration-documents"
 import { logServerError } from "@/server/errors"
 
 async function audit(actorId: string, action: string, entityType: string, entityId: string | null, metadata: Record<string, unknown>) {
@@ -49,6 +51,13 @@ export async function saveSettings(formData: FormData) {
     public_email: text(formData, "public_email") || null,
     public_phone: text(formData, "public_phone") || null,
     policy_version: text(formData, "policy_version"),
+    test_email_allowlist: text(formData, "test_email_allowlist"),
+    early_bird_ineligible_message:
+      text(formData, "early_bird_ineligible_message") ||
+      "This Early Bird slab is not for DRR Designates or council members. Your registration will open separately.",
+    host_club_name: text(formData, "host_club_name") || null,
+    host_club_logo_url: text(formData, "host_club_logo_url") || null,
+    support_mailbox: text(formData, "support_mailbox") || null,
     field_requirements: {
       designation: true,
       districtZone: true,
@@ -71,7 +80,10 @@ export async function saveSettings(formData: FormData) {
       budget_ceiling_paise: text(formData, "budget_rupees") ? rupeesToPaise(Number(text(formData, "budget_rupees"))) : null,
     }).eq("id", 1)
   }
-  await audit(actor.id, "settings.update", "event_settings", "1", { registration_open: formData.get("registration_open") === "on" })
+  await audit(actor.id, "settings.update", "event_settings", "1", {
+    registration_open: formData.get("registration_open") === "on",
+    test_email_allowlist: Boolean(text(formData, "test_email_allowlist")),
+  })
   updateTag("site-content")
 }
 
@@ -109,7 +121,7 @@ export async function saveSlab(formData: FormData) {
     benefits: text(formData, "benefits").split("\n").map((item) => item.trim()).filter(Boolean),
     price_paise: rupeesToPaise(Number(text(formData, "price_rupees"))),
     starts_at: new Date(text(formData, "starts_at")).toISOString(),
-    ends_at: new Date(text(formData, "ends_at")).toISOString(),
+    ends_at: text(formData, "ends_at") ? new Date(text(formData, "ends_at")).toISOString() : null,
     quantity_limit: text(formData, "quantity_limit") ? Number(text(formData, "quantity_limit")) : null,
     status: text(formData, "status") || "draft",
     sort_order: Number(text(formData, "sort_order") || "0"),
@@ -476,6 +488,58 @@ export async function sendCampaign(formData: FormData) {
   }
   if (campaign) await admin.from("notification_campaigns").update({ sent_count: sent, failed_count: failed }).eq("id", campaign.id)
   await audit(actor.id, "campaign.send", "notification_campaigns", campaign?.id ?? null, { recipient_count: unique.length, sent, failed })
+}
+
+export async function resendWelcomeEmail(formData: FormData) {
+  const actor = await guard("send_communications")
+  const id = text(formData, "outbox_id")
+  if (!id) return
+  try {
+    await requeueWelcomeEmail(id)
+    const result = await processEmailOutbox({ ids: [id] })
+    await audit(actor.id, "email.welcome_resend", "email_outbox", id, result)
+  } catch (error) {
+    logServerError("email_welcome_resend", error)
+  }
+  revalidatePath("/admin/communications")
+}
+
+export async function sendTestWelcomeEmail(formData: FormData) {
+  const actor = await guard("send_communications")
+  const override = text(formData, "to")
+  const to = override.includes("@") ? override : actor.email
+  try {
+    await sendTestWelcomeEmailTo(to)
+    await audit(actor.id, "email.welcome_test", "email_outbox", null, { to })
+  } catch (error) {
+    logServerError("email_welcome_test", error)
+  }
+  revalidatePath("/admin/communications")
+}
+
+export async function deleteTestRegistrations(formData: FormData) {
+  const actor = await guard("edit_registrations")
+  if (text(formData, "confirm") !== "DELETE TEST") return
+  const admin = createAdminClient()
+  const { data: rows } = await admin.from("registrations").select("id").eq("is_test", true)
+  const ids = (rows ?? []).map((row) => row.id)
+  for (const id of ids) {
+    try {
+      await discardRegistrationDocuments(id)
+    } catch (error) {
+      logServerError("delete_test_docs", error)
+    }
+  }
+  if (ids.length > 0) {
+    await admin.from("email_outbox").delete().in("registration_id", ids)
+    await admin.from("payment_attempts").delete().in("registration_id", ids)
+    await admin.from("payments").delete().in("registration_id", ids)
+    await admin.from("registrations").delete().in("id", ids).eq("is_test", true)
+  }
+  await audit(actor.id, "registration.delete_test", "registrations", null, { count: ids.length })
+  revalidatePath("/admin")
+  revalidatePath("/admin/registrations")
+  revalidatePath("/admin/reports")
 }
 
 export async function saveCoupon(formData: FormData) {

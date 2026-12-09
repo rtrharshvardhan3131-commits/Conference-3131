@@ -10,11 +10,21 @@ export default async function ReportsPage() {
   const actor = await requirePermission("view_reports")
   if (!isSupabaseConfigured()) return <OfflineDesk title="Reports" />
   const supabase = await createServerSupabase()
-  const { data: registrations } = await supabase.from("registrations").select("status, amount_paise, club, dietary_preference, slab_name_snapshot, district_zone, created_at")
-  const { data: payments } = await supabase.from("payments").select("status, amount_paise, provider, reconciliation_status")
+  const includeTest = false
+  let registrationQuery = supabase
+    .from("registrations")
+    .select("id, status, amount_paise, club, dietary_preference, slab_name_snapshot, district_zone, created_at, is_test")
+  if (!includeTest) registrationQuery = registrationQuery.neq("is_test", true)
+  const { data: registrations } = await registrationQuery
+  const { data: payments } = await supabase.from("payments").select("registration_id, status, amount_paise, provider, reconciliation_status")
   const rows = registrations ?? []
-  const verified = (payments ?? []).filter((payment) => payment.status === "captured" && payment.provider !== "simulation")
-  const refunded = (payments ?? []).filter((payment) => payment.status === "refunded")
+  const visibleIds = new Set(rows.map((row) => row.id))
+  const verified = (payments ?? []).filter(
+    (payment) => payment.status === "captured" && payment.provider !== "simulation" && visibleIds.has(payment.registration_id),
+  )
+  const refunded = (payments ?? []).filter(
+    (payment) => payment.status === "refunded" && visibleIds.has(payment.registration_id),
+  )
   const gross = verified.reduce((sum, payment) => sum + payment.amount_paise, 0)
   const refundTotal = refunded.reduce((sum, payment) => sum + payment.amount_paise, 0)
   const finance = actor.roles.includes("finance_admin") || actor.roles.includes("super_admin")

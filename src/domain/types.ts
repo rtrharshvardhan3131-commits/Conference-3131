@@ -63,7 +63,7 @@ export type RegistrationSlab = {
   benefits: string[]
   pricePaise: number
   startsAt: string
-  endsAt: string
+  endsAt: string | null
   quantityLimit: number | null
   quantitySold: number
   status: "draft" | "published" | "archived"

@@ -2,6 +2,7 @@ import "server-only"
 import { createHmac, timingSafeEqual } from "node:crypto"
 import { isCouncilPosition } from "@/domain/council-positions"
 import { couponCodeIsWellFormed, normalizeCouponCode, quoteCoupon, type StoredCoupon } from "@/domain/coupons"
+import { emailMatchesAllowlist, isEarlyBirdIneligible } from "@/domain/eligibility"
 import { fieldRequirementsMet, registrationDetailsSchema } from "@/domain/schemas"
 import type { FieldRequirements } from "@/domain/public-site"
 import { decidePaymentConfirmation } from "@/domain/payments"
@@ -12,7 +13,8 @@ import { ensureDelegateAccount } from "@/server/delegate-account"
 import { appUrl, isEasebuzzConfigured, isPaymentConfigured, supabaseSecretKey } from "@/lib/env"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { codeFromDatabase, logServerError, publicError } from "@/server/errors"
-import { sendRegistrationEmail, registrationMailFromRow } from "@/server/email"
+import { sendRegistrationEmail } from "@/server/email"
+import { enqueueOutboxProcessing } from "@/server/email/outbox"
 import { discardRegistrationDocuments, storeRegistrationDocument, type StoredRegistrationDocument } from "@/server/registration-documents"
 
 export type CheckoutInput = {
@@ -28,6 +30,7 @@ export type CheckoutInput = {
   policyVersion: string
   userId: string | null
   couponCode: string
+  idempotencyKey?: string
 }
 
 export type CheckoutStart = {
@@ -93,31 +96,26 @@ export async function openRazorpayOrder(amountPaise: number, reference: string) 
   return { orderId, keyId, testMode: keyId.startsWith("rzp_test_") }
 }
 
-export async function previewRegistrationCoupon(input: { code: string; slabId: string; councilMember: boolean }) {
+export async function previewRegistrationCoupon(input: { code: string; slabId: string; councilMember?: boolean }) {
   const code = normalizeCouponCode(input.code)
   if (!couponCodeIsWellFormed(code) || !supabaseSecretKey()) return null
+  if (input.councilMember) return null
   const admin = createAdminClient()
   const now = new Date()
-  let pricePaise: number | null = null
-  if (input.councilMember) {
-    const { data } = await admin
-      .from("registration_slabs")
-      .select("price_paise")
-      .eq("status", "published")
-      .order("sort_order", { ascending: true })
-      .order("price_paise", { ascending: true })
-      .limit(1)
-      .maybeSingle()
-    pricePaise = typeof data?.price_paise === "number" ? data.price_paise : null
-  } else {
-    const { data } = await admin
-      .from("registration_slabs")
-      .select("price_paise, status, starts_at, ends_at")
-      .eq("id", input.slabId)
-      .maybeSingle()
-    if (!data || data.status !== "published" || now < new Date(data.starts_at) || now > new Date(data.ends_at)) return null
-    pricePaise = data.price_paise
+  const { data } = await admin
+    .from("registration_slabs")
+    .select("price_paise, status, starts_at, ends_at")
+    .eq("id", input.slabId)
+    .maybeSingle()
+  if (
+    !data ||
+    data.status !== "published" ||
+    now < new Date(data.starts_at) ||
+    (data.ends_at != null && now > new Date(data.ends_at))
+  ) {
+    return null
   }
+  const pricePaise = typeof data.price_paise === "number" ? data.price_paise : null
   if (!pricePaise) return null
   const { data: row } = await admin
     .from("coupons")
@@ -149,6 +147,9 @@ export async function startCheckout(input: CheckoutInput): Promise<CheckoutStart
   const councilMember = details.councilMember
   const councilPosition = councilMember ? details.councilPosition : ""
   if (councilMember && !isCouncilPosition(councilPosition)) throw new Error("APP:council_position_required")
+  if (isEarlyBirdIneligible({ participantRole: details.participantRole, councilMember })) {
+    throw new Error("APP:early_bird_ineligible")
+  }
   if (!input.consent.terms || !input.consent.privacy || !input.consent.refunds || !input.consent.guidelines) {
     throw new Error("APP:consent_required")
   }
@@ -163,6 +164,21 @@ export async function startCheckout(input: CheckoutInput): Promise<CheckoutStart
   }
 
   const admin = createAdminClient()
+  const { data: settings } = await admin
+    .from("event_settings")
+    .select("registration_open, test_email_allowlist")
+    .eq("id", 1)
+    .maybeSingle()
+  const allowlisted = emailMatchesAllowlist(details.email, settings?.test_email_allowlist ?? "")
+  if (process.env.REGISTRATION_OPEN === "false" && !allowlisted) {
+    throw new Error("APP:registration_closed")
+  }
+  if (settings && settings.registration_open !== true && !allowlisted) {
+    throw new Error("APP:registration_closed")
+  }
+  const easebuzzEnv = (process.env.EASEBUZZ_ENV ?? "test").toLowerCase()
+  const isTest = allowlisted && easebuzzEnv !== "prod"
+
   const { data, error } = await admin.rpc("create_pending_registration", {
     p_user_id: input.userId,
     p_full_name: details.fullName,
@@ -182,6 +198,9 @@ export async function startCheckout(input: CheckoutInput): Promise<CheckoutStart
     p_council_member: councilMember,
     p_council_position: councilPosition,
     p_coupon_code: normalizeCouponCode(input.couponCode),
+    p_participant_role: details.participantRole,
+    p_idempotency_key: input.idempotencyKey?.trim() || null,
+    p_is_test: isTest,
   })
   if (error || !data) {
     const code = codeFromDatabase(error?.message)
@@ -221,10 +240,8 @@ export async function startCheckout(input: CheckoutInput): Promise<CheckoutStart
     if (uploadError instanceof Error && uploadError.message.endsWith(".")) throw uploadError
     throw new Error("The files could not be saved. Please try again.")
   }
-  let loginPassword: string | null = null
   try {
     const account = await ensureDelegateAccount(details.email, details.fullName)
-    loginPassword = account.password
     const { error: accountError } = await admin.from("registrations").update({ user_id: account.userId }).eq("id", created.registration_id)
     if (accountError) logServerError("delegate_account", accountError)
   } catch (accountError) {
@@ -250,7 +267,6 @@ export async function startCheckout(input: CheckoutInput): Promise<CheckoutStart
         reference,
         slabName: created.slab_name,
         amountLabel: formatInrFromPaise(created.amount_paise),
-        loginPassword: loginPassword ?? undefined,
         loginUrl: `${appUrl()}/login`,
       })
     } catch (emailError) {
@@ -374,30 +390,7 @@ export async function confirmCapturedPayment(args: {
   }
   const result = data as { idempotent: boolean; reference: string; registration_id: string }
   if (!result.idempotent) {
-    try {
-      await sendRegistrationEmail({
-        ...registrationMailFromRow({
-          kind: "confirmed",
-          full_name: registration.full_name,
-          email: registration.email,
-          phone: registration.phone,
-          participant_role: registration.participant_role,
-          rotary_id: registration.rotary_id,
-          tshirt_size: registration.tshirt_size,
-          club: registration.club,
-          designation: registration.designation,
-          district_zone: registration.district_zone,
-          council_member: registration.council_member,
-          council_position: registration.council_position,
-          reference: result.reference,
-          slab_name_snapshot: registration.slab_name_snapshot,
-          amount_paise: payment.amount_paise,
-        }),
-        registrationId: registration.id,
-      })
-    } catch (emailError) {
-      logServerError("registration_email", emailError)
-    }
+    enqueueOutboxProcessing()
   }
   return { reference: result.reference, registrationId: result.registration_id, idempotent: result.idempotent }
 }

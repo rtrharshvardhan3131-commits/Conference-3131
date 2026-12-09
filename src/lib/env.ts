@@ -34,8 +34,59 @@ export function siteUrl(): string {
   return read("NEXT_PUBLIC_SITE_URL") ?? read("NEXT_PUBLIC_APP_URL") ?? "http://localhost:3000"
 }
 
+export function smtpHost(): string | undefined {
+  return read("SMTP_HOST")
+}
+
+export function smtpPort(): number {
+  const raw = read("SMTP_PORT")
+  const parsed = raw ? Number(raw) : NaN
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 465
+}
+
+export function smtpUser(): string | undefined {
+  return read("SMTP_USER")
+}
+
+export function smtpPass(): string | undefined {
+  return read("SMTP_PASS")
+}
+
+export function smtpSecure(): boolean {
+  const raw = read("SMTP_SECURE")
+  if (raw === "false" || raw === "0") return false
+  if (raw === "true" || raw === "1") return true
+  return smtpPort() === 465
+}
+
+export function mailFromAddress(): string | undefined {
+  return read("MAIL_FROM_ADDRESS")
+}
+
+export function mailFromName(): string {
+  return read("MAIL_FROM_NAME") ?? "Rotaract District 3131"
+}
+
+export function mailReplyTo(): string | undefined {
+  return read("MAIL_REPLY_TO") ?? mailFromAddress()
+}
+
+export function emailTestRecipient(): string | undefined {
+  return read("EMAIL_TEST_RECIPIENT")
+}
+
+export function isSmtpConfigured(): boolean {
+  return Boolean(smtpHost() && smtpUser() && smtpPass() && mailFromAddress())
+}
+
 export function isEmailConfigured(): boolean {
+  if (isSmtpConfigured()) return true
+  // Legacy Gmail app password only when SMTP is unset.
   return Boolean(read("GMAIL_APP_PASSWORD"))
+}
+
+export function gmailAppPassword(): string | undefined {
+  return read("GMAIL_APP_PASSWORD")?.replaceAll(" ", "")
 }
 
 export function appUrl(): string {

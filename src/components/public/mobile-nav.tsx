@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react"
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type MouseEvent } from "react"
 import { createPortal } from "react-dom"
 import { primaryNav } from "@/components/public/nav"
 
@@ -31,13 +31,11 @@ function subscribe() {
 }
 
 export function MobileNav({
-  account,
   registrationOpen = false,
   showSpeakers = false,
   showVenue = false,
   showSponsors = false,
 }: {
-  account: ReactNode
   registrationOpen?: boolean
   showSpeakers?: boolean
   showVenue?: boolean
@@ -199,11 +197,6 @@ export function MobileNav({
             {item.label}
           </Link>
         ))}
-        {account ? (
-          <div className="border-b border-[rgb(198_163_107_/_.2)] text-base text-ivory [&_a]:flex [&_a]:min-h-12 [&_a]:w-full [&_a]:touch-manipulation [&_a]:items-center [&_a]:py-3.5 [&_a]:font-semibold">
-            {account}
-          </div>
-        ) : null}
         {moreLinks(registrationOpen).map((item) => (
           <Link key={item.href} href={item.href} aria-current={pathOf(item.href) === pathname ? "page" : undefined} className={itemClass(item.href)}>
             {item.label}

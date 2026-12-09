@@ -27,6 +27,7 @@ export type MonitorRow = {
   paymentProofOnFile: boolean
   councilPosition: string
   participantRole: string
+  isTest: boolean
 }
 
 export type MonitorSnapshot = {
@@ -34,20 +35,30 @@ export type MonitorSnapshot = {
   collectedPaise: number
 }
 
-export async function loadMonitor(): Promise<MonitorSnapshot> {
+export async function loadMonitor(options?: { includeTest?: boolean }): Promise<MonitorSnapshot> {
   if (!isSupabaseConfigured()) return { rows: [], collectedPaise: 0 }
+  const includeTest = options?.includeTest === true
   const supabase = await createServerSupabase()
+  let registrationQuery = supabase
+    .from("registrations")
+    .select("id, reference, full_name, email, phone, club, status, slab_name_snapshot, amount_paise, created_at, checked_in_at, dietary_preference, accommodation_preference, room_number, roommate_name, room_note, designation, district_zone, emergency_contact_name, emergency_contact_phone, government_id_path, council_position, participant_role, is_test")
+    .order("created_at", { ascending: false })
+    .limit(500)
+  if (!includeTest) registrationQuery = registrationQuery.neq("is_test", true)
   const [{ data }, { data: payments }] = await Promise.all([
-    supabase
-      .from("registrations")
-      .select("id, reference, full_name, email, phone, club, status, slab_name_snapshot, amount_paise, created_at, checked_in_at, dietary_preference, accommodation_preference, room_number, roommate_name, room_note, designation, district_zone, emergency_contact_name, emergency_contact_phone, government_id_path, council_position, participant_role")
-      .order("created_at", { ascending: false })
-      .limit(500),
+    registrationQuery,
     supabase.from("payments").select("registration_id, status, amount_paise, reconciliation_status, provider, proof_path"),
   ])
+  const visibleIds = new Set((data ?? []).map((row) => row.id))
   const proofs = new Set((payments ?? []).filter((payment) => payment.proof_path).map((payment) => payment.registration_id))
   const collectedPaise = (payments ?? [])
-    .filter((payment) => payment.status === "captured" && payment.reconciliation_status !== "simulated" && payment.provider !== "simulation")
+    .filter(
+      (payment) =>
+        payment.status === "captured" &&
+        payment.reconciliation_status !== "simulated" &&
+        payment.provider !== "simulation" &&
+        visibleIds.has(payment.registration_id),
+    )
     .reduce((sum, payment) => sum + payment.amount_paise, 0)
   const rows: MonitorRow[] = (data ?? []).map((row) => ({
     id: row.id,
@@ -74,6 +85,7 @@ export async function loadMonitor(): Promise<MonitorSnapshot> {
     paymentProofOnFile: proofs.has(row.id),
     councilPosition: row.council_position ?? "",
     participantRole: row.participant_role ?? "",
+    isTest: row.is_test === true,
   }))
   return { rows, collectedPaise }
 }

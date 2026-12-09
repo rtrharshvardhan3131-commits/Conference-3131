@@ -8,8 +8,8 @@ import {
   type EasebuzzCallbackPayload,
 } from "@/lib/easebuzz"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { enqueueOutboxProcessing } from "@/server/email/outbox"
 import { codeFromDatabase, logServerError } from "@/server/errors"
-import { sendRegistrationEmail, registrationMailFromRow } from "@/server/email"
 
 export type SettleDisplayState = "confirmed" | "failed" | "pending" | "invalid"
 
@@ -58,36 +58,6 @@ async function markRegistrationPaymentFailed(registrationId: string) {
     .maybeSingle()
   if (!payment) return
   await admin.rpc("mark_payment_failed", { p_payment_id: payment.id })
-}
-
-async function sendConfirmedEmail(registrationId: string) {
-  const admin = createAdminClient()
-  const { data: registration } = await admin
-    .from("registrations")
-    .select("id, reference, email, full_name, phone, club, designation, district_zone, participant_role, rotary_id, tshirt_size, council_member, council_position, slab_name_snapshot, amount_paise")
-    .eq("id", registrationId)
-    .maybeSingle()
-  if (!registration) return
-  await sendRegistrationEmail({
-    ...registrationMailFromRow({
-      kind: "confirmed",
-      full_name: registration.full_name,
-      email: registration.email,
-      phone: registration.phone,
-      participant_role: registration.participant_role,
-      rotary_id: registration.rotary_id,
-      tshirt_size: registration.tshirt_size,
-      club: registration.club,
-      designation: registration.designation,
-      district_zone: registration.district_zone,
-      council_member: registration.council_member,
-      council_position: registration.council_position,
-      reference: registration.reference,
-      slab_name_snapshot: registration.slab_name_snapshot,
-      amount_paise: registration.amount_paise,
-    }),
-    registrationId: registration.id,
-  })
 }
 
 export async function settleEasebuzzPayment(payload: EasebuzzCallbackPayload): Promise<SettleResult> {
@@ -200,11 +170,7 @@ export async function settleEasebuzzPayment(payload: EasebuzzCallbackPayload): P
 
   const result = data as { idempotent?: boolean; reference?: string; registration_id?: string; state?: string }
   if (!result.idempotent && result.registration_id) {
-    try {
-      await sendConfirmedEmail(result.registration_id)
-    } catch (emailError) {
-      logServerError("registration_email", emailError)
-    }
+    enqueueOutboxProcessing()
   }
 
   return {
@@ -266,11 +232,7 @@ export async function reconcileStaleEasebuzzAttempts(olderThanMinutes = 30): Pro
         if (!error && data) {
           const result = data as { idempotent?: boolean; registration_id?: string }
           if (!result.idempotent && result.registration_id) {
-            try {
-              await sendConfirmedEmail(result.registration_id)
-            } catch (emailError) {
-              logServerError("registration_email", emailError)
-            }
+            enqueueOutboxProcessing()
           }
           settled += 1
         }

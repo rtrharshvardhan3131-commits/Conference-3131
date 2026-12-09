@@ -57,6 +57,7 @@ async function AdminBody({ children }: { children: React.ReactNode }) {
 }
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
+  const testMode = (process.env.EASEBUZZ_ENV ?? "test").toLowerCase() !== "prod"
   return (
     <div className="min-h-screen bg-ivory lg:grid lg:grid-cols-[18rem_1fr]">
       <header className="sticky top-0 z-30 flex items-center justify-between gap-3 bg-navy px-4 py-3 text-ivory lg:hidden">
@@ -71,6 +72,11 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         <AdminDesktopNav />
       </Suspense>
       <div className="desk min-w-0 px-4 py-8 md:px-8 lg:px-10">
+        {testMode ? (
+          <p className="mb-4 border border-cranberry bg-cranberry px-4 py-3 text-sm font-semibold tracking-[0.14em] text-white uppercase" role="status">
+            Test mode — Easebuzz test keys never count as real settlement
+          </p>
+        ) : null}
         <Suspense fallback={<PageSkeleton label="Opening the committee desk" />}>
           <AdminBody>{children}</AdminBody>
         </Suspense>

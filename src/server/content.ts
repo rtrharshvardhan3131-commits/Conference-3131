@@ -20,7 +20,7 @@ function requirements(value: unknown): FieldRequirements {
     districtZone: source.districtZone === true,
     emergencyContact: source.emergencyContact !== false,
     dietary: source.dietary !== false,
-    accommodation: source.accommodation !== false,
+    accommodation: source.accommodation === true,
   }
 }
 
@@ -86,6 +86,13 @@ async function loadSite(): Promise<PublicSite> {
       speakersTargetNote: settings.data.speakers_target_note || null,
       sponsorsTargetNote: settings.data.sponsors_target_note || null,
       venueTargetNote: settings.data.venue_target_note || null,
+      earlyBirdIneligibleMessage:
+        settings.data.early_bird_ineligible_message ||
+        initialSite.event.earlyBirdIneligibleMessage,
+      testEmailAllowlist: settings.data.test_email_allowlist || "",
+      hostClubName: settings.data.host_club_name || null,
+      hostClubLogoUrl: settings.data.host_club_logo_url || null,
+      supportMailbox: settings.data.support_mailbox || settings.data.public_email || null,
       fieldRequirements: requirements(settings.data.field_requirements),
       socialLinks: social.flatMap((item: unknown) => {
         if (!item || typeof item !== "object") return []
@@ -118,7 +125,7 @@ async function loadSite(): Promise<PublicSite> {
       benefits: slab.benefits ?? [],
       pricePaise: slab.price_paise,
       startsAt: slab.starts_at,
-      endsAt: slab.ends_at,
+      endsAt: slab.ends_at ?? null,
       quantityLimit: slab.quantity_limit,
       quantitySold: 0,
       sortOrder: slab.sort_order,

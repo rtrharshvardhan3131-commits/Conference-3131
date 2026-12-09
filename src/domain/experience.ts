@@ -1,7 +1,7 @@
 export type DeadlineSlab = {
   name: string
   startsAt: string
-  endsAt: string
+  endsAt: string | null
   sortOrder: number
   status?: "draft" | "published" | "archived"
 }
@@ -33,11 +33,18 @@ export function nextSlabDeadline(slabs: readonly DeadlineSlab[], now: number): S
   const open = published
     .filter((slab) => {
       const start = new Date(slab.startsAt).getTime()
+      if (Number.isNaN(start) || now < start) return false
+      if (!slab.endsAt) return true
       const end = new Date(slab.endsAt).getTime()
-      return !Number.isNaN(start) && !Number.isNaN(end) && now >= start && now <= end
+      return !Number.isNaN(end) && now <= end
     })
-    .sort((left, right) => new Date(left.endsAt).getTime() - new Date(right.endsAt).getTime() || left.sortOrder - right.sortOrder)[0]
-  if (open) return { name: open.name, target: new Date(open.endsAt).getTime(), kind: "ends" }
+    .sort((left, right) => {
+      const leftEnd = left.endsAt ? new Date(left.endsAt).getTime() : Number.POSITIVE_INFINITY
+      const rightEnd = right.endsAt ? new Date(right.endsAt).getTime() : Number.POSITIVE_INFINITY
+      return leftEnd - rightEnd || left.sortOrder - right.sortOrder
+    })[0]
+  if (open?.endsAt) return { name: open.name, target: new Date(open.endsAt).getTime(), kind: "ends" }
+  if (open) return null
 
   const upcoming = published
     .filter((slab) => new Date(slab.startsAt).getTime() > now)

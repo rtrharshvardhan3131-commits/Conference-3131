@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { connection } from "next/server"
 import type { PublicSlab } from "@/domain/public-site"
+import { formatInrFromPaise } from "@/domain/money"
 import { activeSlabs } from "@/domain/slabs"
 
 export async function ActiveSlab({
@@ -26,6 +27,9 @@ export async function ActiveSlab({
       {open && current ? (
         <>
           <h3 className="font-serif text-3xl">{current.name}</h3>
+          {process.env.NEXT_PUBLIC_SHOW_PRICE_ON_HOME === "true" ? (
+            <p className="mt-2 font-serif text-2xl text-navy">{formatInrFromPaise(current.pricePaise)}</p>
+          ) : null}
           <p className="mt-3 max-w-xl text-slate">{current.description}</p>
           <ul className="mt-4 space-y-1 text-sm text-ink">
             {current.benefits.map((benefit) => (
@@ -42,7 +46,7 @@ export async function ActiveSlab({
         <>
           <h3 className="font-serif text-3xl">Registration opening soon</h3>
           <p className="mt-3 max-w-xl text-slate">
-            No slab is open yet. Early Bird opens first, then Slab 1, Slab 2, and Final.
+            Early Bird opens first for Rotaractors and Rotarians. DRR Designates and council members register separately.
           </p>
           <div className="mt-auto pt-8">
             <button type="button" disabled className="btn inline-flex">
