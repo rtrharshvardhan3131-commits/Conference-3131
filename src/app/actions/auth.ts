@@ -64,26 +64,35 @@ export async function completeMandatoryPasswordChange(_previous: { message: stri
       password: formData.get("password"),
       confirm: formData.get("confirm"),
     })
-    const { error } = await supabase.auth.updateUser({ password: parsed.password })
-    if (error) return { message: "The password could not be updated. Try a different one." }
+
+    // Admin sets password + clears the flag in one write (user updateUser can leave stale app_metadata).
+    const admin = createAdminClient()
+    const { error: adminError } = await admin.auth.admin.updateUserById(user.id, {
+      password: parsed.password,
+      app_metadata: {
+        ...(user.app_metadata ?? {}),
+        must_change_password: false,
+      },
+    })
+    if (adminError) return { message: "The password could not be updated. Try a different one." }
 
     await clearMustChangePassword(user.id)
 
-    // Force a fresh session cookie so the proxy sees must_change_password cleared.
+    // Fresh session cookie so proxy / getUser see must_change_password: false.
     const { error: reauthError } = await supabase.auth.signInWithPassword({
       email: user.email,
       password: parsed.password,
     })
     if (reauthError) {
       return {
-        message: "Your password was saved, but sign-in needs a refresh. Go to Sign in and use your new password.",
+        message: "Your password was saved. Sign in again with your new password to open the portal.",
       }
     }
 
     const { data: refreshed } = await supabase.auth.getUser()
     if (userMustChangePassword(refreshed.user)) {
       return {
-        message: "Your password was saved, but the portal could not open yet. Sign in again with your new password.",
+        message: "Your password was saved. Sign in again with your new password to open the portal.",
       }
     }
 

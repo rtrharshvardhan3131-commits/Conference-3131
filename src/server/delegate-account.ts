@@ -93,10 +93,18 @@ export async function clearMustChangePassword(userId: string): Promise<void> {
   const admin = createAdminClient()
   const { data, error } = await admin.auth.admin.getUserById(userId)
   if (error || !data.user) throw new Error("user_not_found")
-  const appMetadata = { ...(data.user.app_metadata ?? {}) }
-  delete appMetadata[MUST_CHANGE_PASSWORD_FLAG]
+  // GoTrue merges app_metadata — deleting a key does not remove it. Set false explicitly.
   const { error: updateError } = await admin.auth.admin.updateUserById(userId, {
-    app_metadata: appMetadata,
+    app_metadata: {
+      ...(data.user.app_metadata ?? {}),
+      [MUST_CHANGE_PASSWORD_FLAG]: false,
+    },
   })
   if (updateError) throw new Error(updateError.message)
+
+  const { data: verified, error: verifyError } = await admin.auth.admin.getUserById(userId)
+  if (verifyError || !verified.user) throw new Error("user_not_found")
+  if (userMustChangePassword(verified.user)) {
+    throw new Error("must_change_password_clear_failed")
+  }
 }
