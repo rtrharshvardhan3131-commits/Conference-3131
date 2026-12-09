@@ -30,7 +30,7 @@ async function main() {
   const content = buildWelcomeEmail({
     fullName: "Sample Registrant",
     email: "sample.registrant@example.com",
-    reference: "SS27-LOOK01",
+    reference: "R1234567",
     participantRoleLabel: "Rotaractor",
     club: "Rotaract Club of Bavdhan Pioneers",
     designation: "Club Secretary",

@@ -22,7 +22,7 @@ export default async function WelcomePreviewPage() {
   const content = buildWelcomeEmail({
     fullName: "Aarav Sharma",
     email: "delegate@example.com",
-    reference: "TSS-2027-0042",
+    reference: "R1234567",
     participantRoleLabel: "Rotaractor",
     club: "Rotaract Club of Aundh Smartcity",
     designation: "President",

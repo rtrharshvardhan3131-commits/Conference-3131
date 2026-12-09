@@ -168,7 +168,7 @@ export function buildWelcomeEmail(input: WelcomeEmailInput): WelcomeEmailContent
               Thank you for registering for The SOVEREIGN Summit — District Conference of Rotaract District 3131, 13–14 February 2027.
             </p>
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 24px;">
-              ${row("Reference", input.reference)}
+              ${row("Rotary ID", input.reference)}
               ${row("Name", input.fullName)}
               ${row("Email", input.email)}
               ${row("Participant", input.participantRoleLabel)}
@@ -238,7 +238,7 @@ export function buildWelcomeEmail(input: WelcomeEmailInput): WelcomeEmailContent
     ``,
     `Dear ${firstName}, your place is confirmed.`,
     ``,
-    `Reference: ${input.reference}`,
+    `Rotary ID: ${input.reference}`,
     `Name: ${input.fullName}`,
     `Email: ${input.email}`,
     `Participant: ${input.participantRoleLabel}`,

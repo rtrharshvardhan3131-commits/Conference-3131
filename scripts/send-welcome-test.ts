@@ -59,7 +59,7 @@ async function main() {
   const content = buildWelcomeEmail({
     fullName: "Harshvardhan Kale",
     email,
-    reference: "SS27-TEST01",
+    reference: "R1234567",
     participantRoleLabel: "Rotaractor",
     club: "Rotaract Club of Bavdhan Pioneers",
     designation: "District General Secretary",

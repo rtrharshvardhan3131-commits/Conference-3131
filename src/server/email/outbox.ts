@@ -78,7 +78,7 @@ async function sendWelcomeForRegistration(args: {
   const { data: registration, error } = await admin
     .from("registrations")
     .select(
-      "id, reference, email, full_name, club, designation, district_zone, participant_role, slab_name_snapshot, amount_paise, status",
+      "id, reference, rotary_id, email, full_name, club, designation, district_zone, participant_role, slab_name_snapshot, amount_paise, status",
     )
     .eq("id", args.registrationId)
     .maybeSingle()
@@ -92,10 +92,12 @@ async function sendWelcomeForRegistration(args: {
 
   const { oneTimePassword } = await provisionWelcomeCredentials(registration.email, registration.full_name)
   const loginUrl = `${appUrl().replace(/\/$/, "")}/login`
+  const rotaryId = String(registration.rotary_id ?? "").trim()
+  if (!rotaryId) throw new Error("rotary_id_missing")
   const content = buildWelcomeEmail({
     fullName: registration.full_name,
     email: registration.email,
-    reference: registration.reference,
+    reference: rotaryId,
     participantRoleLabel: participantRoleLabel(registration.participant_role) || registration.participant_role,
     club: registration.club,
     designation: registration.designation,
@@ -238,7 +240,7 @@ export async function sendTestWelcomeEmailTo(to: string): Promise<void> {
   const content = buildWelcomeEmail({
     fullName: "Test Delegate",
     email: to,
-    reference: "TSS-TEST-0001",
+    reference: "R1234567",
     participantRoleLabel: "Rotaractor",
     club: "Rotaract Club of Example",
     designation: "President",
