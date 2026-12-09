@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation"
 import { headers } from "next/headers"
+import { isRedirectError } from "next/dist/client/components/redirect-error"
 import { ZodError, z } from "zod"
 import { isStaff } from "@/domain/permissions"
 import { loginSchema } from "@/domain/schemas"
@@ -33,6 +34,7 @@ export async function signIn(_previous: { message: string }, formData: FormData)
     const actor = await getActor()
     redirect(actor && isStaff(actor.roles) ? "/admin" : "/delegate")
   } catch (error) {
+    if (isRedirectError(error)) throw error
     if (error instanceof ZodError) return { message: error.issues[0]?.message ?? "Check the form and try again." }
     return { message: "Sign-in could not be completed." }
   }
@@ -65,11 +67,12 @@ export async function completeMandatoryPasswordChange(_previous: { message: stri
     if (error) return { message: "The password could not be updated. Try a different one." }
     await clearMustChangePassword(user.id)
     await supabase.auth.refreshSession()
+    redirect("/delegate")
   } catch (error) {
+    if (isRedirectError(error)) throw error
     if (error instanceof ZodError) return { message: error.issues[0]?.message ?? "Check the form and try again." }
     return { message: "The password could not be updated." }
   }
-  redirect("/delegate")
 }
 
 export async function sendMagicLink(_previous: { message: string }, formData: FormData) {
@@ -100,10 +103,11 @@ export async function sendMagicLink(_previous: { message: string }, formData: Fo
           "The sign-in link could not be sent. Check the email and try again. If an earlier link expired, request a new one here.",
       }
     }
-  } catch {
+    redirect("/login?sent=1")
+  } catch (error) {
+    if (isRedirectError(error)) throw error
     return { message: "The sign-in link could not be sent. Please try again in a moment." }
   }
-  redirect("/login?sent=1")
 }
 
 export async function signOut() {
