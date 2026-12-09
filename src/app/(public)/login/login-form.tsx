@@ -11,7 +11,9 @@ export function LoginForm() {
       {state.message ? <p role="alert" className="border border-red-800/30 bg-red-50 px-4 py-3 text-sm text-red-900">{state.message}</p> : null}
       <form action={action} className="grid gap-4 border border-line bg-paper px-5 py-6">
         <h2 className="font-serif text-2xl text-ink">Password</h2>
-        <p className="text-sm leading-relaxed text-slate">For committee accounts, or if you already set a password for your delegate login.</p>
+        <p className="text-sm leading-relaxed text-slate">
+          Use the email and one-time password from your welcome email. After your first sign-in you will choose a new password before the portal opens.
+        </p>
         <label className="grid gap-2 text-sm font-medium text-ink">
           Email
           <input name="email" type="email" required autoComplete="username" className="border border-line bg-ivory px-3 py-3 text-ink" />
@@ -26,9 +28,7 @@ export function LoginForm() {
       </form>
       <form action={linkAction} className="grid gap-4 border border-line bg-paper px-5 py-6">
         <h2 className="font-serif text-2xl text-ink">Sign-in link</h2>
-        <p className="text-sm leading-relaxed text-slate">
-          Prefer this after registration. We email a one-time link to the address on your registration. Links expire — if yours has expired or was already used, request a new one here. Passwords are never sent by email.
-        </p>
+        <p className="text-sm leading-relaxed text-slate">Optional fallback if you cannot use your welcome email password. Links expire — request a new one here if needed.</p>
         {linkState.message ? <p role="alert" className="border border-red-800/30 bg-red-50 px-4 py-3 text-sm text-red-900">{linkState.message}</p> : null}
         <label className="grid gap-2 text-sm font-medium text-ink">
           Email

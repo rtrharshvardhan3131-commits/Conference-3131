@@ -33,7 +33,7 @@ Local development: http://localhost:3000
 | Visitor | Reads the public pages, shares the event, asks to be notified about speakers / venue / sponsors |
 | Rotaractor or Rotarian | Registers for Early Bird, pays online via Easebuzz (or bank transfer + screenshot), uploads government ID and photograph |
 | DRR Designate / council member | Not eligible for Early Bird; blocked in UI, server, and database. Separate registration opens later |
-| Confirmed delegate | Signs in via magic link (never emailed a password) to see registration status, QR check-in pass, room notes, itinerary placeholders, and support / cancellation request forms |
+| Confirmed delegate | Signs in with the email and one-time password from the welcome email, sets a new password on first sign-in, then uses the portal for registration status, QR check-in pass, room notes, itinerary placeholders, and support / cancellation request forms |
 | Committee staff | Runs registrations, finance review, check-in, content, offers, communications, and reports from one admin desk |
 
 ---
@@ -155,7 +155,7 @@ The **server** chooses the open slab and validates the fee. The browser cannot s
 
 - Confirmation / status pages show progress without claiming payment is verified early.
 - Payment confirm (Easebuzz or finance) enqueues a **welcome** row in `email_outbox` in the same transaction. SMTP sender + cron process the queue; failures never roll back payment. Admin → Communications can resend / preview / send a test.
-- Welcome mail includes a short-lived magic sign-in link (generated at send time) to `/auth/callback` → `/delegate`. Passwords are never emailed.
+- Welcome mail includes the registration email, a one-time password, and the login URL. First sign-in requires setting a new password at `/delegate/change-password` before the portal opens.
 - Status lookup: Rotary ID / reference + email → access cookie → confirmation page. Mismatch returns “missing”; invalid short reference returns “invalid”.
 
 ---

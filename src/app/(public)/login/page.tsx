@@ -18,7 +18,7 @@ async function LoginNotice({
   if (params.error === "expired" || params.notice === "expired") {
     return (
       <p className="container-summit surface-light mt-8 max-w-xl border border-line bg-paper px-4 py-3 text-sm text-ink">
-        That sign-in link has expired or was already used. Enter your registration email below and request a new link. Passwords are never sent by email.
+        That sign-in link has expired or was already used. Enter your registration email below and request a new link, or sign in with your welcome email password.
       </p>
     )
   }
@@ -40,7 +40,7 @@ export default function LoginPage({
       <PageIntro
         eyebrow="Delegates and committee"
         title="Sign in"
-        summary="Use the email on your registration. Prefer a sign-in link if you do not have a password. Committee access is assigned in Supabase and cannot be chosen on this form."
+        summary="Delegates: use the email and one-time password from your welcome email, then set a new password on first sign-in. Committee members sign in with the password on their account. Committee access is assigned in Supabase and cannot be chosen on this form."
       />
       <Suspense>
         <LoginNotice searchParams={searchParams} />

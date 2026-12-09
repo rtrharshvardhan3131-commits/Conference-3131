@@ -12,7 +12,8 @@ export type WelcomeEmailInput = {
   zone: string
   slabName: string
   amountLabel: string
-  magicLinkUrl: string
+  loginUrl: string
+  oneTimePassword: string
   hostClubName?: string | null
   hostClubLogoUrl?: string | null
   supportMailbox?: string | null
@@ -99,7 +100,8 @@ function row(label: string, value: string): string {
 export function buildWelcomeEmail(input: WelcomeEmailInput): WelcomeEmailContent {
   const firstName = input.fullName.trim().split(/\s+/)[0] || "delegate"
   const subject = `Welcome to The SOVEREIGN Summit · ${input.reference}`
-  const portalUrl = escapeHtml(input.magicLinkUrl)
+  const loginUrl = escapeHtml(input.loginUrl)
+  const oneTimePassword = escapeHtml(input.oneTimePassword)
   const support = input.supportMailbox?.trim()
   const attachments = welcomeEmailAttachments()
   const hasDistrict = attachments.some((item) => item.cid === "district-logo")
@@ -156,16 +158,25 @@ export function buildWelcomeEmail(input: WelcomeEmailInput): WelcomeEmailContent
               ${row("Slab", input.slabName)}
               ${row("Amount", input.amountLabel)}
             </table>
+            <p style="margin:0 0 8px;font-family:Georgia,serif;font-size:18px;color:${NAVY};">Your delegate portal sign-in</p>
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 18px;background:#f8f5ef;border:1px solid ${LINE};">
+              <tr>
+                <td style="padding:16px 18px;font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:${NAVY};">
+                  <strong>Sign-in email</strong><br/>${escapeHtml(input.email)}<br/><br/>
+                  <strong>One-time password</strong><br/><span style="font-family:Consolas,Monaco,monospace;font-size:16px;letter-spacing:.04em;">${oneTimePassword}</span>
+                </td>
+              </tr>
+            </table>
             <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto 24px;">
               <tr>
                 <td align="center" style="background:${CRANBERRY};">
-                  <a href="${portalUrl}" style="display:inline-block;padding:14px 28px;font-family:Arial,sans-serif;font-size:14px;font-weight:700;color:#ffffff;text-decoration:none;">Open my delegate portal</a>
+                  <a href="${loginUrl}" style="display:inline-block;padding:14px 28px;font-family:Arial,sans-serif;font-size:14px;font-weight:700;color:#ffffff;text-decoration:none;">Open my delegate portal</a>
                 </td>
               </tr>
             </table>
             <p style="margin:0 0 8px;font-family:Georgia,serif;font-size:18px;color:${NAVY};">What happens next</p>
             <p style="margin:0 0 18px;font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:${SLATE};">
-              Use the button above to open your delegate portal with a secure sign-in link. Venue and programme details will appear on the website when they are approved — they remain TBA for now. Passwords are never sent by email; request a fresh sign-in link from the login page whenever you need one.
+              Sign in with the email and one-time password above. On your first visit you must choose a new password before the portal opens. Venue and programme details will appear on the website when they are approved — they remain TBA for now.
             </p>
             ${
               support
@@ -215,9 +226,11 @@ export function buildWelcomeEmail(input: WelcomeEmailInput): WelcomeEmailContent
     `Slab: ${input.slabName}`,
     `Amount: ${input.amountLabel}`,
     ``,
-    `Open your delegate portal: ${input.magicLinkUrl}`,
+    `Sign in to your delegate portal: ${input.loginUrl}`,
+    `Email: ${input.email}`,
+    `One-time password: ${input.oneTimePassword}`,
     ``,
-    `What happens next: Venue and programme details remain TBA until approved. Passwords are never sent by email — request a fresh sign-in link from the login page when you need one.`,
+    `On your first sign-in you must set a new password before the portal opens. Venue and programme details remain TBA until approved.`,
     support ? `Support: ${support}` : "",
     ``,
     `DRR Dr. Karishma Awari · RIY 2026-27 | RID 3131`,

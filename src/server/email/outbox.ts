@@ -3,7 +3,7 @@ import { formatInrFromPaise } from "@/domain/money"
 import { participantRoleLabel } from "@/domain/participant-role"
 import { appUrl, emailTestRecipient, isEmailConfigured } from "@/lib/env"
 import { createAdminClient } from "@/lib/supabase/admin"
-import { ensureDelegateAccount } from "@/server/delegate-account"
+import { provisionWelcomeCredentials } from "@/server/delegate-account"
 import { logServerError } from "@/server/errors"
 import { sendMail, verifyMailTransport } from "@/server/email/transport"
 import { buildWelcomeEmail } from "@/server/email/welcome-template"
@@ -73,20 +73,6 @@ async function claimRow(row: OutboxRow): Promise<OutboxRow | null> {
   return data as OutboxRow
 }
 
-async function generateMagicLink(email: string): Promise<string> {
-  const admin = createAdminClient()
-  const redirectTo = `${appUrl().replace(/\/$/, "")}/auth/callback`
-  const { data, error } = await admin.auth.admin.generateLink({
-    type: "magiclink",
-    email,
-    options: { redirectTo },
-  })
-  if (error || !data?.properties?.action_link) {
-    throw new Error(error?.message ?? "magic_link_failed")
-  }
-  return data.properties.action_link
-}
-
 async function sendWelcomeForRegistration(args: {
   registrationId: string
   toEmail: string
@@ -107,10 +93,8 @@ async function sendWelcomeForRegistration(args: {
     .eq("id", 1)
     .maybeSingle()
 
-  // Create the Auth user if needed. Never include the password in email.
-  await ensureDelegateAccount(registration.email, registration.full_name)
-
-  const magicLinkUrl = await generateMagicLink(registration.email)
+  const { oneTimePassword } = await provisionWelcomeCredentials(registration.email, registration.full_name)
+  const loginUrl = `${appUrl().replace(/\/$/, "")}/login`
   const content = buildWelcomeEmail({
     fullName: registration.full_name,
     email: registration.email,
@@ -121,7 +105,8 @@ async function sendWelcomeForRegistration(args: {
     zone: registration.district_zone,
     slabName: registration.slab_name_snapshot,
     amountLabel: formatInrFromPaise(registration.amount_paise),
-    magicLinkUrl,
+    loginUrl,
+    oneTimePassword,
     hostClubName: settings?.host_club_name,
     hostClubLogoUrl: settings?.host_club_logo_url,
     supportMailbox: settings?.support_mailbox,
@@ -243,11 +228,13 @@ export async function sendTestWelcomeEmailTo(to: string): Promise<void> {
     .eq("id", 1)
     .maybeSingle()
 
-  let magicLinkUrl = `${appUrl().replace(/\/$/, "")}/login`
+  const loginUrl = `${appUrl().replace(/\/$/, "")}/login`
+  let oneTimePassword = "PreviewPass1"
   try {
-    magicLinkUrl = await generateMagicLink(to)
+    const credentials = await provisionWelcomeCredentials(to, "Test Delegate")
+    oneTimePassword = credentials.oneTimePassword
   } catch {
-    // Preview/test may use an address without an Auth user; fall back to login.
+    // Preview/test may target a staff account; keep sample credentials.
   }
 
   const content = buildWelcomeEmail({
@@ -260,7 +247,8 @@ export async function sendTestWelcomeEmailTo(to: string): Promise<void> {
     zone: "Zone 1",
     slabName: "Early Bird",
     amountLabel: formatInrFromPaise(149900),
-    magicLinkUrl,
+    loginUrl,
+    oneTimePassword,
     hostClubName: settings?.host_club_name,
     hostClubLogoUrl: settings?.host_club_logo_url,
     supportMailbox: settings?.support_mailbox,

@@ -1,5 +1,5 @@
 import nodemailer from "nodemailer"
-import { createClient } from "@supabase/supabase-js"
+import { provisionWelcomeCredentials } from "../src/server/delegate-account"
 import { buildWelcomeEmail } from "../src/server/email/welcome-template"
 
 const email = "rtr.harshvardhan3131@gmail.com"
@@ -10,24 +10,6 @@ const liveAppUrl = (
   "https://rotaractsovereignsummit.org"
 ).replace(/\/$/, "")
 
-async function magicLinkFor(to: string): Promise<string> {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const key = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY
-  if (!url || !key) return `${liveAppUrl}/login`
-  const admin = createClient(url, key, { auth: { persistSession: false } })
-  const redirectTo = `${liveAppUrl}/auth/callback`
-  const { data, error } = await admin.auth.admin.generateLink({
-    type: "magiclink",
-    email: to,
-    options: { redirectTo },
-  })
-  if (error || !data?.properties?.action_link) {
-    console.warn("magic_link_fallback", error?.message ?? "missing_action_link")
-    return `${liveAppUrl}/login`
-  }
-  return data.properties.action_link
-}
-
 async function main() {
   const pass = (process.env.GMAIL_APP_PASSWORD || "").replaceAll(" ", "")
   if (!pass) {
@@ -35,7 +17,8 @@ async function main() {
     process.exit(1)
   }
 
-  const magicLinkUrl = await magicLinkFor(email)
+  const loginUrl = `${liveAppUrl}/login`
+  const { oneTimePassword } = await provisionWelcomeCredentials(email, "Harshvardhan Kale")
   const content = buildWelcomeEmail({
     fullName: "Harshvardhan Kale",
     email,
@@ -46,7 +29,8 @@ async function main() {
     zone: "Zone 3",
     slabName: "Early Bird",
     amountLabel: "₹1,499",
-    magicLinkUrl,
+    loginUrl,
+    oneTimePassword,
     supportMailbox: email,
   })
 
@@ -72,8 +56,8 @@ async function main() {
       {
         ok: true,
         subject: content.subject,
+        loginUrl,
         appUrl: liveAppUrl,
-        portalStartsWith: magicLinkUrl.slice(0, 80),
         messageId: info.messageId,
         response: info.response,
       },

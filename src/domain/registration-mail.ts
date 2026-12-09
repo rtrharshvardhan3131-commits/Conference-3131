@@ -43,7 +43,7 @@ export function registrationMailLines(mail: RegistrationMail): string[] {
   if (mail.councilMember) lines.push(`Council position: ${mail.councilPosition}`)
   lines.push(`Slab: ${mail.slabName}`, `Amount: ${mail.amountLabel}`)
   if (mail.loginUrl) {
-    lines.push(`Sign in at ${mail.loginUrl} with the email used for this registration. Passwords are never sent by email.`)
+    lines.push(`After confirmation, your welcome email will include a one-time portal password. Sign in at ${mail.loginUrl}.`)
   }
   lines.push("The conference is on 13–14 February 2027. Venue and programme details will appear on the website when they are approved.")
   return lines

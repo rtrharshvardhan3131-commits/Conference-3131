@@ -45,7 +45,7 @@ Hobby-plan Vercel cron runs once daily (`0 3 * * *` Easebuzz reconcile, `15 3 * 
 
 - On payment confirm (Easebuzz or finance), the same DB transaction inserts `email_outbox` type `welcome` with UNIQUE `(registration_id, type)`.
 - Sender (`processEmailOutbox`) runs after confirm and via cron `/api/cron/email-outbox`. Failures never roll back payment. Up to 5 attempts with backoff.
-- At **send** time: ensure Supabase Auth user, `generateLink` magic link → `/auth/callback` → `/delegate`. **Passwords are never emailed.**
+- At **send** time: provision a delegate Auth user with a one-time password, email credentials in the welcome template, and require a password change on first sign-in before `/delegate`.
 - SMTP env: `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM_NAME`, `MAIL_FROM_ADDRESS`, `MAIL_REPLY_TO`. Optional `EMAIL_TEST_RECIPIENT` redirects all mail for safe testing.
 - Gmail senders are roughly limited to ~500 messages/day; a domain mailbox with SPF/DKIM/DMARC is more reliable.
 - Admin → Communications: outbox list, Resend, Send me a test email, preview at `/admin/communications/preview/welcome`.

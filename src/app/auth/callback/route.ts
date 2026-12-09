@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { createServerSupabase } from "@/lib/supabase/server"
+import { userMustChangePassword } from "@/server/delegate-account"
 
 export async function GET(request: Request) {
   const url = new URL(request.url)
@@ -16,12 +17,16 @@ export async function GET(request: Request) {
     return NextResponse.redirect(new URL("/login?error=expired", url.origin))
   }
 
+  const supabase = await createServerSupabase()
   if (code) {
-    const supabase = await createServerSupabase()
     const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code)
     if (exchangeError) {
       return NextResponse.redirect(new URL("/login?error=expired", url.origin))
     }
+  }
+  const { data: userData } = await supabase.auth.getUser()
+  if (userMustChangePassword(userData.user)) {
+    return NextResponse.redirect(new URL("/delegate/change-password", url.origin))
   }
   return NextResponse.redirect(new URL("/delegate", url.origin))
 }

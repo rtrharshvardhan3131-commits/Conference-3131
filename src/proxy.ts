@@ -30,6 +30,20 @@ export async function proxy(request: NextRequest) {
   const { data } = await supabase.auth.getClaims()
   const signedIn = Boolean(data?.claims?.sub)
   const path = request.nextUrl.pathname
+  const { data: userData } = await supabase.auth.getUser()
+  const mustChangePassword = userData.user?.app_metadata?.must_change_password === true
+
+  if (signedIn && path.startsWith("/delegate") && path !== "/delegate/change-password" && mustChangePassword) {
+    const redirect = NextResponse.redirect(new URL("/delegate/change-password", request.url))
+    response.cookies.getAll().forEach((cookie) => {
+      redirect.cookies.set(cookie)
+    })
+    return redirect
+  }
+  if (signedIn && path === "/delegate/change-password" && !mustChangePassword) {
+    return NextResponse.redirect(new URL("/delegate", request.url))
+  }
+
   const needsAuth = path.startsWith("/admin") || path.startsWith("/delegate")
   if (needsAuth && !signedIn) {
     const redirect = NextResponse.redirect(new URL(`/login?next=${encodeURIComponent(path)}`, request.url))

@@ -6,10 +6,16 @@ import { createAdminClient } from "@/lib/supabase/admin"
 
 const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789"
 
+export const MUST_CHANGE_PASSWORD_FLAG = "must_change_password"
+
 export function createDelegatePassword() {
   let password = ""
   for (let index = 0; index < 12; index += 1) password += alphabet[randomInt(alphabet.length)]
   return password
+}
+
+export function userMustChangePassword(user: { app_metadata?: Record<string, unknown> } | null | undefined): boolean {
+  return user?.app_metadata?.[MUST_CHANGE_PASSWORD_FLAG] === true
 }
 
 async function findAuthUser(email: string) {
@@ -25,6 +31,44 @@ async function findAuthUser(email: string) {
   return null
 }
 
+function mergeMustChange(appMetadata: Record<string, unknown> | undefined): Record<string, unknown> {
+  return { ...(appMetadata ?? {}), [MUST_CHANGE_PASSWORD_FLAG]: true }
+}
+
+/** Creates or resets a delegate login with a one-time password for the welcome email. */
+export async function provisionWelcomeCredentials(
+  email: string,
+  fullName: string,
+): Promise<{ userId: string; oneTimePassword: string }> {
+  const admin = createAdminClient()
+  const oneTimePassword = createDelegatePassword()
+  const created = await admin.auth.admin.createUser({
+    email,
+    password: oneTimePassword,
+    email_confirm: true,
+    user_metadata: { full_name: fullName },
+    app_metadata: mergeMustChange(undefined),
+  })
+  if (!created.error && created.data.user) {
+    return { userId: created.data.user.id, oneTimePassword }
+  }
+
+  const existing = await findAuthUser(email)
+  if (!existing) throw new Error("The delegate login could not be created.")
+  const { data: roles } = await admin.from("user_roles").select("role").eq("user_id", existing.id)
+  const assigned = (roles ?? []).map((row) => row.role).filter((role): role is AppRole => typeof role === "string")
+  if (isStaff(assigned)) throw new Error("staff_account")
+
+  const updated = await admin.auth.admin.updateUserById(existing.id, {
+    password: oneTimePassword,
+    app_metadata: mergeMustChange(existing.app_metadata as Record<string, unknown> | undefined),
+  })
+  if (updated.error) throw new Error(updated.error.message)
+
+  return { userId: existing.id, oneTimePassword }
+}
+
+/** During checkout: create delegate auth user if missing. Does not reset an existing password. */
 export async function ensureDelegateAccount(email: string, fullName: string): Promise<{ userId: string; password: string | null }> {
   const admin = createAdminClient()
   const password = createDelegatePassword()
@@ -33,6 +77,7 @@ export async function ensureDelegateAccount(email: string, fullName: string): Pr
     password,
     email_confirm: true,
     user_metadata: { full_name: fullName },
+    app_metadata: mergeMustChange(undefined),
   })
   if (!created.error && created.data.user) return { userId: created.data.user.id, password }
 
@@ -42,4 +87,16 @@ export async function ensureDelegateAccount(email: string, fullName: string): Pr
   const assigned = (roles ?? []).map((row) => row.role).filter((role): role is AppRole => typeof role === "string")
   if (isStaff(assigned)) return { userId: existing.id, password: null }
   return { userId: existing.id, password: null }
+}
+
+export async function clearMustChangePassword(userId: string): Promise<void> {
+  const admin = createAdminClient()
+  const { data, error } = await admin.auth.admin.getUserById(userId)
+  if (error || !data.user) throw new Error("user_not_found")
+  const appMetadata = { ...(data.user.app_metadata ?? {}) }
+  delete appMetadata[MUST_CHANGE_PASSWORD_FLAG]
+  const { error: updateError } = await admin.auth.admin.updateUserById(userId, {
+    app_metadata: appMetadata,
+  })
+  if (updateError) throw new Error(updateError.message)
 }

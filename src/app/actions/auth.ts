@@ -2,12 +2,13 @@
 
 import { redirect } from "next/navigation"
 import { headers } from "next/headers"
-import { ZodError } from "zod"
+import { ZodError, z } from "zod"
 import { isStaff } from "@/domain/permissions"
 import { loginSchema } from "@/domain/schemas"
 import { appUrl, isSupabaseConfigured } from "@/lib/env"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { createServerSupabase } from "@/lib/supabase/server"
+import { clearMustChangePassword, userMustChangePassword } from "@/server/delegate-account"
 import { getActor } from "@/server/session"
 
 export async function signIn(_previous: { message: string }, formData: FormData) {
@@ -27,12 +28,48 @@ export async function signIn(_previous: { message: string }, formData: FormData)
     const supabase = await createServerSupabase()
     const { error } = await supabase.auth.signInWithPassword(parsed)
     if (error) return { message: "The email or password was not accepted." }
+    const { data: userData } = await supabase.auth.getUser()
+    if (userMustChangePassword(userData.user)) redirect("/delegate/change-password")
+    const actor = await getActor()
+    redirect(actor && isStaff(actor.roles) ? "/admin" : "/delegate")
   } catch (error) {
     if (error instanceof ZodError) return { message: error.issues[0]?.message ?? "Check the form and try again." }
     return { message: "Sign-in could not be completed." }
   }
-  const actor = await getActor()
-  redirect(actor && isStaff(actor.roles) ? "/admin" : "/delegate")
+}
+
+const changePasswordSchema = z
+  .object({
+    password: z.string().min(8, "Password must be at least 8 characters").max(200),
+    confirm: z.string().min(8).max(200),
+  })
+  .refine((value) => value.password === value.confirm, {
+    message: "Passwords do not match.",
+    path: ["confirm"],
+  })
+
+export async function completeMandatoryPasswordChange(_previous: { message: string }, formData: FormData) {
+  if (!isSupabaseConfigured()) return { message: "Sign-in is not connected yet." }
+  try {
+    const supabase = await createServerSupabase()
+    const { data: userData } = await supabase.auth.getUser()
+    const user = userData.user
+    if (!user) redirect("/login")
+    if (!userMustChangePassword(user)) redirect("/delegate")
+
+    const parsed = changePasswordSchema.parse({
+      password: formData.get("password"),
+      confirm: formData.get("confirm"),
+    })
+    const { error } = await supabase.auth.updateUser({ password: parsed.password })
+    if (error) return { message: "The password could not be updated. Try a different one." }
+    await clearMustChangePassword(user.id)
+    await supabase.auth.refreshSession()
+  } catch (error) {
+    if (error instanceof ZodError) return { message: error.issues[0]?.message ?? "Check the form and try again." }
+    return { message: "The password could not be updated." }
+  }
+  redirect("/delegate")
 }
 
 export async function sendMagicLink(_previous: { message: string }, formData: FormData) {
