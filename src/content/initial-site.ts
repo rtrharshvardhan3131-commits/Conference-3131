@@ -115,7 +115,7 @@ export const initialSite: PublicSite = {
       // No slab is open yet. Early Bird opens first when the committee starts registration.
       startsAt: "2027-01-05T00:00:00.000+05:30",
       endsAt: "2027-01-20T23:59:59.000+05:30",
-      quantityLimit: null,
+      quantityLimit: 25,
       quantitySold: 0,
       sortOrder: 1,
     },

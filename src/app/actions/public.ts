@@ -10,6 +10,7 @@ import { sendEnquiryAcknowledgement } from "@/server/email"
 import { setRegistrationAccess } from "@/server/access-cookie"
 import { checkoutErrorMessage, previewRegistrationCoupon, startCheckout, type CheckoutStart } from "@/server/checkout"
 import { readPhotographUpload, readRegistrationUpload } from "@/server/registration-documents"
+import { claimRegistrationAccess, type RegistrationAccessSnapshot } from "@/server/registration-access"
 import { getActor } from "@/server/session"
 import { getCachedPublicSite } from "@/server/content"
 import { logServerError, publicError } from "@/server/errors"
@@ -148,6 +149,7 @@ export async function beginCheckout(formData: FormData): Promise<{ ok: true; dat
       userId: actor?.id ?? null,
       couponCode: String(formData.get("couponCode") ?? ""),
       idempotencyKey: String(formData.get("idempotencyKey") ?? "") || undefined,
+      accessToken: String(formData.get("accessToken") ?? "") || undefined,
     })
     await setRegistrationAccess(data.registrationId)
     return { ok: true, data }
@@ -156,6 +158,50 @@ export async function beginCheckout(formData: FormData): Promise<{ ok: true; dat
     if (error instanceof SyntaxError) return { ok: false, message: "Check the form and try again." }
     logServerError("checkout", error)
     return { ok: false, message: checkoutErrorMessage(error) }
+  }
+}
+
+export async function requestRegistrationAccess(input: {
+  sessionKey: string
+  slabId?: string
+}): Promise<RegistrationAccessSnapshot> {
+  try {
+    const key = input.sessionKey?.trim()
+    if (!key || !/^[0-9a-f-]{36}$/i.test(key)) {
+      return {
+        mode: "closed",
+        slabId: null,
+        slabName: null,
+        quantityLimit: null,
+        seatsHeld: null,
+        remaining: null,
+        requiresToken: false,
+        accessToken: null,
+        expiresAt: null,
+        position: null,
+        message: "Refresh the page and try again.",
+      }
+    }
+    if (isSupabaseConfigured()) {
+      const headerStore = await headers()
+      await limit("register_access", clientAddress(headerStore), 40)
+    }
+    return await claimRegistrationAccess(key, input.slabId)
+  } catch (error) {
+    logServerError("registration_access", error)
+    return {
+      mode: "closed",
+      slabId: null,
+      slabName: null,
+      quantityLimit: null,
+      seatsHeld: null,
+      remaining: null,
+      requiresToken: false,
+      accessToken: null,
+      expiresAt: null,
+      position: null,
+      message: "Registration access could not be checked. Refresh and try again.",
+    }
   }
 }
 

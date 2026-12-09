@@ -35,6 +35,7 @@ export function RegistrationWizard({
   paymentReviewNote,
   earlyBirdIneligibleMessage = DEFAULT_EARLY_BIRD_INELIGIBLE_MESSAGE,
   paymentTestMode = false,
+  accessToken = "",
 }: {
   slabs: PublicSlab[]
   registrationOpen: boolean
@@ -45,6 +46,7 @@ export function RegistrationWizard({
   paymentReviewNote: string
   earlyBirdIneligibleMessage?: string
   paymentTestMode?: boolean
+  accessToken?: string
 }) {
   const [reached, setReached] = useState(1)
   const [active, setActive] = useState(1)
@@ -337,6 +339,7 @@ export function RegistrationWizard({
     body.set("manualReference", manualReference)
     body.set("couponCode", applied?.code ?? "")
     body.set("idempotencyKey", idempotencyKey)
+    if (accessToken) body.set("accessToken", accessToken)
     if (governmentId) body.set("governmentId", governmentId)
     if (photograph) body.set("photograph", photograph)
     if (mode === "manual" && paymentProof) body.set("paymentProof", paymentProof)

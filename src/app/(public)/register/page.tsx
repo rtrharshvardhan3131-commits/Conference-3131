@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { Suspense } from "react"
 import { connection } from "next/server"
+import { RegistrationAccessGate } from "@/components/register/access-gate"
 import { RegistrationWizard } from "@/components/register/wizard"
 import { PageIntro } from "@/components/public/page-intro"
 import { SummitLoader } from "@/components/ui/summit-loader"
@@ -43,17 +44,22 @@ async function RegisterBody() {
       <div className="container-form min-w-0 overflow-x-clip py-5 sm:py-10">
         <div className="register-dark min-w-0 border border-[rgb(198_163_107_/_.3)] bg-panel p-4 text-ivory sm:p-5 [&_.panel]:bg-navy [&_.border-line]:border-[rgb(198_163_107_/_.25)] [&_input]:bg-navy [&_input]:text-ivory [&_select]:bg-navy [&_select]:text-ivory [&_textarea]:bg-navy [&_textarea]:text-ivory [&_label]:text-ivory [&_.text-slate]:text-ivory/80 [&_.text-ink]:text-ivory [&_.text-navy]:text-ivory [&_.bg-ivory]:bg-navy [&_.bg-paper]:bg-navy [&_.bg-paper]:text-ivory [&_option]:bg-navy [&_option]:text-ivory">
           {site.event.registrationOpen ? (
-            <RegistrationWizard
-              slabs={site.slabs}
-              registrationOpen={site.event.registrationOpen}
-              requirements={site.event.fieldRequirements}
-              databaseReady={Boolean(supabaseSecretKey()) && !site.unavailable}
-              serverNow={new Date().toISOString()}
-              policyVersion={site.event.policyVersion}
-              paymentReviewNote={site.event.paymentReviewNote}
-              earlyBirdIneligibleMessage={site.event.earlyBirdIneligibleMessage}
-              paymentTestMode={false}
-            />
+            <RegistrationAccessGate>
+              {(access) => (
+                <RegistrationWizard
+                  slabs={site.slabs}
+                  registrationOpen={site.event.registrationOpen}
+                  requirements={site.event.fieldRequirements}
+                  databaseReady={Boolean(supabaseSecretKey()) && !site.unavailable}
+                  serverNow={new Date().toISOString()}
+                  policyVersion={site.event.policyVersion}
+                  paymentReviewNote={site.event.paymentReviewNote}
+                  earlyBirdIneligibleMessage={site.event.earlyBirdIneligibleMessage}
+                  paymentTestMode={false}
+                  accessToken={access.accessToken ?? ""}
+                />
+              )}
+            </RegistrationAccessGate>
           ) : (
             <div>
               <p className="font-serif text-2xl md:text-3xl">Registration opening soon</p>

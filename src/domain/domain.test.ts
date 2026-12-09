@@ -123,6 +123,20 @@ describe("slabs", () => {
   })
 })
 
+describe("registration access mode", () => {
+  it("opens freely until three Early Bird places remain, then queues, then closes", async () => {
+    const { registrationAccessMode, seatsRemaining, maxConcurrentFormHolds } = await import("@/domain/registration-access")
+    expect(registrationAccessMode({ quantityLimit: 25, seatsHeld: 10 })).toBe("open")
+    expect(registrationAccessMode({ quantityLimit: 25, seatsHeld: 21 })).toBe("open")
+    expect(registrationAccessMode({ quantityLimit: 25, seatsHeld: 22 })).toBe("queue")
+    expect(registrationAccessMode({ quantityLimit: 25, seatsHeld: 24 })).toBe("queue")
+    expect(registrationAccessMode({ quantityLimit: 25, seatsHeld: 25 })).toBe("full")
+    expect(seatsRemaining(25, 22)).toBe(3)
+    expect(maxConcurrentFormHolds(3)).toBe(3)
+    expect(registrationAccessMode({ quantityLimit: null, seatsHeld: 100 })).toBe("open")
+  })
+})
+
 describe("early bird eligibility", () => {
   it("blocks DRR Designates and council members", () => {
     expect(isEarlyBirdIneligible({ participantRole: "rotaractor", councilMember: false })).toBe(false)

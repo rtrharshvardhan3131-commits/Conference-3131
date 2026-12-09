@@ -31,6 +31,7 @@ export type CheckoutInput = {
   userId: string | null
   couponCode: string
   idempotencyKey?: string
+  accessToken?: string
 }
 
 export type CheckoutStart = {
@@ -201,6 +202,7 @@ export async function startCheckout(input: CheckoutInput): Promise<CheckoutStart
     p_participant_role: details.participantRole,
     p_idempotency_key: input.idempotencyKey?.trim() || null,
     p_is_test: isTest,
+    p_access_token: input.accessToken?.trim() || null,
   })
   if (error || !data) {
     const code = codeFromDatabase(error?.message)

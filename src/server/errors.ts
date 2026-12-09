@@ -1,7 +1,9 @@
 const publicMessages: Record<string, string> = {
   "APP:duplicate_registration":
     "A registration for this email or Rotary ID is already pending or confirmed. Check my registration status, or resume payment if you still need to pay.",
-  "APP:capacity_reached": "Registration has reached the limit set by the organising committee.",
+  "APP:capacity_reached": "Early Bird is full. The 25 registration places are taken.",
+  "APP:registration_queue":
+    "A short queue is active for the last Early Bird places. Stay on the register page until it is your turn, then submit again.",
   "APP:slab_unavailable": "That registration slab is not open.",
   "APP:registration_closed": "Registration is not open.",
   "APP:consent_required": "Accept the conference policies before continuing.",
