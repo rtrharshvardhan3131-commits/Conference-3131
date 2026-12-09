@@ -26,6 +26,14 @@ export const metadata: Metadata = {
   },
   description:
     "Two Days. One Summit. A District United. Rotaract District 3131, 13–14 February 2027.",
+  applicationName: "The SOVEREIGN Summit",
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/icon.png", type: "image/png", sizes: "512x512" },
+    ],
+    apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
+  },
   openGraph: {
     title: "The SOVEREIGN Summit",
     description: "Two Days. One Summit. A District United. Rotaract District 3131 · 13–14 February 2027.",
