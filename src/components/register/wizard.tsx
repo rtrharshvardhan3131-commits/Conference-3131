@@ -414,17 +414,17 @@ export function RegistrationWizard({
   const consentReady = consent.terms && consent.privacy && consent.refunds && consent.guidelines
 
   return (
-    <div className="grid min-w-0 max-w-full gap-6 pb-24 lg:gap-4 lg:pb-0">
-      <div>
+    <div className="grid min-w-0 max-w-full gap-6 pb-[max(7rem,calc(5.5rem+env(safe-area-inset-bottom)))] lg:gap-4 lg:pb-0">
+      <div className="min-w-0">
         <div className="flex gap-1.5" aria-hidden="true">
           {[1, 2, 3, 4].map((step) => (
-            <span key={step} className={`h-1 flex-1 ${step <= active ? "bg-cranberry" : "bg-line"}`} />
+            <span key={step} className={`h-1 min-w-0 flex-1 ${step <= active ? "bg-cranberry" : "bg-line"}`} />
           ))}
         </div>
         <div className="mt-4 flex items-center justify-between gap-3">
           <p className="text-xs font-semibold tracking-[0.22em] text-cranberry uppercase">Step {active} of 4</p>
           {active > 1 ? (
-            <button type="button" className="min-h-11 px-1 text-sm font-semibold text-navy underline lg:hidden" onClick={retreat}>
+            <button type="button" className="min-h-11 shrink-0 px-1 text-sm font-semibold text-ivory underline lg:hidden" onClick={retreat}>
               Back
             </button>
           ) : null}
@@ -731,7 +731,10 @@ export function RegistrationWizard({
                   {districtBankLines().map((line) => (
                     <div key={line.label} className="grid min-w-0 gap-1 border-b border-line py-3 last:border-b-0">
                       <dt className="text-sm text-slate">{line.label}</dt>
-                      <dd className="flex min-w-0 items-center justify-between gap-3 break-words text-navy">{line.value || "Not published"}{line.value ? <CopyButton value={line.value} /> : null}</dd>
+                      <dd className="flex min-w-0 items-start justify-between gap-3 break-words text-navy">
+                        <span className="min-w-0 flex-1 break-all">{line.value || "Not published"}</span>
+                        {line.value ? <CopyButton value={line.value} /> : null}
+                      </dd>
                     </div>
                   ))}
                 </dl>
@@ -751,7 +754,7 @@ export function RegistrationWizard({
                   UTR or transaction reference, if you have one
                   <input value={manualReference} onChange={(event) => { setDirty(true); setManualReference(event.target.value) }} className="border border-line bg-ivory px-3 py-3 text-base" />
                 </label>
-                <button type="button" disabled={pending} className="register-next btn min-h-12 w-full text-base" onClick={() => void payManual()}>
+                <button type="button" disabled={pending} className="btn min-h-12 w-full text-base" onClick={() => void payManual()}>
                   {pending ? "Submitting…" : "Submit for finance review"}
                 </button>
               </div>
