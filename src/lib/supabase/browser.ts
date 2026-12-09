@@ -7,9 +7,5 @@ export function createBrowserSupabase() {
   if (!key) throw new Error("Supabase publishable key is not configured.")
   return createBrowserClient(supabaseUrl(), key, {
     cookieOptions: authCookieOptions,
-    auth: {
-      autoRefreshToken: true,
-      detectSessionInUrl: true,
-    },
   })
 }

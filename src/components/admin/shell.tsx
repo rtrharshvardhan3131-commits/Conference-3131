@@ -3,6 +3,7 @@ import { Suspense } from "react"
 import { signOut } from "@/app/actions/auth"
 import { AdminMenu } from "@/components/admin/admin-menu"
 import { AdminNav } from "@/components/admin/nav"
+import { SessionKeepAlive } from "@/components/auth/session-keep-alive"
 import { DistrictLogo } from "@/components/public/district-logo"
 import { PageSkeleton } from "@/components/ui/page-skeleton"
 import { isStaff, staffNavigation } from "@/domain/permissions"
@@ -60,6 +61,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const testMode = (process.env.EASEBUZZ_ENV ?? "test").toLowerCase() !== "prod"
   return (
     <div className="min-h-screen bg-ivory lg:grid lg:grid-cols-[18rem_1fr]">
+      <SessionKeepAlive />
       <header className="sticky top-0 z-30 flex items-center justify-between gap-3 bg-navy px-4 py-3 text-ivory lg:hidden">
         <Link href="/" className="min-w-0" aria-label="Rotaract District 3131">
           <DistrictLogo className="h-9 w-auto max-w-full" />

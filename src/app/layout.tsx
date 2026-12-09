@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Figtree, Newsreader } from "next/font/google";
-import { SessionKeepAlive } from "@/components/auth/session-keep-alive";
 import { appUrl } from "@/lib/env";
 import "./globals.css";
 
@@ -53,10 +52,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" data-scroll-behavior="smooth" className={`${display.variable} ${body.variable} h-full antialiased`}>
-      <body className="min-h-[100dvh]">
-        <SessionKeepAlive />
-        {children}
-      </body>
+      <body className="min-h-[100dvh]">{children}</body>
     </html>
   );
 }
