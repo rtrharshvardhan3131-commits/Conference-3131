@@ -3,7 +3,8 @@ import { createClient } from "@supabase/supabase-js"
 import nodemailer from "nodemailer"
 import { buildWelcomeEmail } from "../src/server/email/welcome-template"
 
-const email = "rtr.harshvardhan3131@gmail.com"
+const email = process.env.WELCOME_TEST_TO?.trim() || "rtr.harshvardhan3131@gmail.com"
+const smtpUser = process.env.SMTP_USER?.trim() || process.env.GMAIL_FROM?.trim() || "rtr.harshvardhan3131@gmail.com"
 const liveAppUrl = (
   process.env.WELCOME_TEST_APP_URL ||
   process.env.NEXT_PUBLIC_SITE_URL ||
@@ -74,11 +75,11 @@ async function main() {
     host: "smtp.gmail.com",
     port: 465,
     secure: true,
-    auth: { user: email, pass },
+    auth: { user: smtpUser, pass },
   })
 
   const info = await transport.sendMail({
-    from: { name: "Rotaract District 3131", address: email },
+    from: { name: "Rotaract District 3131", address: smtpUser },
     to: email,
     replyTo: email,
     subject: content.subject,
