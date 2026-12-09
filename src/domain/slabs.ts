@@ -34,6 +34,11 @@ export function quoteSlab(slab: RegistrationSlab, now: Date): { amountPaise: num
   return { amountPaise: slab.pricePaise }
 }
 
+export function isPreEarlyBirdSlab(slab: { name: string }): boolean {
+  return /pre[\s-]*early[\s-]*bird/i.test(slab.name)
+}
+
 export function isEarlyBirdSlab(slab: { name: string }): boolean {
+  if (isPreEarlyBirdSlab(slab)) return false
   return /early bird/i.test(slab.name)
 }

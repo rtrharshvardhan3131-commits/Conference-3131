@@ -9,7 +9,7 @@ import { HostClubsSection } from "@/components/public/host-clubs"
 import { showSocialProof } from "@/domain/experience"
 import { formatInrFromPaise } from "@/domain/money"
 import type { PublicSlab, PublicSite } from "@/domain/public-site"
-import { activeSlabs } from "@/domain/slabs"
+import { activeSlabs, isEarlyBirdSlab, isPreEarlyBirdSlab } from "@/domain/slabs"
 import { formatEventRange } from "@/lib/format"
 import { getCachedPublicSite } from "@/server/content"
 import { loadSocialProof } from "@/server/social-proof"
@@ -221,34 +221,26 @@ function eventJsonLd(site: PublicSite) {
 
 async function EarlyBirdTile({ slabs, registrationOpen }: { slabs: PublicSlab[]; registrationOpen: boolean }) {
   await connection()
-  const earlyBird = slabs.find((slab) => /early bird/i.test(slab.name))
+  const preEarly = slabs.find((slab) => isPreEarlyBirdSlab(slab))
+  const earlyBird = slabs.find((slab) => isEarlyBirdSlab(slab))
   const open = registrationOpen
     ? activeSlabs(
         slabs.map((slab) => ({ ...slab, status: "published" as const })),
         new Date(),
       )[0]
     : null
-  const showPrice = process.env.NEXT_PUBLIC_SHOW_PRICE_ON_HOME === "true"
-  const priceLabel = earlyBird || open ? formatInrFromPaise((open ?? earlyBird)!.pricePaise) : null
+  const current = open ?? earlyBird
+  const priceLabel = current ? formatInrFromPaise(current.pricePaise) : formatInrFromPaise(149900)
+  const preEarlyPrice = formatInrFromPaise(preEarly?.pricePaise ?? 119900)
 
-  if (!registrationOpen) {
+  if (!registrationOpen || !open) {
     return (
       <article className="panel flex flex-col justify-end p-5">
         <p className="eyebrow">Early Bird</p>
         <p className="mt-2 font-serif text-2xl text-ivory">{earlyBird?.name ?? "Early Bird"}</p>
-        {showPrice && priceLabel ? <p className="mt-2 font-serif text-xl text-gold">{priceLabel}</p> : null}
+        <p className="mt-2 font-serif text-xl text-gold">{priceLabel}</p>
         <span className="status-pill status-pill-soon mt-3 w-fit">Opening soon</span>
-        <p className="mt-2 text-sm text-ivory/80">Registration opens soon.</p>
-      </article>
-    )
-  }
-
-  if (!open) {
-    return (
-      <article className="panel flex flex-col justify-end p-5">
-        <p className="eyebrow">Early Bird</p>
-        <p className="mt-2 font-serif text-2xl text-ivory">{earlyBird?.name ?? "Early Bird"}</p>
-        <p className="mt-2 text-sm text-ivory/80">No registration window is open yet.</p>
+        <p className="mt-2 text-sm text-ivory/80">Pre Early Bird closed at {preEarlyPrice}. Early Bird opens next.</p>
       </article>
     )
   }
@@ -257,7 +249,8 @@ async function EarlyBirdTile({ slabs, registrationOpen }: { slabs: PublicSlab[];
     <article className="flex flex-col justify-end bg-cranberry p-5 text-white">
       <p className="text-[0.68rem] font-semibold tracking-[0.18em] text-white/85 uppercase">Open now</p>
       <p className="mt-2 font-serif text-2xl leading-tight">{open.name}</p>
-      {showPrice ? <p className="mt-2 font-serif text-xl">{formatInrFromPaise(open.pricePaise)}</p> : null}
+      <p className="mt-2 font-serif text-xl">{formatInrFromPaise(open.pricePaise)}</p>
+      <p className="mt-1 text-sm text-white/80">Pre Early Bird closed at {preEarlyPrice}</p>
       <Link href="/register" className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold underline decoration-ivory underline-offset-4">
         Register now
       </Link>
