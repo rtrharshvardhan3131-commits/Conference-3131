@@ -5,11 +5,13 @@ import { appUrl, isEmailConfigured } from "@/lib/env"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { provisionWelcomeCredentials } from "@/server/delegate-account"
 import { logServerError } from "@/server/errors"
-import { sendMail, verifyMailTransport } from "@/server/email/transport"
+import { isGmailSender, sendMail, verifyMailTransport } from "@/server/email/transport"
 import { buildWelcomeEmail } from "@/server/email/welcome-template"
 
 const MAX_ATTEMPTS = 5
-const BATCH_SIZE = 20
+/** Keep Gmail batches small so a payment spike cannot blast dozens of messages at once. */
+const BATCH_SIZE = 12
+const GMAIL_BATCH_SIZE = 6
 
 type OutboxRow = {
   id: string
@@ -147,13 +149,14 @@ export async function processEmailOutbox(options?: { limit?: number; ids?: strin
     }
 
     const admin = createAdminClient()
+    const batchLimit = options?.limit ?? (isGmailSender() ? GMAIL_BATCH_SIZE : BATCH_SIZE)
     let query = admin
       .from("email_outbox")
       .select("id, registration_id, type, to_email, status, attempts, last_error")
       .in("status", ["queued", "failed"])
       .lt("attempts", MAX_ATTEMPTS)
       .order("created_at", { ascending: true })
-      .limit(options?.limit ?? BATCH_SIZE)
+      .limit(batchLimit)
 
     if (options?.ids?.length) {
       query = admin

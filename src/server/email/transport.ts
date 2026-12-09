@@ -1,4 +1,5 @@
 import "server-only"
+import { randomBytes } from "node:crypto"
 import nodemailer from "nodemailer"
 import type SMTPPool from "nodemailer/lib/smtp-pool"
 import type { Transporter } from "nodemailer"
@@ -19,15 +20,32 @@ import { REGISTRATION_FROM_ADDRESS, REGISTRATION_FROM_NAME } from "@/domain/regi
 
 let transport: Transporter | null = null
 let verified = false
+let lastSendAt = 0
+
+/** Personal Gmail needs slow spacing so Google is less likely to throttle or spam-folder the stream. */
+export const GMAIL_SEND_GAP_MS = 25_000
+
+export function isGmailSender(): boolean {
+  if (!isSmtpConfigured()) return Boolean(gmailAppPassword())
+  const host = (smtpHost() || "").toLowerCase()
+  const user = (smtpUser() || mailFromAddress() || "").toLowerCase()
+  return host.includes("gmail.com") || host.includes("googlemail.com") || user.endsWith("@gmail.com")
+}
 
 function smtpPoolOptions(): SMTPPool.Options {
+  const gmail = isGmailSender()
+  const pacing = {
+    pool: true as const,
+    maxConnections: 1,
+    maxMessages: gmail ? 20 : 50,
+    // Gmail: roughly one message every 25s. Other SMTP: about one per second.
+    rateDelta: gmail ? GMAIL_SEND_GAP_MS : 1000,
+    rateLimit: 1,
+  }
+
   if (isSmtpConfigured()) {
     return {
-      pool: true,
-      maxConnections: 1,
-      maxMessages: 50,
-      rateDelta: 1000,
-      rateLimit: 1,
+      ...pacing,
       host: smtpHost(),
       port: smtpPort(),
       secure: smtpSecure(),
@@ -37,11 +55,7 @@ function smtpPoolOptions(): SMTPPool.Options {
   const pass = gmailAppPassword()
   if (!pass) throw new Error("Email transport is not configured.")
   return {
-    pool: true,
-    maxConnections: 1,
-    maxMessages: 50,
-    rateDelta: 1000,
-    rateLimit: 1,
+    ...pacing,
     host: "smtp.gmail.com",
     port: 465,
     secure: true,
@@ -50,6 +64,11 @@ function smtpPoolOptions(): SMTPPool.Options {
 }
 
 export function mailFrom(): { name: string; address: string } {
+  // Keep From identical to the authenticated mailbox — Gmail spam-scores mismatches hard.
+  if (isGmailSender()) {
+    const address = (isSmtpConfigured() ? smtpUser() : null) || REGISTRATION_FROM_ADDRESS
+    return { name: mailFromName() || REGISTRATION_FROM_NAME, address }
+  }
   if (isSmtpConfigured()) {
     return { name: mailFromName(), address: mailFromAddress()! }
   }
@@ -57,6 +76,7 @@ export function mailFrom(): { name: string; address: string } {
 }
 
 export function mailReplyAddress(): string {
+  if (isGmailSender()) return mailFrom().address
   if (isSmtpConfigured()) return mailReplyTo() ?? mailFromAddress()!
   return REGISTRATION_FROM_ADDRESS
 }
@@ -78,6 +98,22 @@ export async function verifyMailTransport(): Promise<boolean> {
   return true
 }
 
+function normalizeRecipient(to: string): string {
+  return to.trim().toLowerCase()
+}
+
+function isPlausibleEmail(to: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)
+}
+
+async function respectGmailGap(): Promise<void> {
+  if (!isGmailSender()) return
+  const elapsed = Date.now() - lastSendAt
+  if (lastSendAt > 0 && elapsed < GMAIL_SEND_GAP_MS) {
+    await new Promise((resolve) => setTimeout(resolve, GMAIL_SEND_GAP_MS - elapsed))
+  }
+}
+
 export async function sendMail(args: {
   to: string
   subject: string
@@ -85,6 +121,9 @@ export async function sendMail(args: {
   text: string
   attachments?: import("nodemailer/lib/mailer").Attachment[]
 }): Promise<void> {
+  const to = normalizeRecipient(args.to)
+  if (!isPlausibleEmail(to)) throw new Error("invalid_recipient")
+
   const active = getMailTransport()
   if (!verified) {
     try {
@@ -94,13 +133,27 @@ export async function sendMail(args: {
       // Proceed; sendMail will surface the failure.
     }
   }
+
+  await respectGmailGap()
+
+  const from = mailFrom()
+  const messageId = `<${Date.now()}.${randomBytes(8).toString("hex")}@${from.address.split("@")[1] || "gmail.com"}>`
+
   await active.sendMail({
-    from: mailFrom(),
+    from,
     replyTo: mailReplyAddress(),
-    to: args.to,
-    subject: args.subject,
+    to,
+    subject: args.subject.trim(),
     html: args.html,
     text: args.text,
     attachments: args.attachments,
+    messageId,
+    // Transactional one-to-one mail — avoid bulk/list headers that look like campaigns.
+    headers: {
+      "X-Entity-Ref-ID": randomBytes(12).toString("hex"),
+      "X-Auto-Response-Suppress": "OOF, AutoReply",
+    },
   })
+
+  lastSendAt = Date.now()
 }
