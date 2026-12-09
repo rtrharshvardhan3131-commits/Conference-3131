@@ -3,7 +3,6 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { signOut } from "@/app/actions/auth"
-import { SessionKeepAlive } from "@/components/auth/session-keep-alive"
 import { DistrictLogo } from "@/components/public/district-logo"
 import { MobileSheet } from "@/components/ui/mobile-sheet"
 
@@ -46,7 +45,6 @@ export function DelegateShell({ emailSlot, children }: { emailSlot?: React.React
 
   return (
     <div className="min-h-screen bg-ivory lg:grid lg:grid-cols-[16.5rem_1fr]">
-      <SessionKeepAlive />
       <aside className="sticky top-0 hidden h-screen flex-col bg-navy text-ivory lg:flex">
         <div className="border-b border-ivory/10 px-5 py-6">
           <Link href="/" aria-label="Rotaract District 3131">
