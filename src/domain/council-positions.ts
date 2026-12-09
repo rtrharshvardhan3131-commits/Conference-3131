@@ -1,5 +1,7 @@
 export const COUNCIL_POSITIONS = [
   "District Rotaract Representative",
+  "District Rotaract Representative Elect",
+  "Past District Rotaract Representative",
   "District Learning Facilitator",
   "District General Secretary",
   "District Secretary - Administration",

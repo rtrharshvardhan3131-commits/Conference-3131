@@ -347,7 +347,12 @@ describe("transitions, permissions, webhooks, csv, and sessions", () => {
     expect(registrationDetailsSchema.safeParse({ ...parsed, rotaryId: "12" }).success).toBe(false)
     expect(registrationDetailsSchema.safeParse({ ...parsed, tshirtSize: "Youth" }).success).toBe(false)
     expect(registrationDetailsSchema.safeParse({ ...parsed, councilMember: true, councilPosition: "" }).success).toBe(false)
-    expect(COUNCIL_POSITIONS).toHaveLength(39)
+    expect(COUNCIL_POSITIONS).toHaveLength(41)
+    expect(COUNCIL_POSITIONS.slice(0, 3)).toEqual([
+      "District Rotaract Representative",
+      "District Rotaract Representative Elect",
+      "Past District Rotaract Representative",
+    ])
     expect(registrationDetailsSchema.safeParse({ ...parsed, councilMember: true, councilPosition: "Secretary" }).success).toBe(false)
     expect(registrationDetailsSchema.safeParse({ ...parsed, councilMember: true, councilPosition: "District Treasurer" }).success).toBe(true)
     expect(

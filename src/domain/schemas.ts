@@ -3,6 +3,7 @@ import { isDistrictClub } from "@/domain/clubs"
 import { isParticipantRole } from "@/domain/participant-role"
 import { isDistrictZone } from "@/domain/zones"
 import { isCouncilPosition } from "@/domain/council-positions"
+import { isDietaryPreference } from "@/domain/dietary"
 import { isTshirtSize } from "@/domain/tshirt"
 import { normalizeRotaryId } from "@/domain/district-members"
 
@@ -51,7 +52,13 @@ export const registrationDetailsSchema = z.object({
   tshirtSize: z.string().refine(isTshirtSize, "Select a T-shirt size."),
   emergencyContactName: z.string().trim().max(120).optional().default(""),
   emergencyContactPhone: z.string().trim().optional().default(""),
-  dietaryPreference: z.string().trim().max(80).optional().default(""),
+  dietaryPreference: z
+    .string()
+    .trim()
+    .max(80)
+    .optional()
+    .default("")
+    .refine((value) => !value || isDietaryPreference(value), "Select a dietary preference."),
   accommodationPreference: z.string().trim().max(160).optional().default(""),
   councilMember: z.boolean().optional().default(false),
   councilPosition: z.string().trim().max(160).optional().default(""),

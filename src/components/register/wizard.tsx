@@ -16,6 +16,7 @@ import { suggestEmail } from "@/domain/experience"
 import { formatInrFromPaise } from "@/domain/money"
 import type { FieldRequirements, PublicSlab } from "@/domain/public-site"
 import { COUNCIL_POSITIONS } from "@/domain/council-positions"
+import { DIETARY_PREFERENCES } from "@/domain/dietary"
 import { PARTICIPANT_ROLES, participantRoleLabel } from "@/domain/participant-role"
 import { DISTRICT_ZONES } from "@/domain/zones"
 import { TSHIRT_SIZES } from "@/domain/tshirt"
@@ -586,7 +587,19 @@ export function RegistrationWizard({
             </SelectField>
             <Input label={`Emergency contact name${requirements.emergencyContact ? "" : " (optional)"}`} autoComplete="name" disabled={memberLookup} {...form.register("emergencyContactName")} />
             <Input label={`Emergency contact number${requirements.emergencyContact ? "" : " (optional)"}`} autoComplete="tel" inputMode="tel" disabled={memberLookup} {...form.register("emergencyContactPhone")} />
-            <Input label={`Dietary preference${requirements.dietary ? "" : " (optional)"}`} disabled={memberLookup} {...form.register("dietaryPreference")} />
+            <SelectField
+              label={`Dietary preference${requirements.dietary ? "" : " (optional)"}`}
+              disabled={memberLookup}
+              error={quietFieldError(form.formState.errors.dietaryPreference?.message, details.dietaryPreference)}
+              {...form.register("dietaryPreference")}
+            >
+              <option value="">Select dietary preference</option>
+              {DIETARY_PREFERENCES.map((preference) => (
+                <option key={preference} value={preference}>
+                  {preference}
+                </option>
+              ))}
+            </SelectField>
           <FileField
             field="government-id"
             label="Government ID"
