@@ -1,10 +1,10 @@
 export const DISTRICT_BANK = {
-  accountName: "",
-  bankName: "",
-  accountNumber: "",
-  ifsc: "",
-  branch: "",
-  upi: "",
+  accountName: "SHARVINDU ARVIND JOGDAND",
+  bankName: "Kotak Mahindra Bank",
+  accountNumber: "4056831793",
+  ifsc: "KKBK0001769",
+  branch: "PUNE - F C ROAD",
+  upi: "9822259567@kotakbank",
 }
 
 export function districtBankLines(): Array<{ label: string; value: string }> {
