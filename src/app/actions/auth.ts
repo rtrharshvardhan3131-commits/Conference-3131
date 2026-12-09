@@ -57,6 +57,7 @@ export async function completeMandatoryPasswordChange(_previous: { message: stri
     const { data: userData } = await supabase.auth.getUser()
     const user = userData.user
     if (!user) redirect("/login")
+    if (!user.email) return { message: "Your account email is missing. Sign in again from the welcome email." }
     if (!userMustChangePassword(user)) redirect("/delegate")
 
     const parsed = changePasswordSchema.parse({
@@ -65,8 +66,27 @@ export async function completeMandatoryPasswordChange(_previous: { message: stri
     })
     const { error } = await supabase.auth.updateUser({ password: parsed.password })
     if (error) return { message: "The password could not be updated. Try a different one." }
+
     await clearMustChangePassword(user.id)
-    await supabase.auth.refreshSession()
+
+    // Force a fresh session cookie so the proxy sees must_change_password cleared.
+    const { error: reauthError } = await supabase.auth.signInWithPassword({
+      email: user.email,
+      password: parsed.password,
+    })
+    if (reauthError) {
+      return {
+        message: "Your password was saved, but sign-in needs a refresh. Go to Sign in and use your new password.",
+      }
+    }
+
+    const { data: refreshed } = await supabase.auth.getUser()
+    if (userMustChangePassword(refreshed.user)) {
+      return {
+        message: "Your password was saved, but the portal could not open yet. Sign in again with your new password.",
+      }
+    }
+
     redirect("/delegate")
   } catch (error) {
     if (isRedirectError(error)) throw error
