@@ -1,18 +1,48 @@
+import type { Metadata } from "next"
 import { notFound } from "next/navigation"
+import { Suspense } from "react"
+import { connection } from "next/server"
 import { assignRoom, correctRegistration } from "@/app/actions/admin"
+import { OfflineDesk } from "@/components/admin/offline-desk"
+import { PageSkeleton } from "@/components/ui/page-skeleton"
 import { isDistrictClub, ROTARACT_CLUBS } from "@/domain/clubs"
+import { formatInrFromPaise } from "@/domain/money"
 import { participantRoleLabel } from "@/domain/participant-role"
 import { TSHIRT_SIZES, isTshirtSize } from "@/domain/tshirt"
 import { DISTRICT_ZONES, isDistrictZone } from "@/domain/zones"
-import { OfflineDesk } from "@/components/admin/offline-desk"
-import { formatInrFromPaise } from "@/domain/money"
 import { isSupabaseConfigured } from "@/lib/env"
 import { createServerSupabase } from "@/lib/supabase/server"
 import { requirePermission } from "@/server/session"
 
+export async function generateMetadata(): Promise<Metadata> {
+  "use cache"
+  return {
+    title: "Registration",
+    robots: { index: false, follow: false },
+  }
+}
+
 export const instant = false
 
-export default async function RegistrationDetail({ params }: { params: Promise<{ id: string }> }) {
+async function DynamicConnectionMarker() {
+  await connection()
+  return null
+}
+
+export default function RegistrationDetail({ params }: { params: Promise<{ id: string }> }) {
+  return (
+    <>
+      <Suspense fallback={<PageSkeleton label="Opening registration" />}>
+        <RegistrationDetailBody params={params} />
+      </Suspense>
+      <Suspense fallback={null}>
+        <DynamicConnectionMarker />
+      </Suspense>
+    </>
+  )
+}
+
+async function RegistrationDetailBody({ params }: { params: Promise<{ id: string }> }) {
   await requirePermission("view_registrations")
   const { id } = await params
   if (!isSupabaseConfigured()) return <OfflineDesk title="Registration" />
