@@ -15,6 +15,7 @@ import { createAdminClient } from "@/lib/supabase/admin"
 import { codeFromDatabase, logServerError, publicError } from "@/server/errors"
 import { sendRegistrationEmail } from "@/server/email"
 import { enqueueOutboxProcessing } from "@/server/email/outbox"
+import { createRegistrationReceipt } from "@/server/access-cookie"
 import { discardRegistrationDocuments, storeRegistrationDocument, type StoredRegistrationDocument } from "@/server/registration-documents"
 
 export type CheckoutInput = {
@@ -44,6 +45,8 @@ export type CheckoutStart = {
   orderId: string | null
   keyId: string | null
   mode: "razorpay" | "manual" | "easebuzz"
+  /** Signed receipt for the confirmation page when the access cookie is unavailable. */
+  receipt: string | null
 }
 
 function signaturesMatch(expected: string, actual: string): boolean {
@@ -287,17 +290,16 @@ export async function startCheckout(input: CheckoutInput): Promise<CheckoutStart
       .eq("id", created.payment_id)
     if (updateError) throw new Error("APP:unconfigured")
     await admin.from("registrations").update({ payment_method: "gateway" }).eq("id", created.registration_id)
-    return {
+    return checkoutStart({
       registrationId: created.registration_id,
       paymentId: created.payment_id,
       reference,
       amountPaise: created.amount_paise,
-      currency: "INR",
       slabName: created.slab_name,
       orderId,
       keyId: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ?? null,
       mode: "razorpay",
-    }
+    })
   }
   if (input.mode === "easebuzz") {
     await admin
@@ -305,30 +307,45 @@ export async function startCheckout(input: CheckoutInput): Promise<CheckoutStart
       .update({ provider: "easebuzz", payment_method: "gateway", status: "created" })
       .eq("id", created.payment_id)
     await admin.from("registrations").update({ payment_method: "gateway" }).eq("id", created.registration_id)
-    return {
+    return checkoutStart({
       registrationId: created.registration_id,
       paymentId: created.payment_id,
       reference,
       amountPaise: created.amount_paise,
-      currency: "INR",
       slabName: created.slab_name,
       orderId: null,
       keyId: null,
       mode: "easebuzz",
-    }
+    })
   }
   await admin.from("payments").update({ payment_method: "manual" }).eq("id", created.payment_id)
   await admin.from("registrations").update({ payment_method: "manual" }).eq("id", created.registration_id)
-  return {
+  return checkoutStart({
     registrationId: created.registration_id,
     paymentId: created.payment_id,
     reference,
     amountPaise: created.amount_paise,
-    currency: "INR",
     slabName: created.slab_name,
     orderId: null,
     keyId: null,
     mode: "manual",
+  })
+}
+
+function checkoutStart(input: {
+  registrationId: string
+  paymentId: string
+  reference: string
+  amountPaise: number
+  slabName: string
+  orderId: string | null
+  keyId: string | null
+  mode: CheckoutStart["mode"]
+}): CheckoutStart {
+  return {
+    ...input,
+    currency: "INR",
+    receipt: createRegistrationReceipt(input.registrationId),
   }
 }
 

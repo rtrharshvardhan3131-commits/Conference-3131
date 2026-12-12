@@ -4,7 +4,6 @@
 /* eslint-disable react-hooks/set-state-in-effect, react-hooks/refs */
 
 import { useEffect, useRef, useState } from "react"
-import { useRouter } from "next/navigation"
 import { useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { beginCheckout, lookupDistrictMember, previewCoupon } from "@/app/actions/public"
@@ -76,7 +75,6 @@ export function RegistrationWizard({
   const submitLock = useRef(false)
   const historySteps = useRef<number[]>([1])
   const leaving = useRef(false)
-  const router = useRouter()
   const form = useForm<Details>({
     resolver: zodResolver(registrationDetailsSchema),
     shouldFocusError: true,
@@ -312,20 +310,9 @@ export function RegistrationWizard({
     setDraftNotice(false)
   }
 
-  async function finishLocalDraft() {
+  function finishLocalDraft() {
     try { sessionStorage.removeItem(DRAFT_KEY) } catch { /* The draft can stay if storage is blocked. */ }
-    const extra = historySteps.current.length - 1
     leaving.current = true
-    if (extra > 0) {
-      await new Promise<void>((resolve) => {
-        function done() {
-          window.removeEventListener("popstate", done)
-          resolve()
-        }
-        window.addEventListener("popstate", done)
-        window.history.go(-extra)
-      })
-    }
   }
 
   async function createPending(mode: "manual" | "easebuzz") {
@@ -428,8 +415,13 @@ export function RegistrationWizard({
         }
         return
       }
-      await finishLocalDraft()
-      router.push("/register/confirmation")
+      finishLocalDraft()
+      const receipt = result.data.receipt
+      const confirmationPath = receipt
+        ? `/register/confirmation?receipt=${encodeURIComponent(receipt)}`
+        : "/register/confirmation"
+      // Full navigation so the confirmation page always receives the receipt and Set-Cookie.
+      window.location.assign(confirmationPath)
     } catch (error) {
       submitLock.current = false
       setPending(false)
