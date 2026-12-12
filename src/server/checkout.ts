@@ -143,7 +143,11 @@ export async function previewRegistrationCoupon(input: { code: string; slabId: s
 export async function startCheckout(input: CheckoutInput): Promise<CheckoutStart> {
   if (!supabaseSecretKey()) throw new Error("APP:unconfigured")
   const details = registrationDetailsSchema.parse(input.details)
-  const requirementError = fieldRequirementsMet(details, input.requirements)
+  const requirementError = fieldRequirementsMet(details, {
+    ...input.requirements,
+    // Accommodation is collected later / in the delegate portal — never block Early Bird checkout.
+    accommodation: false,
+  })
   if (requirementError) throw new Error(requirementError)
   const councilMember = details.councilMember
   const councilPosition = councilMember ? details.councilPosition : ""
@@ -399,6 +403,9 @@ export async function confirmCapturedPayment(args: {
 
 export function checkoutErrorMessage(error: unknown): string {
   if (error instanceof Error) {
+    if (/body exceeded|413|payload too large/i.test(error.message)) {
+      return "The uploaded files are too large together. Use smaller JPG or PNG photos under about 1.5 MB each, then submit again."
+    }
     if (error.message.startsWith("APP:")) return publicError(error.message)
     if (error.message.startsWith("Enter ") || error.message.endsWith(".")) return error.message
   }

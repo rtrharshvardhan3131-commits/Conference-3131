@@ -21,7 +21,7 @@ import { PARTICIPANT_ROLES, participantRoleLabel } from "@/domain/participant-ro
 import { DISTRICT_ZONES } from "@/domain/zones"
 import { TSHIRT_SIZES } from "@/domain/tshirt"
 import { DEFAULT_EARLY_BIRD_INELIGIBLE_MESSAGE, isEarlyBirdIneligible } from "@/domain/eligibility"
-import { registrationDetailsSchema, type RegistrationDetails } from "@/domain/schemas"
+import { fieldRequirementsMet, registrationDetailsSchema, type RegistrationDetails } from "@/domain/schemas"
 import { currentOpenSlab } from "@/domain/slabs"
 
 type Details = RegistrationDetails
@@ -351,9 +351,59 @@ export function RegistrationWizard({
     return result
   }
 
+  function applyRequirementErrors(message: string) {
+    if (/emergency contact name/i.test(message)) {
+      form.setError("emergencyContactName", { type: "required", message })
+      scrollToField("emergencyContactName")
+      return
+    }
+    if (/emergency contact/i.test(message)) {
+      form.setError("emergencyContactPhone", { type: "required", message })
+      scrollToField("emergencyContactPhone")
+      return
+    }
+    if (/dietary/i.test(message)) {
+      form.setError("dietaryPreference", { type: "required", message })
+      scrollToField("dietaryPreference")
+      return
+    }
+    if (/accommodation/i.test(message)) {
+      form.setError("accommodationPreference", { type: "required", message })
+      scrollToField("accommodationPreference")
+      return
+    }
+    setMessage(message)
+  }
+
   async function payManual() {
     if (submitLock.current) return
     setMessage("")
+    const parsed = registrationDetailsSchema.safeParse(form.getValues())
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0]
+      if (issue?.path[0]) {
+        form.setError(String(issue.path[0]) as keyof Details, { type: "validate", message: issue.message })
+        scrollToField(String(issue.path[0]))
+      } else {
+        setMessage(issue?.message ?? "Check the form and try again.")
+      }
+      editStep(1)
+      return
+    }
+    const requirementError = fieldRequirementsMet(parsed.data, {
+      ...requirements,
+      accommodation: false,
+    })
+    if (requirementError) {
+      applyRequirementErrors(requirementError)
+      editStep(1)
+      return
+    }
+    if (!consent.terms || !consent.privacy || !consent.refunds || !consent.guidelines) {
+      setMessage("Accept the conference policies before continuing.")
+      editStep(3)
+      return
+    }
     const governmentNote = documentNote(governmentId)
     const photographMissing = documentNote(photograph)
     const proofNote = documentNote(paymentProof)
@@ -361,6 +411,7 @@ export function RegistrationWizard({
       setGovernmentIdNote(governmentNote ?? "")
       setPhotographNote(photographMissing ?? "")
       setPaymentProofNote(proofNote ?? "")
+      if (governmentNote || photographMissing) editStep(1)
       scrollToField(governmentNote ? "government-id" : photographMissing ? "photograph" : "payment-proof")
       return
     }
@@ -372,14 +423,26 @@ export function RegistrationWizard({
         submitLock.current = false
         setPending(false)
         setMessage(result.message)
+        if (/check the form|dietary|emergency|zone|club position|rotary id|email/i.test(result.message)) {
+          editStep(1)
+        }
         return
       }
       await finishLocalDraft()
       router.push("/register/confirmation")
-    } catch {
+    } catch (error) {
       submitLock.current = false
       setPending(false)
-      setMessage("The registration could not be submitted. Your details are still here.")
+      const raw = error instanceof Error ? error.message : ""
+      if (/body exceeded|413|payload too large/i.test(raw)) {
+        setMessage("The uploaded files are too large together. Use smaller JPG or PNG photos under about 1.5 MB each, then submit again.")
+        return
+      }
+      if (/failed to fetch|network|timeout|load failed/i.test(raw)) {
+        setMessage("The network dropped before submission finished. Check your connection and tap Submit again — your details are still here.")
+        return
+      }
+      setMessage("The registration could not be submitted. Your details are still here — tap Submit again.")
     }
   }
 
@@ -465,8 +528,22 @@ export function RegistrationWizard({
         {active === 1 ? (
           <form
             className="grid gap-6"
-            onSubmit={form.handleSubmit(() => {
+            onSubmit={form.handleSubmit((values) => {
               if (memberLookup) return
+              const parsed = registrationDetailsSchema.safeParse(values)
+              if (!parsed.success) {
+                const issue = parsed.error.issues[0]
+                if (issue?.path[0]) scrollToField(String(issue.path[0]))
+                return
+              }
+              const requirementError = fieldRequirementsMet(parsed.data, {
+                ...requirements,
+                accommodation: false,
+              })
+              if (requirementError) {
+                applyRequirementErrors(requirementError)
+                return
+              }
               const note = documentNote(governmentId)
               const photoNote = documentNote(photograph)
               if (note || photoNote) {
@@ -585,8 +662,21 @@ export function RegistrationWizard({
                 <option key={size} value={size}>{size}</option>
               ))}
             </SelectField>
-            <Input label={`Emergency contact name${requirements.emergencyContact ? "" : " (optional)"}`} autoComplete="name" disabled={memberLookup} {...form.register("emergencyContactName")} />
-            <Input label={`Emergency contact number${requirements.emergencyContact ? "" : " (optional)"}`} autoComplete="tel" inputMode="tel" disabled={memberLookup} {...form.register("emergencyContactPhone")} />
+            <Input
+              label={`Emergency contact name${requirements.emergencyContact ? "" : " (optional)"}`}
+              autoComplete="name"
+              disabled={memberLookup}
+              error={quietFieldError(form.formState.errors.emergencyContactName?.message, details.emergencyContactName)}
+              {...form.register("emergencyContactName")}
+            />
+            <Input
+              label={`Emergency contact number${requirements.emergencyContact ? "" : " (optional)"}`}
+              autoComplete="tel"
+              inputMode="tel"
+              disabled={memberLookup}
+              error={quietFieldError(form.formState.errors.emergencyContactPhone?.message, details.emergencyContactPhone)}
+              {...form.register("emergencyContactPhone")}
+            />
             <SelectField
               label={`Dietary preference${requirements.dietary ? "" : " (optional)"}`}
               disabled={memberLookup}
@@ -997,7 +1087,23 @@ function FieldNote({ message }: { message?: string }) {
   return <span className="text-xs tracking-wide text-gold-deep" role="alert">{message}</span>
 }
 
-const detailFields = ["rotaryId", "fullName", "email", "confirmEmail", "phone", "participantRole", "club", "councilPosition", "designation", "districtZone", "tshirtSize", "emergencyContactPhone"] as const
+const detailFields = [
+  "rotaryId",
+  "fullName",
+  "email",
+  "confirmEmail",
+  "phone",
+  "participantRole",
+  "club",
+  "councilPosition",
+  "designation",
+  "districtZone",
+  "tshirtSize",
+  "emergencyContactName",
+  "emergencyContactPhone",
+  "dietaryPreference",
+  "accommodationPreference",
+] as const
 
 function quietFieldError(message: string | undefined, value: string | undefined) {
   if (!message) return undefined

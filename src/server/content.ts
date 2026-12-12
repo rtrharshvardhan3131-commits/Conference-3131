@@ -20,7 +20,8 @@ function requirements(value: unknown): FieldRequirements {
     districtZone: source.districtZone === true,
     emergencyContact: source.emergencyContact !== false,
     dietary: source.dietary !== false,
-    accommodation: source.accommodation === true,
+    // No accommodation field on the Early Bird wizard; keep this off so cached flags cannot block checkout.
+    accommodation: false,
   }
 }
 
@@ -200,8 +201,8 @@ export async function getCachedPublicSite(): Promise<PublicSite> {
   cacheTag("site-content")
   try {
     const site = await loadSite()
-    if (site.unavailable) cacheLife("minutes")
-    else cacheLife("hours")
+    // Keep registration open/closed and slab windows fresh during Early Bird launch.
+    cacheLife("minutes")
     return site
   } catch (error) {
     logServerError("public_site", error)

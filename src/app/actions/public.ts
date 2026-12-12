@@ -109,6 +109,41 @@ export async function previewCoupon(input: { code: string; slabId: string; counc
   }
 }
 
+async function liveCheckoutSettings() {
+  const site = await getCachedPublicSite()
+  // Field requirements and policy version must be live — cached site content can lag admin changes.
+  if (!isSupabaseConfigured()) {
+    return {
+      requirements: site.event.fieldRequirements,
+      policyVersion: site.event.policyVersion,
+    }
+  }
+  const admin = createAdminClient()
+  const { data } = await admin
+    .from("event_settings")
+    .select("field_requirements, policy_version")
+    .eq("id", 1)
+    .maybeSingle()
+  const source =
+    data?.field_requirements && typeof data.field_requirements === "object"
+      ? (data.field_requirements as Record<string, unknown>)
+      : {}
+  return {
+    requirements: {
+      designation: source.designation === true,
+      districtZone: source.districtZone === true,
+      emergencyContact: source.emergencyContact !== false,
+      dietary: source.dietary !== false,
+      // Accommodation has no Early Bird form field yet; never block checkout on a stale admin flag.
+      accommodation: false,
+    },
+    policyVersion:
+      typeof data?.policy_version === "string" && data.policy_version.trim()
+        ? data.policy_version.trim()
+        : site.event.policyVersion,
+  }
+}
+
 export async function beginCheckout(formData: FormData): Promise<{ ok: true; data: CheckoutStart } | { ok: false; message: string }> {
   try {
     const headerStore = await headers()
@@ -119,7 +154,7 @@ export async function beginCheckout(formData: FormData): Promise<{ ok: true; dat
       throw new Error("Pay online with Easebuzz, or transfer to the district account and upload the payment screenshot.")
     }
     const mode = modeValue as "manual" | "easebuzz"
-    const site = await getCachedPublicSite()
+    const { requirements, policyVersion } = await liveCheckoutSettings()
     const actor = await getActor()
     if (isSupabaseConfigured()) {
       const email = details && typeof details === "object" && "email" in details ? String(details.email) : "unknown"
@@ -144,8 +179,8 @@ export async function beginCheckout(formData: FormData): Promise<{ ok: true; dat
       governmentId,
       photograph,
       paymentProof,
-      requirements: site.event.fieldRequirements,
-      policyVersion: site.event.policyVersion,
+      requirements,
+      policyVersion,
       userId: actor?.id ?? null,
       couponCode: String(formData.get("couponCode") ?? ""),
       idempotencyKey: String(formData.get("idempotencyKey") ?? "") || undefined,

@@ -36,12 +36,28 @@ export function RegistrationAccessGate({
     let timer: ReturnType<typeof setTimeout> | undefined
 
     async function poll() {
-      const next = await requestRegistrationAccess({ sessionKey })
-      if (cancelled) return
-      setAccess(next)
-      const delay =
-        next.mode === "queued" ? 2500 : next.mode === "admitted" ? 20000 : next.mode === "open" ? 30000 : 8000
-      timer = setTimeout(poll, delay)
+      try {
+        const next = await requestRegistrationAccess({ sessionKey })
+        if (cancelled) return
+        setAccess((previous) => {
+          // Keep a working open/admitted gate if a poll returns a transient closed error.
+          if (
+            previous &&
+            (previous.mode === "open" || previous.mode === "admitted") &&
+            next.mode === "closed" &&
+            /could not be checked|refresh the page/i.test(next.message ?? "")
+          ) {
+            return previous
+          }
+          return next
+        })
+        const delay =
+          next.mode === "queued" ? 2500 : next.mode === "admitted" ? 20000 : next.mode === "open" ? 30000 : 8000
+        timer = setTimeout(poll, delay)
+      } catch {
+        if (cancelled) return
+        timer = setTimeout(poll, 5000)
+      }
     }
 
     void poll()
