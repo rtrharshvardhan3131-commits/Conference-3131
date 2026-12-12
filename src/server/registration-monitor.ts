@@ -25,6 +25,9 @@ export type MonitorRow = {
   emergencyContactPhone: string
   governmentIdOnFile: boolean
   paymentProofOnFile: boolean
+  paymentId: string | null
+  paymentProvider: string | null
+  paymentCaptured: boolean
   councilPosition: string
   participantRole: string
   isTest: boolean
@@ -47,46 +50,67 @@ export async function loadMonitor(options?: { includeTest?: boolean }): Promise<
   if (!includeTest) registrationQuery = registrationQuery.neq("is_test", true)
   const [{ data }, { data: payments }] = await Promise.all([
     registrationQuery,
-    supabase.from("payments").select("registration_id, status, amount_paise, reconciliation_status, provider, proof_path"),
+    supabase.from("payments").select("id, registration_id, status, amount_paise, reconciliation_status, provider, proof_path, created_at").order("created_at", { ascending: false }),
   ])
   const visibleIds = new Set((data ?? []).map((row) => row.id))
-  const proofs = new Set((payments ?? []).filter((payment) => payment.proof_path).map((payment) => payment.registration_id))
-  const collectedPaise = (payments ?? [])
-    .filter(
-      (payment) =>
+  const latestPayment = new Map<
+    string,
+    { id: string; status: string; provider: string | null; proofPath: string | null; amountPaise: number; reconciliationStatus: string | null }
+  >()
+  for (const payment of payments ?? []) {
+    if (latestPayment.has(payment.registration_id)) continue
+    latestPayment.set(payment.registration_id, {
+      id: payment.id,
+      status: payment.status,
+      provider: payment.provider,
+      proofPath: payment.proof_path,
+      amountPaise: payment.amount_paise,
+      reconciliationStatus: payment.reconciliation_status,
+    })
+  }
+  const collectedPaise = [...latestPayment.entries()]
+    .filter(([registrationId, payment]) => {
+      if (!visibleIds.has(registrationId)) return false
+      return (
         payment.status === "captured" &&
-        payment.reconciliation_status !== "simulated" &&
-        payment.provider !== "simulation" &&
-        visibleIds.has(payment.registration_id),
-    )
-    .reduce((sum, payment) => sum + payment.amount_paise, 0)
-  const rows: MonitorRow[] = (data ?? []).map((row) => ({
-    id: row.id,
-    reference: row.reference,
-    fullName: row.full_name,
-    email: row.email,
-    phone: row.phone ?? "",
-    club: row.club ?? "",
-    status: row.status,
-    slabName: row.slab_name_snapshot ?? "",
-    amountPaise: row.amount_paise,
-    createdAt: row.created_at,
-    checkedInAt: row.checked_in_at,
-    dietary: row.dietary_preference ?? "",
-    accommodation: row.accommodation_preference ?? "",
-    roomNumber: row.room_number ?? "",
-    roommateName: row.roommate_name ?? "",
-    roomNote: row.room_note ?? "",
-    designation: row.designation ?? "",
-    districtZone: row.district_zone ?? "",
-    emergencyContactName: row.emergency_contact_name ?? "",
-    emergencyContactPhone: row.emergency_contact_phone ?? "",
-    governmentIdOnFile: Boolean(row.government_id_path),
-    paymentProofOnFile: proofs.has(row.id),
-    councilPosition: row.council_position ?? "",
-    participantRole: row.participant_role ?? "",
-    isTest: row.is_test === true,
-  }))
+        payment.reconciliationStatus !== "simulated" &&
+        payment.provider !== "simulation"
+      )
+    })
+    .reduce((sum, [, payment]) => sum + payment.amountPaise, 0)
+  const rows: MonitorRow[] = (data ?? []).map((row) => {
+    const payment = latestPayment.get(row.id)
+    return {
+      id: row.id,
+      reference: row.reference,
+      fullName: row.full_name,
+      email: row.email,
+      phone: row.phone ?? "",
+      club: row.club ?? "",
+      status: row.status,
+      slabName: row.slab_name_snapshot ?? "",
+      amountPaise: row.amount_paise,
+      createdAt: row.created_at,
+      checkedInAt: row.checked_in_at,
+      dietary: row.dietary_preference ?? "",
+      accommodation: row.accommodation_preference ?? "",
+      roomNumber: row.room_number ?? "",
+      roommateName: row.roommate_name ?? "",
+      roomNote: row.room_note ?? "",
+      designation: row.designation ?? "",
+      districtZone: row.district_zone ?? "",
+      emergencyContactName: row.emergency_contact_name ?? "",
+      emergencyContactPhone: row.emergency_contact_phone ?? "",
+      governmentIdOnFile: Boolean(row.government_id_path),
+      paymentProofOnFile: Boolean(payment?.proofPath),
+      paymentId: payment?.id ?? null,
+      paymentProvider: payment?.provider ?? null,
+      paymentCaptured: payment?.status === "captured",
+      councilPosition: row.council_position ?? "",
+      participantRole: row.participant_role ?? "",
+      isTest: row.is_test === true,
+    }
+  })
   return { rows, collectedPaise }
 }
 

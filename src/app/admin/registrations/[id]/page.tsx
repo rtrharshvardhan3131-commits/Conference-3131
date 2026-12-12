@@ -1,11 +1,13 @@
 import { notFound } from "next/navigation"
 import { Suspense } from "react"
 import { connection } from "next/server"
-import { assignRoom, correctRegistration } from "@/app/actions/admin"
+import { approveManualPayment, assignRoom, correctRegistration } from "@/app/actions/admin"
 import { OfflineDesk } from "@/components/admin/offline-desk"
+import { statusLabel } from "@/components/admin/registration-table"
 import { PageSkeleton } from "@/components/ui/page-skeleton"
 import { isDistrictClub, ROTARACT_CLUBS } from "@/domain/clubs"
 import { formatInrFromPaise } from "@/domain/money"
+import { hasPermission } from "@/domain/permissions"
 import { participantRoleLabel } from "@/domain/participant-role"
 import { TSHIRT_SIZES, isTshirtSize } from "@/domain/tshirt"
 import { DISTRICT_ZONES, isDistrictZone } from "@/domain/zones"
@@ -25,7 +27,8 @@ export default function RegistrationDetailPage({ params }: { params: Promise<{ i
 
 async function RegistrationDetailBody({ params }: { params: Promise<{ id: string }> }) {
   await connection()
-  await requirePermission("view_registrations")
+  const actor = await requirePermission("view_registrations")
+  const canVerify = hasPermission(actor.roles, "reconcile_payments")
   const { id } = await params
   if (!isSupabaseConfigured()) return <OfflineDesk title="Registration" />
 
@@ -33,30 +36,62 @@ async function RegistrationDetailBody({ params }: { params: Promise<{ id: string
   const { data } = await supabase.from("registrations").select("*").eq("id", id).maybeSingle()
   if (!data) notFound()
   const { data: history } = await supabase.from("audit_logs").select("action, created_at, metadata").eq("entity_id", id).order("created_at", { ascending: false })
-  const { data: payment } = await supabase.from("payments").select("proof_path, manual_reference, status").eq("registration_id", id).order("created_at", { ascending: false }).limit(1).maybeSingle()
+  const { data: payment } = await supabase
+    .from("payments")
+    .select("id, proof_path, manual_reference, status, provider")
+    .eq("registration_id", id)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  const awaitingVerification =
+    data.status === "pending_payment" && payment?.provider === "manual" && payment.status !== "captured" && Boolean(payment.proof_path)
   return (
     <section className="grid gap-10">
       <div>
         <p className="eyebrow">{data.reference}</p>
         <h1 className="mt-3 font-serif text-5xl text-navy">{data.full_name}</h1>
-        <p className="mt-3 text-slate">{participantRoleLabel(data.participant_role ?? "")} · {data.status.replaceAll("_", " ")} · {data.slab_name_snapshot} · {formatInrFromPaise(data.amount_paise)}</p>
+        <p className="mt-3 text-slate">
+          {participantRoleLabel(data.participant_role ?? "")} · {statusLabel(data.status)} · {data.slab_name_snapshot} ·{" "}
+          {formatInrFromPaise(data.amount_paise)}
+        </p>
         {data.coupon_code ? <p className="mt-2">Offer · {data.coupon_code}{data.discount_paise ? ` · ${formatInrFromPaise(data.discount_paise)} off` : ""}</p> : null}
         {data.council_member ? <p className="mt-2">Council member · {data.council_position}</p> : null}
-        <p className="mt-2 text-sm text-slate">The amount and payment status cannot be edited on this form.</p>
+        <p className="mt-2 text-sm text-slate">The amount cannot be edited on this form. Use Mark verified after checking the payment screenshot.</p>
+      </div>
+      <div className="grid max-w-xl gap-3 border border-line p-5">
+        <h2 className="font-serif text-3xl text-navy">Payment verification</h2>
+        <p className="text-sm text-slate">Open the screenshot, check the transfer, then mark the payment verified.</p>
+        {payment?.proof_path ? (
+          <a
+            className="inline-flex min-h-11 items-center underline decoration-gold underline-offset-4"
+            href={`/api/admin/registration-documents?registration=${data.id}&kind=payment-proof`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            View payment screenshot
+          </a>
+        ) : (
+          <p>No payment screenshot on file.</p>
+        )}
+        {payment?.manual_reference ? <p className="text-sm text-slate">Manual reference: {payment.manual_reference}</p> : null}
+        {canVerify && awaitingVerification && payment ? (
+          <form action={approveManualPayment} className="mt-2">
+            <input type="hidden" name="payment_id" value={payment.id} />
+            <input type="hidden" name="return_to" value={`/admin/registrations/${data.id}`} />
+            <button className="btn">Mark payment verified</button>
+          </form>
+        ) : null}
+        {data.status === "confirmed" ? <p className="text-sm font-semibold text-navy">Payment verified</p> : null}
       </div>
       <div className="grid max-w-xl gap-3 border border-line p-5">
         <h2 className="font-serif text-3xl text-navy">Documents</h2>
-        <p className="text-sm text-slate">These files stay with the committee. A payment screenshot does not confirm the registration.</p>
+        <p className="text-sm text-slate">These files stay with the committee. A payment screenshot does not confirm the registration by itself.</p>
         {data.government_id_path ? (
-          <a className="underline decoration-gold underline-offset-4" href={`/api/admin/registration-documents?registration=${data.id}&kind=government-id`}>Open government ID</a>
+          <a className="underline decoration-gold underline-offset-4" href={`/api/admin/registration-documents?registration=${data.id}&kind=government-id`} target="_blank" rel="noopener noreferrer">Open government ID</a>
         ) : <p>No government ID on file.</p>}
         {data.photograph_path ? (
-          <a className="underline decoration-gold underline-offset-4" href={`/api/admin/registration-documents?registration=${data.id}&kind=photograph`}>Open professional photograph</a>
+          <a className="underline decoration-gold underline-offset-4" href={`/api/admin/registration-documents?registration=${data.id}&kind=photograph`} target="_blank" rel="noopener noreferrer">Open professional photograph</a>
         ) : <p>No professional photograph on file.</p>}
-        {payment?.proof_path ? (
-          <a className="underline decoration-gold underline-offset-4" href={`/api/admin/registration-documents?registration=${data.id}&kind=payment-proof`}>Open payment screenshot</a>
-        ) : <p>No payment screenshot on file.</p>}
-        {payment?.manual_reference ? <p className="text-sm text-slate">Manual reference: {payment.manual_reference}</p> : null}
       </div>
       <form action={correctRegistration} className="grid max-w-xl gap-4">
         <input type="hidden" name="id" value={data.id} />

@@ -43,7 +43,8 @@ function clubName(club: string | null) {
 }
 
 function statusLabel(status: string) {
-  if (status === "pending_payment") return "Awaiting payment"
+  if (status === "pending_payment") return "payment verification pending"
+  if (status === "confirmed") return "payment verified"
   if (status === "payment_failed") return "Payment failed"
   if (status === "refund_pending") return "Refund pending"
   return status.replaceAll("_", " ").replace(/^\w/, (letter) => letter.toUpperCase())

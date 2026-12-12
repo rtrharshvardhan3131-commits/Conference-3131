@@ -364,14 +364,26 @@ export async function checkIn(formData: FormData) {
   back("checked-in")
 }
 
+function adminReturnPath(value: string, fallback: string) {
+  if (!value.startsWith("/admin")) return fallback
+  if (value.includes("://") || value.includes("\\") || value.includes("\n")) return fallback
+  return value
+}
+
 export async function approveManualPayment(formData: FormData) {
   const actor = await guard("reconcile_payments")
   const paymentId = text(formData, "payment_id")
+  const returnTo = adminReturnPath(text(formData, "return_to"), "/admin/payments")
   const admin = createAdminClient()
-  const { data: payment } = await admin.from("payments").select("id, provider, amount_paise, status").eq("id", paymentId).maybeSingle()
+  const { data: payment } = await admin
+    .from("payments")
+    .select("id, provider, amount_paise, status, registration_id")
+    .eq("id", paymentId)
+    .maybeSingle()
   if (!payment || payment.provider !== "manual" || payment.status === "captured") {
     revalidatePath("/admin/payments")
-    redirect("/admin/payments")
+    revalidatePath("/admin/registrations")
+    redirect(returnTo)
   }
   await confirmCapturedPayment({
     paymentId: payment.id,
@@ -386,7 +398,8 @@ export async function approveManualPayment(formData: FormData) {
   revalidatePath("/admin/payments")
   revalidatePath("/admin")
   revalidatePath("/admin/registrations")
-  redirect("/admin/payments")
+  revalidatePath(`/admin/registrations/${payment.registration_id}`)
+  redirect(returnTo)
 }
 
 export async function reconcileEasebuzzAttempts() {

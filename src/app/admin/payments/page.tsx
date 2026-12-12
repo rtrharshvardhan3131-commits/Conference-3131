@@ -89,7 +89,7 @@ export default async function PaymentsPage() {
                     <span className="mt-1 block text-slate">easepay {easepayid}</span>
                     {attempt ? <span className="mt-1 block text-slate">attempt {attempt.status}{attempt.mode ? ` · ${attempt.mode}` : ""}</span> : null}
                   </td>
-                  <td>{verified ? "Verified" : payment.status.replaceAll("_", " ")}</td>
+                  <td>{verified ? "payment verified" : payment.provider === "manual" && payment.proof_path ? "payment verification pending" : payment.status.replaceAll("_", " ")}</td>
                   <td>
                     {payment.proof_path ? (
                       <a className="inline-flex min-h-11 items-center underline decoration-gold underline-offset-4" href={`/api/admin/registration-documents?registration=${payment.registration_id}&kind=payment-proof`} target="_blank" rel="noopener noreferrer">View screenshot</a>
@@ -97,7 +97,8 @@ export default async function PaymentsPage() {
                     {finance && payment.provider === "manual" && !verified ? (
                       <form action={approveManualPayment} className="mt-3">
                         <input type="hidden" name="payment_id" value={payment.id} />
-                        <button className="min-h-11 border border-navy px-4 py-2 font-semibold">Verify</button>
+                        <input type="hidden" name="return_to" value="/admin/payments" />
+                        <button className="min-h-11 border border-navy px-4 py-2 font-semibold">Mark verified</button>
                       </form>
                     ) : null}
                   </td>
