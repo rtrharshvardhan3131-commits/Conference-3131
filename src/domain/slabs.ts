@@ -42,3 +42,76 @@ export function isEarlyBirdSlab(slab: { name: string }): boolean {
   if (isPreEarlyBirdSlab(slab)) return false
   return /early bird/i.test(slab.name)
 }
+
+export type PublicRegistrationCta = {
+  accepting: boolean
+  label: string
+}
+
+/** Homepage / nav CTA based on admin open flag + live slab capacity. */
+export function registrationCta(args: {
+  registrationOpen: boolean
+  slabs: readonly {
+    id: string
+    name: string
+    description: string
+    benefits: string[]
+    pricePaise: number
+    startsAt: string
+    endsAt: string | null
+    quantityLimit: number | null
+    quantitySold: number
+    sortOrder: number
+  }[]
+  now?: Date
+}): PublicRegistrationCta {
+  if (!args.registrationOpen) {
+    return { accepting: false, label: "Registration opening soon" }
+  }
+  const open = activeSlabs(
+    args.slabs.map((slab) => ({ ...slab, status: "published" as const })),
+    args.now ?? new Date(),
+  )
+  if (open.length > 0) return { accepting: true, label: "Register now" }
+  return { accepting: false, label: "Next slab opening soon" }
+}
+
+export type PublicSlabCardState = "open" | "closed" | "soon"
+
+/** Fees timeline / Early Bird tile state for the public homepage. */
+export function publicSlabCardState(
+  slab: {
+    startsAt: string
+    endsAt: string | null
+    quantityLimit: number | null
+    quantitySold: number
+  },
+  args: { registrationOpen: boolean; now?: Date },
+): PublicSlabCardState {
+  const now = args.now ?? new Date()
+  if (
+    isSlabPurchasable(
+      {
+        id: "card",
+        name: "card",
+        description: "",
+        benefits: [],
+        pricePaise: 0,
+        startsAt: slab.startsAt,
+        endsAt: slab.endsAt,
+        quantityLimit: slab.quantityLimit,
+        quantitySold: slab.quantitySold,
+        sortOrder: 0,
+        status: "published",
+      },
+      now,
+    ) &&
+    args.registrationOpen
+  ) {
+    return "open"
+  }
+  if (slab.quantityLimit !== null && slab.quantitySold >= slab.quantityLimit) return "closed"
+  const start = new Date(slab.startsAt).getTime()
+  if (!Number.isNaN(start) && now.getTime() < start) return "soon"
+  return "closed"
+}

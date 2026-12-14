@@ -135,6 +135,21 @@ describe("registration access mode", () => {
     expect(maxConcurrentFormHolds(3)).toBe(3)
     expect(registrationAccessMode({ quantityLimit: null, seatsHeld: 100 })).toBe("open")
   })
+
+  it("switches homepage CTA and Early Bird card when the slab sells out", async () => {
+    const { registrationCta, publicSlabCardState } = await import("@/domain/slabs")
+    const soldOutAt = new Date("2026-12-15T00:00:00+05:30")
+    const openEarly = { ...early, quantityLimit: 25, quantitySold: 24 }
+    const fullEarly = { ...early, quantityLimit: 25, quantitySold: 25 }
+    expect(registrationCta({ registrationOpen: true, slabs: [openEarly], now: soldOutAt }).accepting).toBe(true)
+    expect(registrationCta({ registrationOpen: true, slabs: [openEarly], now: soldOutAt }).label).toBe("Register now")
+    expect(registrationCta({ registrationOpen: true, slabs: [fullEarly], now: soldOutAt })).toEqual({
+      accepting: false,
+      label: "Next slab opening soon",
+    })
+    expect(publicSlabCardState(openEarly, { registrationOpen: true, now: soldOutAt })).toBe("open")
+    expect(publicSlabCardState(fullEarly, { registrationOpen: true, now: soldOutAt })).toBe("closed")
+  })
 })
 
 describe("early bird eligibility", () => {

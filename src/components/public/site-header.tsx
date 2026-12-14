@@ -9,12 +9,16 @@ import { MobileNav } from "@/components/public/mobile-nav"
 export function SiteHeader({
   account,
   registrationOpen = false,
+  registrationAccepting = false,
+  registrationCtaLabel = "Registration opening soon",
   showSpeakers = false,
   showVenue = false,
   showSponsors = false,
 }: {
   account: ReactNode
   registrationOpen?: boolean
+  registrationAccepting?: boolean
+  registrationCtaLabel?: string
   showSpeakers?: boolean
   showVenue?: boolean
   showSponsors?: boolean
@@ -30,6 +34,8 @@ export function SiteHeader({
         </div>
         <MobileNav
           registrationOpen={registrationOpen}
+          registrationAccepting={registrationAccepting}
+          registrationCtaLabel={registrationCtaLabel}
           showSpeakers={showSpeakers}
           showVenue={showVenue}
           showSponsors={showSponsors}

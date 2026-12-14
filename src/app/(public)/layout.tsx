@@ -4,6 +4,7 @@ import { RegisterBar } from "@/components/public/register-bar"
 import { SiteFooter } from "@/components/public/site-footer"
 import { RegisterFooterGate } from "@/components/public/register-footer-gate"
 import { SiteHeader } from "@/components/public/site-header"
+import { registrationCta } from "@/domain/slabs"
 import { getCachedPublicSite } from "@/server/content"
 
 export default async function PublicLayout({ children }: { children: React.ReactNode }) {
@@ -11,6 +12,10 @@ export default async function PublicLayout({ children }: { children: React.React
   const showSpeakers = site.speakers.length > 0
   const showVenue = site.venue.status === "published" && Boolean(site.venue.name)
   const showSponsors = site.sponsorTiers.some((tier) => tier.sponsors.length > 0)
+  const cta = registrationCta({
+    registrationOpen: site.event.registrationOpen,
+    slabs: site.slabs,
+  })
 
   return (
     <div className="flex min-h-[100dvh] w-full min-w-0 max-w-full flex-col">
@@ -19,6 +24,8 @@ export default async function PublicLayout({ children }: { children: React.React
       </a>
       <SiteHeader
         registrationOpen={site.event.registrationOpen}
+        registrationAccepting={cta.accepting}
+        registrationCtaLabel={cta.label}
         showSpeakers={showSpeakers}
         showVenue={showVenue}
         showSponsors={showSponsors}
@@ -40,7 +47,7 @@ export default async function PublicLayout({ children }: { children: React.React
       <main id="content" className="w-full min-w-0 max-w-full flex-1 pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
         {children}
       </main>
-      <RegisterBar registrationOpen={site.event.registrationOpen} />
+      <RegisterBar registrationOpen={cta.accepting} registrationCtaLabel={cta.label} />
       <RegisterFooterGate>
         <SiteFooter
           site={site}

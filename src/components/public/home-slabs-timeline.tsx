@@ -1,7 +1,7 @@
 import { connection } from "next/server"
 import type { PublicSlab } from "@/domain/public-site"
 import { formatInrFromPaise } from "@/domain/money"
-import { activeSlabs, isEarlyBirdSlab, isPreEarlyBirdSlab } from "@/domain/slabs"
+import { isEarlyBirdSlab, isPreEarlyBirdSlab, publicSlabCardState } from "@/domain/slabs"
 
 const PRE_EARLY_FALLBACK = {
   id: "pre-early-bird-fallback",
@@ -18,12 +18,6 @@ export async function HomeSlabsTimeline({
 }) {
   await connection()
   const now = new Date()
-  const open = registrationOpen
-    ? activeSlabs(
-        slabs.map((slab) => ({ ...slab, status: "published" as const })),
-        now,
-      )[0]
-    : null
   const preEarly =
     slabs.find((slab) => isPreEarlyBirdSlab(slab)) ??
     ({
@@ -38,7 +32,7 @@ export async function HomeSlabsTimeline({
       quantitySold: 0,
       sortOrder: 0,
     } satisfies PublicSlab)
-  const earlyBird = slabs.find((slab) => isEarlyBirdSlab(slab)) ?? open
+  const earlyBird = slabs.find((slab) => isEarlyBirdSlab(slab))
 
   const cards: Array<{
     key: string
@@ -54,13 +48,13 @@ export async function HomeSlabsTimeline({
     },
   ]
 
-  if (earlyBird) {
-    const earlyOpen = open?.id === earlyBird.id
+  const earlyState = earlyBird ? publicSlabCardState(earlyBird, { registrationOpen, now }) : null
+  if (earlyBird && earlyState) {
     cards.push({
       key: earlyBird.id,
       name: earlyBird.name,
       pricePaise: earlyBird.pricePaise,
-      state: earlyOpen ? "open" : registrationOpen ? "soon" : "soon",
+      state: earlyState,
     })
   }
 
@@ -70,9 +64,11 @@ export async function HomeSlabsTimeline({
       <h2 className="section-title mt-2">Registration windows</h2>
       <div className="section-rule" aria-hidden="true" />
       <p className="mt-3 max-w-2xl text-sm text-ivory/80">
-        {registrationOpen && open
+        {earlyState === "open"
           ? "Pre Early Bird has closed. Early Bird is open now — register to secure your seat."
-          : "Pre Early Bird has closed. Early Bird opens next."}
+          : earlyState === "closed"
+            ? "Early Bird is closed. The next registration slab will open later."
+            : "Pre Early Bird has closed. Early Bird opens next."}
       </p>
       <ol className="mt-8 grid gap-3 md:grid-cols-2">
         {cards.map((card) => {

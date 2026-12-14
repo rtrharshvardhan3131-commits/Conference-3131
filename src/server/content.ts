@@ -4,8 +4,26 @@ import { hostClubsLabel } from "@/content/host-clubs"
 import { initialSite } from "@/content/initial-site"
 import type { FieldRequirements, PublicSite } from "@/domain/public-site"
 import { isSupabaseConfigured, supabaseUrl } from "@/lib/env"
+import { createAdminClient } from "@/lib/supabase/admin"
 import { createPublicClient } from "@/lib/supabase/public"
 import { logServerError } from "@/server/errors"
+
+async function publishedSeatCounts(): Promise<Map<string, number>> {
+  try {
+    const admin = createAdminClient()
+    const { data, error } = await admin.rpc("published_slab_seat_counts")
+    if (error || !data) {
+      if (error) logServerError("public_site_seat_counts", error)
+      return new Map()
+    }
+    return new Map(
+      (data as Array<{ slab_id: string; seats_held: number }>).map((row) => [row.slab_id, row.seats_held]),
+    )
+  } catch (error) {
+    logServerError("public_site_seat_counts", error)
+    return new Map()
+  }
+}
 
 function publishedHostClub(value: string | null | undefined): string {
   const raw = (value ?? "").trim()
@@ -34,7 +52,7 @@ function assetUrl(path: string | null): string | null {
 async function loadSite(): Promise<PublicSite> {
   if (!isSupabaseConfigured()) return initialSite
   const supabase = createPublicClient()
-  const [settings, venue, pages, highlights, slabs, faqs, sessions, speakers, tiers, sponsors, announcements] =
+  const [settings, venue, pages, highlights, slabs, faqs, sessions, speakers, tiers, sponsors, announcements, seatCounts] =
     await Promise.all([
       supabase.from("event_settings").select("*").eq("id", 1).maybeSingle(),
       supabase.from("venue_public").select("*").maybeSingle(),
@@ -47,6 +65,7 @@ async function loadSite(): Promise<PublicSite> {
       supabase.from("sponsor_tiers").select("id, name, sort_order").order("sort_order"),
       supabase.from("sponsors").select("id, tier_id, name, description, website, logo_path, sort_order").eq("status", "published").order("sort_order"),
       supabase.from("announcements").select("id, title, body, publish_at").eq("status", "published").eq("audience", "public").order("publish_at", { ascending: false }),
+      publishedSeatCounts(),
     ])
 
   const firstError = [settings, venue, pages, highlights, slabs, faqs, sessions, speakers, tiers, sponsors, announcements].find(
@@ -119,7 +138,7 @@ async function loadSite(): Promise<PublicSite> {
     },
     pages: pageMap,
     highlights: (highlights.data ?? []).map((item) => ({ title: item.title, detail: item.detail })),
-    // Do not expose seat limits or sold counts on the public site — capacity is enforced in Postgres.
+    // Seat totals drive open/closed UI only; the homepage never prints remaining counts.
     slabs: (slabs.data ?? []).map((slab) => ({
       id: slab.id,
       name: slab.name,
@@ -128,8 +147,8 @@ async function loadSite(): Promise<PublicSite> {
       pricePaise: slab.price_paise,
       startsAt: slab.starts_at,
       endsAt: slab.ends_at ?? null,
-      quantityLimit: null,
-      quantitySold: 0,
+      quantityLimit: typeof slab.quantity_limit === "number" ? slab.quantity_limit : null,
+      quantitySold: seatCounts.get(slab.id) ?? 0,
       sortOrder: slab.sort_order,
     })),
     faqs: (faqs.data ?? []).map((faq) => ({
@@ -201,12 +220,12 @@ export async function getCachedPublicSite(): Promise<PublicSite> {
   cacheTag("site-content")
   try {
     const site = await loadSite()
-    // Keep registration open/closed and slab windows fresh during Early Bird launch.
-    cacheLife("minutes")
+    // Keep Early Bird sell-out CTAs fresh without hammering the DB.
+    cacheLife("seconds")
     return site
   } catch (error) {
     logServerError("public_site", error)
-    cacheLife("minutes")
+    cacheLife("seconds")
     return { ...initialSite, unavailable: true }
   }
 }

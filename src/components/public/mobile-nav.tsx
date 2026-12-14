@@ -32,11 +32,15 @@ function subscribe() {
 
 export function MobileNav({
   registrationOpen = false,
+  registrationAccepting = false,
+  registrationCtaLabel = "Registration opening soon",
   showSpeakers = false,
   showVenue = false,
   showSponsors = false,
 }: {
   registrationOpen?: boolean
+  registrationAccepting?: boolean
+  registrationCtaLabel?: string
   showSpeakers?: boolean
   showVenue?: boolean
   showSponsors?: boolean
@@ -50,7 +54,7 @@ export function MobileNav({
   const ignoreOpen = useRef(false)
   const menuEntry = useRef(false)
   const ctaHref = "/register"
-  const ctaLabel = registrationOpen ? "Register now" : "Registration opening soon"
+  const ctaLabel = registrationCtaLabel
 
   if (pathname !== menuPath) {
     setMenuPath(pathname)
@@ -204,7 +208,14 @@ export function MobileNav({
         ))}
       </div>
       <div className="border-t border-[rgb(198_163_107_/_.3)] px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        <Link href={ctaHref} className="btn flex min-h-12 w-full items-center justify-center text-base">
+        <Link
+          href={ctaHref}
+          className={
+            registrationAccepting
+              ? "btn flex min-h-12 w-full items-center justify-center text-base"
+              : "btn-ghost flex min-h-12 w-full items-center justify-center text-base"
+          }
+        >
           {ctaLabel}
         </Link>
       </div>

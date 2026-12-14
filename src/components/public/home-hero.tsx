@@ -8,6 +8,7 @@ export function HomeHero({
   dates,
   durationLabel,
   registrationOpen,
+  registrationCtaLabel,
   hasAgenda,
   startDate,
   endDate,
@@ -18,6 +19,7 @@ export function HomeHero({
   dates: string
   durationLabel: string
   registrationOpen: boolean
+  registrationCtaLabel: string
   hasAgenda: boolean
   startDate: string
   endDate: string
@@ -25,7 +27,7 @@ export function HomeHero({
   shareUrl: string
 }) {
   const ctaHref = "/register"
-  const ctaLabel = registrationOpen ? "Register now" : "Registration opening soon"
+  const ctaLabel = registrationCtaLabel
 
   return (
     <section className="gateway-pad relative overflow-x-clip pb-8 pt-5 sm:pb-10 sm:pt-8">

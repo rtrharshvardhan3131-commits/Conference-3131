@@ -9,7 +9,7 @@ import { HostClubsSection } from "@/components/public/host-clubs"
 import { showSocialProof } from "@/domain/experience"
 import { formatInrFromPaise } from "@/domain/money"
 import type { PublicSlab, PublicSite } from "@/domain/public-site"
-import { activeSlabs, isEarlyBirdSlab, isPreEarlyBirdSlab } from "@/domain/slabs"
+import { activeSlabs, isEarlyBirdSlab, isPreEarlyBirdSlab, publicSlabCardState, registrationCta } from "@/domain/slabs"
 import { appUrl } from "@/lib/env"
 import { formatEventRange } from "@/lib/format"
 import { getCachedPublicSite } from "@/server/content"
@@ -26,6 +26,10 @@ export default async function HomePage() {
   const venuePublished = site.venue.status === "published" && Boolean(site.venue.name)
   const venueGlance = venuePublished ? site.venue.name! : site.venue.region
   const jsonLd = eventJsonLd(site)
+  const cta = registrationCta({
+    registrationOpen: site.event.registrationOpen,
+    slabs: site.slabs,
+  })
 
   return (
     <div>
@@ -35,7 +39,8 @@ export default async function HomePage() {
         tagline={site.event.tagline}
         dates={formatEventRange(site.event.startDate, site.event.endDate)}
         durationLabel={site.event.durationLabel}
-        registrationOpen={site.event.registrationOpen}
+        registrationOpen={cta.accepting}
+        registrationCtaLabel={cta.label}
         hasAgenda={site.sessions.length > 0}
         startDate={site.event.startDate}
         endDate={site.event.endDate}
@@ -87,9 +92,13 @@ export default async function HomePage() {
             </p>
             <Link
               href="/register"
-              className="btn mt-5 flex min-h-12 w-full items-center justify-center text-base sm:inline-flex sm:w-auto"
+              className={
+                cta.accepting
+                  ? "btn mt-5 flex min-h-12 w-full items-center justify-center text-base sm:inline-flex sm:w-auto"
+                  : "btn-ghost mt-5 flex min-h-12 w-full items-center justify-center text-base sm:inline-flex sm:w-auto"
+              }
             >
-              {site.event.registrationOpen ? "Register now" : "Registration opening soon"}
+              {cta.label}
             </Link>
           </div>
           <ol className="border-t border-[rgb(198_163_107_/_.25)]">
@@ -222,39 +231,57 @@ function eventJsonLd(site: PublicSite) {
 
 async function EarlyBirdTile({ slabs, registrationOpen }: { slabs: PublicSlab[]; registrationOpen: boolean }) {
   await connection()
+  const now = new Date()
   const preEarly = slabs.find((slab) => isPreEarlyBirdSlab(slab))
   const earlyBird = slabs.find((slab) => isEarlyBirdSlab(slab))
   const open = registrationOpen
     ? activeSlabs(
         slabs.map((slab) => ({ ...slab, status: "published" as const })),
-        new Date(),
+        now,
       )[0]
     : null
+  const earlyState = earlyBird
+    ? publicSlabCardState(earlyBird, { registrationOpen, now })
+    : registrationOpen
+      ? "soon"
+      : "soon"
   const current = open ?? earlyBird
   const priceLabel = current ? formatInrFromPaise(current.pricePaise) : formatInrFromPaise(149900)
   const preEarlyPrice = formatInrFromPaise(preEarly?.pricePaise ?? 119900)
 
-  if (!registrationOpen || !open) {
+  if (earlyState === "open" && open) {
+    return (
+      <article className="flex flex-col justify-end bg-cranberry p-5 text-white">
+        <p className="text-[0.68rem] font-semibold tracking-[0.18em] text-white/85 uppercase">Open now</p>
+        <p className="mt-2 font-serif text-2xl leading-tight">{open.name}</p>
+        <p className="mt-2 font-serif text-xl">{formatInrFromPaise(open.pricePaise)}</p>
+        <p className="mt-1 text-sm text-white/80">Pre Early Bird closed at {preEarlyPrice}</p>
+        <Link href="/register" className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold underline decoration-ivory underline-offset-4">
+          Register now
+        </Link>
+      </article>
+    )
+  }
+
+  if (earlyState === "closed") {
     return (
       <article className="panel flex flex-col justify-end p-5">
         <p className="eyebrow">Early Bird</p>
         <p className="mt-2 font-serif text-2xl text-ivory">{earlyBird?.name ?? "Early Bird"}</p>
         <p className="mt-2 font-serif text-xl text-gold">{priceLabel}</p>
-        <span className="status-pill status-pill-soon mt-3 w-fit">Opening soon</span>
-        <p className="mt-2 text-sm text-ivory/80">Pre Early Bird closed at {preEarlyPrice}. Early Bird opens next.</p>
+        <span className="status-pill status-pill-soon mt-3 w-fit">Closed</span>
+        <p className="mt-2 text-sm text-ivory/80">Early Bird is full. The next registration slab will open later.</p>
       </article>
     )
   }
 
   return (
-    <article className="flex flex-col justify-end bg-cranberry p-5 text-white">
-      <p className="text-[0.68rem] font-semibold tracking-[0.18em] text-white/85 uppercase">Open now</p>
-      <p className="mt-2 font-serif text-2xl leading-tight">{open.name}</p>
-      <p className="mt-2 font-serif text-xl">{formatInrFromPaise(open.pricePaise)}</p>
-      <p className="mt-1 text-sm text-white/80">Pre Early Bird closed at {preEarlyPrice}</p>
-      <Link href="/register" className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold underline decoration-ivory underline-offset-4">
-        Register now
-      </Link>
+    <article className="panel flex flex-col justify-end p-5">
+      <p className="eyebrow">Early Bird</p>
+      <p className="mt-2 font-serif text-2xl text-ivory">{earlyBird?.name ?? "Early Bird"}</p>
+      <p className="mt-2 font-serif text-xl text-gold">{priceLabel}</p>
+      <span className="status-pill status-pill-soon mt-3 w-fit">Opening soon</span>
+      <p className="mt-2 text-sm text-ivory/80">Pre Early Bird closed at {preEarlyPrice}. Early Bird opens next.</p>
     </article>
   )
 }
