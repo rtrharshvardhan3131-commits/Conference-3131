@@ -8,8 +8,12 @@ if (!file) {
 }
 
 const sql = fs.readFileSync(file, "utf8")
+const connectionString = (process.env.DATABASE_URL || "").replace(
+  /([?&])sslmode=[^&]*/g,
+  "$1sslmode=no-verify",
+)
 const client = new Client({
-  connectionString: process.env.DATABASE_URL,
+  connectionString,
   ssl: { rejectUnauthorized: false },
 })
 

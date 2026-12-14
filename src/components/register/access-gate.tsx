@@ -70,8 +70,8 @@ export function RegistrationAccessGate({
   if (!sessionKey || !access) {
     return (
       <div className="panel p-6">
-        <p className="font-serif text-2xl">Checking Early Bird places…</p>
-        <p className="mt-2 text-sm text-ivory/80">Confirming how many of the 25 places are still open.</p>
+        <p className="font-serif text-2xl">Opening registration…</p>
+        <p className="mt-2 text-sm text-ivory/80">Checking whether Early Bird is still available.</p>
       </div>
     )
   }
