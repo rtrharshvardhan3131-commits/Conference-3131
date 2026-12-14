@@ -123,31 +123,17 @@ export function RegistrationAccessGate({
     )
   }
 
-  if (access.mode === "queued") {
+  // Queue / admitted / checkout holds are disabled for now — treat them as open form access.
+  if (access.mode === "queued" || access.mode === "queue" || access.mode === "admitted" || access.mode === "checkout") {
     return (
-      <div className="panel p-6">
-        <p className="eyebrow">Queue for last places</p>
-        <p className="mt-2 font-serif text-2xl md:text-3xl">You are in the registration queue</p>
-        <p className="mt-3 text-sm text-ivory/80">
-          {access.message ??
-            "Only a few Early Bird places remain. Keep this tab visible — the form opens when it is your turn."}
-        </p>
-        <p className="mt-4 font-serif text-4xl text-gold">{access.position ?? "—"}</p>
-        <p className="mt-1 text-sm text-ivory/70">Your place in the queue</p>
-        <p className="mt-4 text-xs text-ivory/60">
-          Stay on this tab. Background or closed tabs lose their place after about 45 seconds.
-        </p>
+      <div className="min-w-0 max-w-full">
+        {children({ ...access, mode: "open", requiresToken: false, sessionKey })}
       </div>
     )
   }
 
   return (
     <div className="min-w-0 max-w-full">
-      {access.mode === "admitted" && access.expiresAt ? (
-        <div className="mb-4 break-words border border-cranberry-bright/50 bg-[rgb(210_33_99_/_.14)] px-4 py-3 text-sm text-ivory">
-          Your form access is reserved for a few minutes. Keep this tab visible until you reach payment.
-        </div>
-      ) : null}
       {children({ ...access, sessionKey })}
     </div>
   )
