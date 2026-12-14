@@ -142,13 +142,13 @@ export function RegistrationAccessGate({
   }
 
   return (
-    <>
+    <div className="min-w-0 max-w-full">
       {access.mode === "admitted" && access.expiresAt ? (
-        <div className="mb-4 border border-cranberry-bright/50 bg-[rgb(210_33_99_/_.14)] px-4 py-3 text-sm text-ivory">
+        <div className="mb-4 break-words border border-cranberry-bright/50 bg-[rgb(210_33_99_/_.14)] px-4 py-3 text-sm text-ivory">
           Your form access is reserved for a few minutes. Keep this tab visible until you reach payment.
         </div>
       ) : null}
       {children({ ...access, sessionKey })}
-    </>
+    </div>
   )
 }

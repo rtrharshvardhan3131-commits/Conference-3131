@@ -598,7 +598,7 @@ export function RegistrationWizard({
       <StepSection id={1} title="Details" open={active === 1} summary={oneLine([details.fullName, details.club, details.districtZone])} onEdit={active === 1 ? undefined : () => editStep(1)}>
         {active === 1 ? (
           <form
-            className="grid gap-6"
+            className="grid min-w-0 max-w-full gap-6"
             onSubmit={form.handleSubmit((values) => {
               if (memberLookup) return
               const parsed = registrationDetailsSchema.safeParse(values)
@@ -805,16 +805,16 @@ export function RegistrationWizard({
           onEdit={active === 2 ? undefined : () => editStep(2)}
         >
           {active === 2 ? (
-            <div className="grid gap-4">
+            <div className="grid min-w-0 max-w-full gap-4">
               {categoryBlocked ? (
                 <p className="border border-line bg-ivory px-3 py-3 text-sm text-ink" role="status">
                   {earlyBirdIneligibleMessage}
                 </p>
               ) : selected ? (
-                <article className="border border-line bg-ivory p-4">
+                <article className="min-w-0 max-w-full border border-line bg-ivory p-4">
                   <p className="text-sm text-slate">Registration fee</p>
-                  <p className="mt-1 font-serif text-2xl text-navy">Early Bird: {formatInrFromPaise(selected.pricePaise)}</p>
-                  <p className="mt-2 text-sm text-slate">{selected.description}</p>
+                  <p className="mt-1 break-words font-serif text-2xl text-navy">Early Bird: {formatInrFromPaise(selected.pricePaise)}</p>
+                  <p className="mt-2 break-words text-sm text-slate">{selected.description}</p>
                 </article>
               ) : (
                 <p className="text-sm text-slate">No registration window is open.</p>
@@ -841,7 +841,7 @@ export function RegistrationWizard({
               ) : null}
               <button
                 type="button"
-                className="register-next btn min-h-12 w-full text-base"
+                className="register-next btn min-h-12 w-full max-w-full text-base"
                 disabled={!selected || categoryBlocked}
                 onClick={() => { setDirty(true); if (selected && !categoryBlocked) openNext(2) }}
               >
@@ -854,10 +854,10 @@ export function RegistrationWizard({
       {reached >= 3 && selected && !categoryBlocked ? (
         <StepSection id={3} title="Consent" open={active === 3} summary={consentReady ? "Policies accepted." : "Policies still need to be accepted."} onEdit={active === 3 ? undefined : () => editStep(3)}>
           {active === 3 ? (
-            <div className="grid gap-4">
-              <div className="border border-line bg-ivory p-4">
-                <p>{details.fullName} · {details.email}</p>
-                <p className="mt-2">{participantRoleLabel(details.participantRole ?? "")} · {details.club}</p>
+            <div className="grid min-w-0 max-w-full gap-4">
+              <div className="min-w-0 max-w-full border border-line bg-ivory p-4">
+                <p className="break-words">{details.fullName} · {details.email}</p>
+                <p className="mt-2 break-words">{participantRoleLabel(details.participantRole ?? "")} · {details.club}</p>
                 <PriceBreakdown
                   name="Early Bird"
                   pricePaise={selected.pricePaise}
@@ -887,7 +887,7 @@ export function RegistrationWizard({
           onEdit={active === 4 ? undefined : () => editStep(4)}
         >
           {active === 4 ? (
-            <div className="grid gap-4">
+            <div className="grid min-w-0 max-w-full gap-4">
               {paymentTestMode ? (
                 <p className="border border-cranberry bg-cranberry px-4 py-3 text-sm font-semibold tracking-[0.12em] text-white uppercase" role="status">
                   Test mode — payments here are not real settlement
@@ -904,7 +904,7 @@ export function RegistrationWizard({
               <p className="text-sm text-slate">Your seat is confirmed once your payment is verified. A message on your screen or in your banking app is not a confirmation on its own.</p>
               {applied ? <p className="text-sm text-slate">{applied.name} applied. {formatInrFromPaise(applied.discountPaise)} is taken off the open fee.</p> : null}
               <CopyRow label="Amount to pay" value={formatInrFromPaise(payablePaise)} />
-              <div className="grid gap-4 border border-line bg-paper px-4 py-4">
+              <div className="grid min-w-0 max-w-full gap-4 border border-line bg-paper px-4 py-4">
                 <p className="font-semibold text-ink">Pay by bank transfer</p>
                 <ol className="grid gap-2 text-sm text-ink">
                   <li>1. Transfer {formatInrFromPaise(payablePaise)} to the district account.</li>
@@ -954,15 +954,18 @@ export function RegistrationWizard({
 
 function StepSection({ id, title, open, summary, onEdit, children }: { id: number; title: string; open: boolean; summary: string; onEdit?: () => void; children: React.ReactNode }) {
   return (
-    <section id={`register-step-${id}`} className={`scroll-mt-28 ${open ? "bg-transparent" : "hidden border border-line bg-paper lg:block"}`}>
-      <div className={`flex items-center justify-between gap-3 ${open ? "pb-1" : "border-b border-line px-4 py-3"}`}>
+    <section
+      id={`register-step-${id}`}
+      className={`min-w-0 max-w-full scroll-mt-28 overflow-hidden ${open ? "bg-transparent" : "hidden border border-line bg-paper lg:block"}`}
+    >
+      <div className={`flex min-w-0 items-start justify-between gap-3 ${open ? "pb-1" : "border-b border-line px-4 py-3"}`}>
         {onEdit ? (
-          <button type="button" className="min-h-11 flex-1 text-left" onClick={onEdit}>
-            <span className="font-serif text-2xl text-navy">0{id} {title}</span>
+          <button type="button" className="min-h-11 min-w-0 flex-1 overflow-hidden text-left" onClick={onEdit}>
+            <span className="block font-serif text-2xl text-navy">0{id} {title}</span>
             <span className="mt-1 block truncate text-sm text-slate">{summary}</span>
           </button>
         ) : (
-          <h2 className="font-serif text-3xl text-navy lg:text-2xl lg:text-gold">{title}</h2>
+          <h2 className="min-w-0 font-serif text-3xl text-navy lg:text-2xl lg:text-gold">{title}</h2>
         )}
         {onEdit ? (
           <button type="button" className="min-h-11 shrink-0 px-3 text-sm underline decoration-gold" onClick={onEdit}>
@@ -970,7 +973,7 @@ function StepSection({ id, title, open, summary, onEdit, children }: { id: numbe
           </button>
         ) : null}
       </div>
-      {open ? <div className="pt-2 lg:p-4">{children}</div> : null}
+      {open ? <div className="min-w-0 max-w-full pt-2 lg:p-4">{children}</div> : null}
     </section>
   )
 }
@@ -993,12 +996,12 @@ function CouponField({
   onClear: () => void
 }) {
   return (
-    <div className="grid gap-3 border border-line bg-paper p-4">
-      <div>
+    <div className="grid min-w-0 max-w-full gap-3 border border-line bg-paper p-4">
+      <div className="min-w-0">
         <p className="text-sm font-semibold text-navy">Coupon code</p>
         <p className="mt-1 text-sm text-slate">Optional. Leave this blank unless you have an offer code.</p>
       </div>
-      <div className="flex flex-col gap-2 sm:flex-row">
+      <div className="flex min-w-0 flex-col gap-2 sm:flex-row">
         <input
           value={value}
           onChange={(event) => onChange(event.target.value)}
@@ -1006,9 +1009,9 @@ function CouponField({
           autoCorrect="off"
           spellCheck={false}
           aria-label="Coupon code"
-          className="min-h-12 w-full border border-line bg-ivory px-3 py-3"
+          className="min-h-12 min-w-0 w-full border border-line bg-ivory px-3 py-3"
         />
-        <button type="button" className="inline-flex min-h-12 items-center justify-center border border-navy px-5 font-semibold" disabled={pending} onClick={onApply}>
+        <button type="button" className="inline-flex min-h-12 shrink-0 items-center justify-center border border-navy px-5 font-semibold" disabled={pending} onClick={onApply}>
           {pending ? "Checking…" : "Apply"}
         </button>
       </div>
@@ -1036,13 +1039,13 @@ function newIdempotencyKey() {
 
 function PriceBreakdown({ name, pricePaise, discountPaise, payablePaise, council }: { name: string; pricePaise: number; discountPaise: number; payablePaise: number; council: boolean }) {
   return (
-    <div className="grid gap-2 border border-line bg-paper p-4 text-sm">
+    <div className="grid min-w-0 max-w-full gap-2 border border-line bg-paper p-4 text-sm">
       {council ? <p className="text-slate">Council registration uses the Early Bird fee, shown here as the amount to transfer.</p> : null}
-      <dl className="grid gap-2">
-      <div className="flex justify-between gap-4"><dt>Slab</dt><dd>{name}</dd></div>
-      <div className="flex justify-between gap-4"><dt>Fee</dt><dd>{formatInrFromPaise(pricePaise)}</dd></div>
-      <div className="flex justify-between gap-4"><dt>Discount</dt><dd>{discountPaise > 0 ? formatInrFromPaise(discountPaise) : "None"}</dd></div>
-      <div className="flex justify-between gap-4 font-semibold"><dt>Amount to transfer</dt><dd>{formatInrFromPaise(payablePaise)}</dd></div>
+      <dl className="grid min-w-0 gap-2">
+      <div className="flex min-w-0 justify-between gap-4"><dt className="shrink-0">Slab</dt><dd className="min-w-0 break-words text-right">{name}</dd></div>
+      <div className="flex min-w-0 justify-between gap-4"><dt className="shrink-0">Fee</dt><dd className="min-w-0 text-right">{formatInrFromPaise(pricePaise)}</dd></div>
+      <div className="flex min-w-0 justify-between gap-4"><dt className="shrink-0">Discount</dt><dd className="min-w-0 text-right">{discountPaise > 0 ? formatInrFromPaise(discountPaise) : "None"}</dd></div>
+      <div className="flex min-w-0 justify-between gap-4 font-semibold"><dt className="shrink-0">Amount to transfer</dt><dd className="min-w-0 text-right">{formatInrFromPaise(payablePaise)}</dd></div>
       </dl>
     </div>
   )
@@ -1068,8 +1071,11 @@ function CopyButton({ value }: { value: string }) {
 
 function CopyRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-center justify-between gap-3 border border-line bg-ivory px-4 py-2">
-      <p><span className="text-sm text-slate">{label}</span><span className="mt-1 block font-semibold">{value}</span></p>
+    <div className="flex min-w-0 items-start justify-between gap-3 border border-line bg-ivory px-4 py-2">
+      <p className="min-w-0 flex-1 overflow-hidden">
+        <span className="text-sm text-slate">{label}</span>
+        <span className="mt-1 block break-words font-semibold">{value}</span>
+      </p>
       <CopyButton value={value} />
     </div>
   )
@@ -1153,7 +1159,7 @@ function FileField({ field, label, hint, file, error, imagesOnly = false, disabl
       <FieldNote message={localError || error} />
       <span className="text-slate">{hint}{imagesOnly ? " Use your camera or photo library. Images are reduced toward 1.5 MB." : " Use your camera or photo library. Images are reduced toward 1.5 MB. PDF is allowed up to 5 MB."}</span>
       {file ? (
-        <button type="button" className="min-h-11 text-left underline" onClick={() => { onChange(null); setProgress(null); if (inputRef.current) inputRef.current.value = "" }}>
+        <button type="button" className="min-h-11 max-w-full truncate text-left underline" onClick={() => { onChange(null); setProgress(null); if (inputRef.current) inputRef.current.value = "" }}>
           Remove {file.name}
         </button>
       ) : null}
@@ -1206,9 +1212,9 @@ function documentNote(file: File | null) {
 
 function Check({ label, checked, onChange, href }: { label: string; checked: boolean; onChange: (value: boolean) => void; href: string }) {
   return (
-    <label className="flex min-h-12 items-center gap-3 border border-line bg-paper px-3 text-base">
-      <input type="checkbox" style={{ width: "1.25rem", height: "1.25rem", minHeight: "1.25rem", accentColor: "#0c1424" }} checked={checked} onChange={(event) => onChange(event.target.checked)} />
-      <span>{label} <a className="underline decoration-gold" href={href} target="_blank" rel="noopener noreferrer">Read</a></span>
+    <label className="flex min-h-12 min-w-0 max-w-full items-start gap-3 border border-line bg-paper px-3 py-3 text-base">
+      <input type="checkbox" className="mt-0.5 shrink-0" style={{ width: "1.25rem", height: "1.25rem", minHeight: "1.25rem", accentColor: "#0c1424" }} checked={checked} onChange={(event) => onChange(event.target.checked)} />
+      <span className="min-w-0 flex-1 break-words">{label} <a className="underline decoration-gold" href={href} target="_blank" rel="noopener noreferrer">Read</a></span>
     </label>
   )
 }
