@@ -1,8 +1,11 @@
-/** Queue trigger kept for reference; late-window form queue is disabled. */
+/** Seats left at which the form queue starts (Early Bird late window). */
 export const REGISTRATION_QUEUE_TRIGGER_REMAINING = 3
 
-/** How long an admitted form session may keep the form before the hold expires. */
-export const REGISTRATION_HOLD_MINUTES = 12
+/** How long an admitted form session may keep the form (no renew on poll). */
+export const REGISTRATION_HOLD_MINUTES = 5
+
+/** Drop waiting/admitted rows if no visible-tab heartbeat arrives within this window. */
+export const REGISTRATION_HEARTBEAT_STALE_SECONDS = 45
 
 export type RegistrationAccessMode = "open" | "queue" | "full"
 
@@ -19,8 +22,8 @@ export function registrationAccessMode(args: {
   const remaining = seatsRemaining(args.quantityLimit, args.seatsHeld)
   if (remaining === null) return "open"
   if (remaining <= 0) return "full"
-  // Form queue disabled: abandoned waiting holds were blocking the last seats.
-  // Capacity is still hard-enforced at checkout under slab row locks.
+  const trigger = args.queueTriggerRemaining ?? REGISTRATION_QUEUE_TRIGGER_REMAINING
+  if (remaining <= trigger) return "queue"
   return "open"
 }
 

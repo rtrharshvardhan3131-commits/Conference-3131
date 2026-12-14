@@ -37,7 +37,11 @@ function asSnapshot(data: Record<string, unknown> | null): RegistrationAccessSna
   }
 }
 
-export async function claimRegistrationAccess(sessionKey: string, slabId?: string | null): Promise<RegistrationAccessSnapshot> {
+export async function claimRegistrationAccess(
+  sessionKey: string,
+  slabId?: string | null,
+  heartbeat = false,
+): Promise<RegistrationAccessSnapshot> {
   if (!isSupabaseConfigured()) {
     return {
       mode: "closed",
@@ -57,6 +61,7 @@ export async function claimRegistrationAccess(sessionKey: string, slabId?: strin
   const { data, error } = await admin.rpc("claim_registration_access", {
     p_session_key: sessionKey,
     p_slab_id: slabId || null,
+    p_heartbeat: heartbeat === true,
   })
   if (error) {
     logServerError("registration_access", error)

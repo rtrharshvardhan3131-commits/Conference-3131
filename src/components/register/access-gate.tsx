@@ -18,6 +18,19 @@ function ensureSessionKey(): string {
   }
 }
 
+function tabIsVisible(): boolean {
+  if (typeof document === "undefined") return false
+  return document.visibilityState === "visible"
+}
+
+function pollDelay(mode: RegistrationAccessSnapshot["mode"], heartbeat: boolean): number {
+  if (!heartbeat) return 15000
+  if (mode === "queued") return 2500
+  if (mode === "admitted") return 12000
+  if (mode === "open") return 30000
+  return 8000
+}
+
 export function RegistrationAccessGate({
   children,
 }: {
@@ -34,13 +47,16 @@ export function RegistrationAccessGate({
     if (!sessionKey) return
     let cancelled = false
     let timer: ReturnType<typeof setTimeout> | undefined
+    let inFlight = false
 
-    async function poll() {
+    async function poll(forceHeartbeat?: boolean) {
+      if (cancelled || inFlight) return
+      inFlight = true
+      const heartbeat = forceHeartbeat === true || tabIsVisible()
       try {
-        const next = await requestRegistrationAccess({ sessionKey })
+        const next = await requestRegistrationAccess({ sessionKey, heartbeat })
         if (cancelled) return
         setAccess((previous) => {
-          // Keep a working open/admitted gate if a poll returns a transient closed error.
           if (
             previous &&
             (previous.mode === "open" || previous.mode === "admitted") &&
@@ -51,19 +67,33 @@ export function RegistrationAccessGate({
           }
           return next
         })
-        const delay =
-          next.mode === "queued" ? 2500 : next.mode === "admitted" ? 20000 : next.mode === "open" ? 30000 : 8000
-        timer = setTimeout(poll, delay)
+        timer = setTimeout(() => {
+          void poll()
+        }, pollDelay(next.mode, heartbeat))
       } catch {
         if (cancelled) return
-        timer = setTimeout(poll, 5000)
+        timer = setTimeout(() => {
+          void poll()
+        }, 5000)
+      } finally {
+        inFlight = false
       }
     }
 
-    void poll()
+    function onVisibility() {
+      if (timer) clearTimeout(timer)
+      void poll(tabIsVisible())
+    }
+
+    void poll(true)
+    document.addEventListener("visibilitychange", onVisibility)
+    window.addEventListener("focus", onVisibility)
+
     return () => {
       cancelled = true
       if (timer) clearTimeout(timer)
+      document.removeEventListener("visibilitychange", onVisibility)
+      window.removeEventListener("focus", onVisibility)
     }
   }, [sessionKey])
 
@@ -99,11 +129,13 @@ export function RegistrationAccessGate({
         <p className="mt-2 font-serif text-2xl md:text-3xl">You are in the registration queue</p>
         <p className="mt-3 text-sm text-ivory/80">
           {access.message ??
-            "Only a few Early Bird places remain. Stay on this page — the form opens when it is your turn so seats are not taken while you are still filling it in."}
+            "Only a few Early Bird places remain. Keep this tab visible — the form opens when it is your turn."}
         </p>
         <p className="mt-4 font-serif text-4xl text-gold">{access.position ?? "—"}</p>
         <p className="mt-1 text-sm text-ivory/70">Your place in the queue</p>
-        <p className="mt-4 text-xs text-ivory/60">This page refreshes automatically. Do not open registration in another tab.</p>
+        <p className="mt-4 text-xs text-ivory/60">
+          Stay on this tab. Background or closed tabs lose their place after about 45 seconds.
+        </p>
       </div>
     )
   }
@@ -112,7 +144,8 @@ export function RegistrationAccessGate({
     <>
       {access.mode === "admitted" && access.expiresAt ? (
         <div className="mb-4 border border-cranberry-bright/50 bg-[rgb(210_33_99_/_.14)] px-4 py-3 text-sm text-ivory">
-          Your form access is reserved for a short time. Complete registration before it expires.
+          Your form access is reserved for a few minutes. Keep this tab visible and complete registration before it
+          expires.
         </div>
       ) : null}
       {children({ ...access, sessionKey })}

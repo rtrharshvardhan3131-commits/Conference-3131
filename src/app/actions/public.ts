@@ -199,6 +199,7 @@ export async function beginCheckout(formData: FormData): Promise<{ ok: true; dat
 export async function requestRegistrationAccess(input: {
   sessionKey: string
   slabId?: string
+  heartbeat?: boolean
 }): Promise<RegistrationAccessSnapshot> {
   try {
     const key = input.sessionKey?.trim()
@@ -221,7 +222,7 @@ export async function requestRegistrationAccess(input: {
       const headerStore = await headers()
       await limit("register_access", clientAddress(headerStore), 40)
     }
-    return await claimRegistrationAccess(key, input.slabId)
+    return await claimRegistrationAccess(key, input.slabId, input.heartbeat === true)
   } catch (error) {
     logServerError("registration_access", error)
     return {
