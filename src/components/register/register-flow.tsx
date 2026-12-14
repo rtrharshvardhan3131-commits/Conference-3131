@@ -40,6 +40,9 @@ export function RegisterFlow({
           earlyBirdIneligibleMessage={earlyBirdIneligibleMessage}
           paymentTestMode={paymentTestMode}
           accessToken={access.accessToken ?? ""}
+          sessionKey={access.sessionKey}
+          accessMode={access.mode}
+          accessExpiresAt={access.expiresAt}
         />
       )}
     </RegistrationAccessGate>

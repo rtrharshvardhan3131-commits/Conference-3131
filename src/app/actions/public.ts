@@ -10,7 +10,12 @@ import { sendEnquiryAcknowledgement } from "@/server/email"
 import { setRegistrationAccess } from "@/server/access-cookie"
 import { checkoutErrorMessage, previewRegistrationCoupon, startCheckout, type CheckoutStart } from "@/server/checkout"
 import { readPhotographUpload, readRegistrationUpload } from "@/server/registration-documents"
-import { claimRegistrationAccess, type RegistrationAccessSnapshot } from "@/server/registration-access"
+import {
+  beginRegistrationCheckout,
+  claimRegistrationAccess,
+  leaveRegistrationCheckout,
+  type RegistrationAccessSnapshot,
+} from "@/server/registration-access"
 import { getActor } from "@/server/session"
 import { getCachedPublicSite } from "@/server/content"
 import { logServerError, publicError } from "@/server/errors"
@@ -220,11 +225,13 @@ export async function requestRegistrationAccess(input: {
     }
     if (isSupabaseConfigured()) {
       const headerStore = await headers()
-      await limit("register_access", clientAddress(headerStore), 40)
+      // Queue heartbeats poll every ~2.5s; allow a sustained wait without false "unavailable".
+      await limit("register_access", clientAddress(headerStore), 360)
     }
     return await claimRegistrationAccess(key, input.slabId, input.heartbeat === true)
   } catch (error) {
     logServerError("registration_access", error)
+    const rateLimited = error instanceof Error && /APP:rate_limited/.test(error.message)
     return {
       mode: "closed",
       slabId: null,
@@ -236,7 +243,99 @@ export async function requestRegistrationAccess(input: {
       accessToken: null,
       expiresAt: null,
       position: null,
-      message: "Registration access could not be checked. Refresh and try again.",
+      message: rateLimited
+        ? "Registration access could not be checked. Refresh and try again."
+        : "Registration access could not be checked. Refresh and try again.",
+    }
+  }
+}
+
+export async function startRegistrationCheckout(input: {
+  sessionKey: string
+  accessToken: string
+}): Promise<RegistrationAccessSnapshot> {
+  try {
+    const key = input.sessionKey?.trim()
+    const token = input.accessToken?.trim()
+    if (!key || !/^[0-9a-f-]{36}$/i.test(key) || !token || !/^[0-9a-f-]{36}$/i.test(token)) {
+      return {
+        mode: "queued",
+        slabId: null,
+        slabName: null,
+        quantityLimit: null,
+        seatsHeld: null,
+        remaining: null,
+        requiresToken: true,
+        accessToken: null,
+        expiresAt: null,
+        position: null,
+        message: "Refresh the page and try again.",
+      }
+    }
+    if (isSupabaseConfigured()) {
+      const headerStore = await headers()
+      await limit("register_checkout", clientAddress(headerStore), 20)
+    }
+    return await beginRegistrationCheckout(key, token)
+  } catch (error) {
+    logServerError("registration_checkout_begin", error)
+    return {
+      mode: "queued",
+      slabId: null,
+      slabName: null,
+      quantityLimit: null,
+      seatsHeld: null,
+      remaining: null,
+      requiresToken: true,
+      accessToken: null,
+      expiresAt: null,
+      position: null,
+      message: "Your payment hold could not be started. Refresh and try again.",
+    }
+  }
+}
+
+export async function endRegistrationCheckout(input: {
+  sessionKey: string
+  accessToken: string
+}): Promise<RegistrationAccessSnapshot> {
+  try {
+    const key = input.sessionKey?.trim()
+    const token = input.accessToken?.trim()
+    if (!key || !/^[0-9a-f-]{36}$/i.test(key) || !token || !/^[0-9a-f-]{36}$/i.test(token)) {
+      return {
+        mode: "queued",
+        slabId: null,
+        slabName: null,
+        quantityLimit: null,
+        seatsHeld: null,
+        remaining: null,
+        requiresToken: true,
+        accessToken: null,
+        expiresAt: null,
+        position: null,
+        message: "Refresh the page and try again.",
+      }
+    }
+    if (isSupabaseConfigured()) {
+      const headerStore = await headers()
+      await limit("register_checkout", clientAddress(headerStore), 20)
+    }
+    return await leaveRegistrationCheckout(key, token)
+  } catch (error) {
+    logServerError("registration_checkout_leave", error)
+    return {
+      mode: "queued",
+      slabId: null,
+      slabName: null,
+      quantityLimit: null,
+      seatsHeld: null,
+      remaining: null,
+      requiresToken: true,
+      accessToken: null,
+      expiresAt: null,
+      position: null,
+      message: "Your form access expired. Refresh and try again.",
     }
   }
 }

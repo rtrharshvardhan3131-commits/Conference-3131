@@ -6,7 +6,14 @@
 import { useEffect, useRef, useState } from "react"
 import { useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { beginCheckout, lookupDistrictMember, previewCoupon } from "@/app/actions/public"
+import {
+  beginCheckout,
+  endRegistrationCheckout,
+  lookupDistrictMember,
+  previewCoupon,
+  startRegistrationCheckout,
+} from "@/app/actions/public"
+import { formatCheckoutCountdown } from "@/domain/registration-access"
 import { Toast } from "@/components/ui/toast"
 import { ClubCombobox } from "@/components/register/club-combobox"
 import { prepareUpload } from "@/components/register/prepare-upload"
@@ -36,6 +43,9 @@ export function RegistrationWizard({
   earlyBirdIneligibleMessage = DEFAULT_EARLY_BIRD_INELIGIBLE_MESSAGE,
   paymentTestMode = false,
   accessToken = "",
+  sessionKey = "",
+  accessMode = "open",
+  accessExpiresAt = null,
 }: {
   slabs: PublicSlab[]
   registrationOpen: boolean
@@ -47,10 +57,77 @@ export function RegistrationWizard({
   earlyBirdIneligibleMessage?: string
   paymentTestMode?: boolean
   accessToken?: string
+  sessionKey?: string
+  accessMode?: "open" | "queue" | "queued" | "admitted" | "checkout" | "full" | "closed"
+  accessExpiresAt?: string | null
 }) {
   const [reached, setReached] = useState(1)
   const [active, setActive] = useState(1)
+  const [holdToken, setHoldToken] = useState(accessToken)
+  const [checkoutExpiresAt, setCheckoutExpiresAt] = useState<string | null>(
+    accessMode === "checkout" ? accessExpiresAt : null,
+  )
+  const [checkoutClock, setCheckoutClock] = useState("")
+  const [checkoutBusy, setCheckoutBusy] = useState(false)
+  const checkoutStarted = useRef(false)
   const skipScroll = useRef(true)
+
+  useEffect(() => {
+    if (accessToken) setHoldToken(accessToken)
+  }, [accessToken])
+
+  useEffect(() => {
+    if (accessMode === "checkout" && accessExpiresAt) {
+      setCheckoutExpiresAt(accessExpiresAt)
+      checkoutStarted.current = true
+    }
+  }, [accessMode, accessExpiresAt])
+
+  useEffect(() => {
+    if (active !== 4) {
+      if (checkoutStarted.current && sessionKey && holdToken) {
+        checkoutStarted.current = false
+        void endRegistrationCheckout({ sessionKey, accessToken: holdToken }).then((next) => {
+          if (next.accessToken) setHoldToken(next.accessToken)
+          setCheckoutExpiresAt(null)
+          setCheckoutClock("")
+        })
+      }
+      return
+    }
+    // Late-window queue only: open registration with no token needs no payment freeze.
+    if (!sessionKey || !holdToken || checkoutStarted.current || checkoutBusy) return
+    setCheckoutBusy(true)
+    void startRegistrationCheckout({ sessionKey, accessToken: holdToken })
+      .then((next) => {
+        if (next.mode === "checkout" && next.accessToken && next.expiresAt) {
+          checkoutStarted.current = true
+          setHoldToken(next.accessToken)
+          setCheckoutExpiresAt(next.expiresAt)
+          return
+        }
+        if (next.mode === "queued" || next.mode === "closed" || next.mode === "full") {
+          window.location.assign("/register")
+        }
+      })
+      .finally(() => setCheckoutBusy(false))
+  }, [active, sessionKey, holdToken, checkoutBusy])
+
+  useEffect(() => {
+    if (!checkoutExpiresAt || active !== 4) return
+    function tick() {
+      const label = formatCheckoutCountdown(checkoutExpiresAt)
+      setCheckoutClock(label)
+      if (label === "0:00") {
+        checkoutStarted.current = false
+        setCheckoutExpiresAt(null)
+        window.location.assign("/register")
+      }
+    }
+    tick()
+    const timer = window.setInterval(tick, 1000)
+    return () => window.clearInterval(timer)
+  }, [checkoutExpiresAt, active])
   const [slabId, setSlabId] = useState("")
   const [consent, setConsent] = useState({ terms: false, privacy: false, refunds: false, guidelines: false })
   const [message, setMessage] = useState("")
@@ -327,7 +404,8 @@ export function RegistrationWizard({
     body.set("manualReference", manualReference)
     body.set("couponCode", applied?.code ?? "")
     body.set("idempotencyKey", idempotencyKey)
-    if (accessToken) body.set("accessToken", accessToken)
+    const token = holdToken || accessToken
+    if (token) body.set("accessToken", token)
     if (governmentId) body.set("governmentId", governmentId)
     if (photograph) body.set("photograph", photograph)
     if (mode === "manual" && paymentProof) body.set("paymentProof", paymentProof)
@@ -813,6 +891,14 @@ export function RegistrationWizard({
                 <p className="border border-cranberry bg-cranberry px-4 py-3 text-sm font-semibold tracking-[0.12em] text-white uppercase" role="status">
                   Test mode — payments here are not real settlement
                 </p>
+              ) : null}
+              {checkoutExpiresAt ? (
+                <div className="border border-cranberry-bright/50 bg-[rgb(210_33_99_/_.10)] px-4 py-3 text-sm text-ink" role="status">
+                  <p className="font-semibold text-navy">Payment hold: {checkoutClock || formatCheckoutCountdown(checkoutExpiresAt)}</p>
+                  <p className="mt-1 text-slate">
+                    Your place is frozen while you pay in your banking app. Submit the screenshot before this timer ends, or you will return to the start of registration.
+                  </p>
+                </div>
               ) : null}
               <p className="text-sm text-slate">Your seat is confirmed once your payment is verified. A message on your screen or in your banking app is not a confirmation on its own.</p>
               {applied ? <p className="text-sm text-slate">{applied.name} applied. {formatInrFromPaise(applied.discountPaise)} is taken off the open fee.</p> : null}

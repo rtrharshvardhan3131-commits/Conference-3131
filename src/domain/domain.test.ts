@@ -129,7 +129,9 @@ describe("registration access mode", () => {
       registrationAccessMode,
       seatsRemaining,
       maxConcurrentFormHolds,
+      formatCheckoutCountdown,
       REGISTRATION_HOLD_MINUTES,
+      REGISTRATION_CHECKOUT_HOLD_MINUTES,
       REGISTRATION_HEARTBEAT_STALE_SECONDS,
     } = await import("@/domain/registration-access")
     expect(registrationAccessMode({ quantityLimit: 25, seatsHeld: 10 })).toBe("open")
@@ -140,7 +142,9 @@ describe("registration access mode", () => {
     expect(seatsRemaining(25, 22)).toBe(3)
     expect(maxConcurrentFormHolds(3)).toBe(3)
     expect(REGISTRATION_HOLD_MINUTES).toBe(5)
+    expect(REGISTRATION_CHECKOUT_HOLD_MINUTES).toBe(10)
     expect(REGISTRATION_HEARTBEAT_STALE_SECONDS).toBe(45)
+    expect(formatCheckoutCountdown("2026-12-15T00:10:00.000Z", Date.parse("2026-12-15T00:07:05.000Z"))).toBe("2:55")
     expect(registrationAccessMode({ quantityLimit: null, seatsHeld: 100 })).toBe("open")
   })
 

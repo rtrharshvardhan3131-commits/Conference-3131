@@ -24,6 +24,7 @@ function tabIsVisible(): boolean {
 }
 
 function pollDelay(mode: RegistrationAccessSnapshot["mode"], heartbeat: boolean): number {
+  if (mode === "checkout") return 10000
   if (!heartbeat) return 15000
   if (mode === "queued") return 2500
   if (mode === "admitted") return 12000
@@ -57,9 +58,9 @@ export function RegistrationAccessGate({
         const next = await requestRegistrationAccess({ sessionKey, heartbeat })
         if (cancelled) return
         setAccess((previous) => {
+          // Keep any working gate (including queued) across transient RPC/rate-limit blips.
           if (
             previous &&
-            (previous.mode === "open" || previous.mode === "admitted") &&
             next.mode === "closed" &&
             /could not be checked|refresh the page/i.test(next.message ?? "")
           ) {
@@ -69,7 +70,7 @@ export function RegistrationAccessGate({
         })
         timer = setTimeout(() => {
           void poll()
-        }, pollDelay(next.mode, heartbeat))
+        }, pollDelay(next.mode, heartbeat || next.mode === "checkout"))
       } catch {
         if (cancelled) return
         timer = setTimeout(() => {
@@ -144,8 +145,7 @@ export function RegistrationAccessGate({
     <>
       {access.mode === "admitted" && access.expiresAt ? (
         <div className="mb-4 border border-cranberry-bright/50 bg-[rgb(210_33_99_/_.14)] px-4 py-3 text-sm text-ivory">
-          Your form access is reserved for a few minutes. Keep this tab visible and complete registration before it
-          expires.
+          Your form access is reserved for a few minutes. Keep this tab visible until you reach payment.
         </div>
       ) : null}
       {children({ ...access, sessionKey })}

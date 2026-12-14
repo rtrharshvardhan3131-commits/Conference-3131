@@ -4,7 +4,7 @@ import { isSupabaseConfigured } from "@/lib/env"
 import { logServerError } from "@/server/errors"
 
 export type RegistrationAccessSnapshot = {
-  mode: "open" | "queue" | "queued" | "admitted" | "full" | "closed"
+  mode: "open" | "queue" | "queued" | "admitted" | "checkout" | "full" | "closed"
   slabId: string | null
   slabName: string | null
   quantityLimit: number | null
@@ -20,7 +20,7 @@ export type RegistrationAccessSnapshot = {
 function asSnapshot(data: Record<string, unknown> | null): RegistrationAccessSnapshot {
   const modeRaw = typeof data?.mode === "string" ? data.mode : "closed"
   const mode = (
-    ["open", "queue", "queued", "admitted", "full", "closed"].includes(modeRaw) ? modeRaw : "closed"
+    ["open", "queue", "queued", "admitted", "checkout", "full", "closed"].includes(modeRaw) ? modeRaw : "closed"
   ) as RegistrationAccessSnapshot["mode"]
   return {
     mode,
@@ -37,25 +37,38 @@ function asSnapshot(data: Record<string, unknown> | null): RegistrationAccessSna
   }
 }
 
+function closedSnapshot(message: string): RegistrationAccessSnapshot {
+  return {
+    mode: "closed",
+    slabId: null,
+    slabName: null,
+    quantityLimit: null,
+    seatsHeld: null,
+    remaining: null,
+    requiresToken: false,
+    accessToken: null,
+    expiresAt: null,
+    position: null,
+    message,
+  }
+}
+
+function publicSnapshot(snapshot: RegistrationAccessSnapshot): RegistrationAccessSnapshot {
+  return {
+    ...snapshot,
+    quantityLimit: null,
+    seatsHeld: null,
+    remaining: null,
+  }
+}
+
 export async function claimRegistrationAccess(
   sessionKey: string,
   slabId?: string | null,
   heartbeat = false,
 ): Promise<RegistrationAccessSnapshot> {
   if (!isSupabaseConfigured()) {
-    return {
-      mode: "closed",
-      slabId: null,
-      slabName: null,
-      quantityLimit: null,
-      seatsHeld: null,
-      remaining: null,
-      requiresToken: false,
-      accessToken: null,
-      expiresAt: null,
-      position: null,
-      message: "Registration is not connected yet.",
-    }
+    return closedSnapshot("Registration is not connected yet.")
   }
   const admin = createAdminClient()
   const { data, error } = await admin.rpc("claim_registration_access", {
@@ -65,26 +78,55 @@ export async function claimRegistrationAccess(
   })
   if (error) {
     logServerError("registration_access", error)
+    return closedSnapshot("Registration access could not be checked. Refresh and try again.")
+  }
+  return publicSnapshot(asSnapshot((data ?? null) as Record<string, unknown> | null))
+}
+
+export async function beginRegistrationCheckout(
+  sessionKey: string,
+  accessToken: string,
+): Promise<RegistrationAccessSnapshot> {
+  if (!isSupabaseConfigured()) {
+    return closedSnapshot("Registration is not connected yet.")
+  }
+  const admin = createAdminClient()
+  const { data, error } = await admin.rpc("begin_registration_checkout", {
+    p_session_key: sessionKey,
+    p_access_token: accessToken,
+  })
+  if (error) {
+    logServerError("registration_checkout_begin", error)
     return {
-      mode: "closed",
-      slabId: null,
-      slabName: null,
-      quantityLimit: null,
-      seatsHeld: null,
-      remaining: null,
-      requiresToken: false,
-      accessToken: null,
-      expiresAt: null,
-      position: null,
-      message: "Registration access could not be checked. Refresh and try again.",
+      ...closedSnapshot("Your payment hold expired. Refresh and rejoin the queue."),
+      mode: "queued",
+      requiresToken: true,
+      message: "Your payment hold expired. Refresh and rejoin the queue.",
     }
   }
-  const snapshot = asSnapshot((data ?? null) as Record<string, unknown> | null)
-  // Keep capacity numbers server-side only; public clients must not see remaining/sold counts.
-  return {
-    ...snapshot,
-    quantityLimit: null,
-    seatsHeld: null,
-    remaining: null,
+  return publicSnapshot(asSnapshot((data ?? null) as Record<string, unknown> | null))
+}
+
+export async function leaveRegistrationCheckout(
+  sessionKey: string,
+  accessToken: string,
+): Promise<RegistrationAccessSnapshot> {
+  if (!isSupabaseConfigured()) {
+    return closedSnapshot("Registration is not connected yet.")
   }
+  const admin = createAdminClient()
+  const { data, error } = await admin.rpc("leave_registration_checkout", {
+    p_session_key: sessionKey,
+    p_access_token: accessToken,
+  })
+  if (error) {
+    logServerError("registration_checkout_leave", error)
+    return {
+      ...closedSnapshot("Your form access expired. Refresh and try again."),
+      mode: "queued",
+      requiresToken: true,
+      message: "Your form access expired. Refresh and try again.",
+    }
+  }
+  return publicSnapshot(asSnapshot((data ?? null) as Record<string, unknown> | null))
 }
