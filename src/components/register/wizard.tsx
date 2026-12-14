@@ -115,8 +115,9 @@ export function RegistrationWizard({
 
   useEffect(() => {
     if (!checkoutExpiresAt || active !== 4) return
+    const expiresAt = checkoutExpiresAt
     function tick() {
-      const label = formatCheckoutCountdown(checkoutExpiresAt)
+      const label = formatCheckoutCountdown(expiresAt)
       setCheckoutClock(label)
       if (label === "0:00") {
         checkoutStarted.current = false

@@ -231,7 +231,6 @@ export async function requestRegistrationAccess(input: {
     return await claimRegistrationAccess(key, input.slabId, input.heartbeat === true)
   } catch (error) {
     logServerError("registration_access", error)
-    const rateLimited = error instanceof Error && /APP:rate_limited/.test(error.message)
     return {
       mode: "closed",
       slabId: null,
@@ -243,9 +242,7 @@ export async function requestRegistrationAccess(input: {
       accessToken: null,
       expiresAt: null,
       position: null,
-      message: rateLimited
-        ? "Registration access could not be checked. Refresh and try again."
-        : "Registration access could not be checked. Refresh and try again.",
+      message: "Registration access could not be checked. Refresh and try again.",
     }
   }
 }

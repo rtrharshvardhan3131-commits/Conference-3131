@@ -63,14 +63,14 @@ export function registrationCta(args: {
     quantitySold: number
     sortOrder: number
   }[]
-  now?: Date
+  now: Date
 }): PublicRegistrationCta {
   if (!args.registrationOpen) {
     return { accepting: false, label: "Registration opening soon" }
   }
   const open = activeSlabs(
     args.slabs.map((slab) => ({ ...slab, status: "published" as const })),
-    args.now ?? new Date(),
+    args.now,
   )
   if (open.length > 0) return { accepting: true, label: "Register now" }
   return { accepting: false, label: "Next slab opening soon" }
@@ -86,9 +86,8 @@ export function publicSlabCardState(
     quantityLimit: number | null
     quantitySold: number
   },
-  args: { registrationOpen: boolean; now?: Date },
+  args: { registrationOpen: boolean; now: Date },
 ): PublicSlabCardState {
-  const now = args.now ?? new Date()
   if (
     isSlabPurchasable(
       {
@@ -104,7 +103,7 @@ export function publicSlabCardState(
         sortOrder: 0,
         status: "published",
       },
-      now,
+      args.now,
     ) &&
     args.registrationOpen
   ) {
@@ -112,6 +111,6 @@ export function publicSlabCardState(
   }
   if (slab.quantityLimit !== null && slab.quantitySold >= slab.quantityLimit) return "closed"
   const start = new Date(slab.startsAt).getTime()
-  if (!Number.isNaN(start) && now.getTime() < start) return "soon"
+  if (!Number.isNaN(start) && args.now.getTime() < start) return "soon"
   return "closed"
 }

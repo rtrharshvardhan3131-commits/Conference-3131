@@ -1,4 +1,5 @@
 import { Suspense } from "react"
+import { connection } from "next/server"
 import { AccountLink } from "@/components/public/account-link"
 import { RegisterBar } from "@/components/public/register-bar"
 import { SiteFooter } from "@/components/public/site-footer"
@@ -8,6 +9,7 @@ import { registrationCta } from "@/domain/slabs"
 import { getCachedPublicSite } from "@/server/content"
 
 export default async function PublicLayout({ children }: { children: React.ReactNode }) {
+  await connection()
   const site = await getCachedPublicSite()
   const showSpeakers = site.speakers.length > 0
   const showVenue = site.venue.status === "published" && Boolean(site.venue.name)
@@ -15,6 +17,7 @@ export default async function PublicLayout({ children }: { children: React.React
   const cta = registrationCta({
     registrationOpen: site.event.registrationOpen,
     slabs: site.slabs,
+    now: new Date(),
   })
 
   return (

@@ -220,12 +220,12 @@ export async function getCachedPublicSite(): Promise<PublicSite> {
   cacheTag("site-content")
   try {
     const site = await loadSite()
-    // Keep Early Bird sell-out CTAs fresh without hammering the DB.
-    cacheLife("seconds")
+    // Minutes keeps prerender deterministic; seat-aware CTAs still refresh often enough.
+    cacheLife("minutes")
     return site
   } catch (error) {
     logServerError("public_site", error)
-    cacheLife("seconds")
+    cacheLife("minutes")
     return { ...initialSite, unavailable: true }
   }
 }

@@ -21,6 +21,8 @@ export const metadata: Metadata = {
 }
 
 export default async function HomePage() {
+  await connection()
+  const now = new Date()
   const site = await getCachedPublicSite()
   const publishedSponsors = site.sponsorTiers.filter((tier) => tier.sponsors.length > 0)
   const venuePublished = site.venue.status === "published" && Boolean(site.venue.name)
@@ -29,6 +31,7 @@ export default async function HomePage() {
   const cta = registrationCta({
     registrationOpen: site.event.registrationOpen,
     slabs: site.slabs,
+    now,
   })
 
   return (
