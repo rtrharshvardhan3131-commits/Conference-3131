@@ -14,6 +14,7 @@ export function RegisterFlow({
   policyVersion,
   paymentReviewNote,
   earlyBirdIneligibleMessage,
+  hostCouncilRegistrationOpen = false,
   paymentTestMode = false,
 }: {
   slabs: PublicSlab[]
@@ -24,6 +25,7 @@ export function RegisterFlow({
   policyVersion: string
   paymentReviewNote: string
   earlyBirdIneligibleMessage?: string
+  hostCouncilRegistrationOpen?: boolean
   paymentTestMode?: boolean
 }) {
   return (
@@ -38,6 +40,7 @@ export function RegisterFlow({
           policyVersion={policyVersion}
           paymentReviewNote={paymentReviewNote}
           earlyBirdIneligibleMessage={earlyBirdIneligibleMessage}
+          hostCouncilRegistrationOpen={hostCouncilRegistrationOpen}
           paymentTestMode={paymentTestMode}
           accessToken={access.accessToken ?? ""}
           sessionKey={access.sessionKey}

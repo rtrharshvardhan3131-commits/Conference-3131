@@ -52,6 +52,7 @@ async function RegisterBody() {
               policyVersion={site.event.policyVersion}
               paymentReviewNote={site.event.paymentReviewNote}
               earlyBirdIneligibleMessage={site.event.earlyBirdIneligibleMessage}
+              hostCouncilRegistrationOpen={site.event.hostCouncilRegistrationOpen}
               paymentTestMode={false}
             />
           ) : (

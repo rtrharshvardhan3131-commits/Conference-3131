@@ -2,7 +2,7 @@ import "server-only"
 import { createHmac, timingSafeEqual } from "node:crypto"
 import { isCouncilPosition } from "@/domain/council-positions"
 import { couponCodeIsWellFormed, normalizeCouponCode, quoteCoupon, type StoredCoupon } from "@/domain/coupons"
-import { emailMatchesAllowlist, isEarlyBirdIneligible } from "@/domain/eligibility"
+import { emailMatchesAllowlist } from "@/domain/eligibility"
 import { fieldRequirementsMet, registrationDetailsSchema } from "@/domain/schemas"
 import type { FieldRequirements } from "@/domain/public-site"
 import { decidePaymentConfirmation } from "@/domain/payments"
@@ -155,9 +155,8 @@ export async function startCheckout(input: CheckoutInput): Promise<CheckoutStart
   const councilMember = details.councilMember
   const councilPosition = councilMember ? details.councilPosition : ""
   if (councilMember && !isCouncilPosition(councilPosition)) throw new Error("APP:council_position_required")
-  if (isEarlyBirdIneligible({ participantRole: details.participantRole, councilMember })) {
-    throw new Error("APP:early_bird_ineligible")
-  }
+  // Slab eligibility (Opening vs DRR Designate, host/council 24h) is enforced in
+  // create_pending_registration from role, club, and council flags.
   if (!input.consent.terms || !input.consent.privacy || !input.consent.refunds || !input.consent.guidelines) {
     throw new Error("APP:consent_required")
   }

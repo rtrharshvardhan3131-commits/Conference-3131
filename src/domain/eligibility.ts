@@ -3,9 +3,12 @@ import type { ParticipantRole } from "@/domain/participant-role"
 export const EARLY_BIRD_INELIGIBLE_CODE = "APP:early_bird_ineligible" as const
 
 export const DEFAULT_EARLY_BIRD_INELIGIBLE_MESSAGE =
-  "This Early Bird slab is not for DRR Designates or council members. Your registration will open separately."
+  "This registration category is not available for your role or club right now."
 
-/** Early Bird is closed to DRR Designates and district council members. */
+/**
+ * @deprecated Early Bird-era blanket ban. Prefer `resolveRegistrationOffer`.
+ * Kept for older copy/tests that still mention Early Bird.
+ */
 export function isEarlyBirdIneligible(input: {
   participantRole?: string | null
   councilMember?: boolean | null

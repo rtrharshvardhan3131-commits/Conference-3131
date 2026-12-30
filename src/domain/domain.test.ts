@@ -164,6 +164,91 @@ describe("registration access mode", () => {
   })
 })
 
+describe("opening / DRR registration offer", () => {
+  it("routes host clubs and council by manual switch, others until 100, DRR to the designate slab", async () => {
+    const { resolveRegistrationOffer } = await import("@/domain/registration-offer")
+    const now = new Date("2026-12-29T12:00:00+05:30")
+    const opening: RegistrationSlab = {
+      id: "opening",
+      name: "Opening",
+      description: "Opening",
+      benefits: [],
+      pricePaise: 199900,
+      startsAt: "2026-12-29T00:00:00+05:30",
+      endsAt: "2099-12-31T23:59:59+05:30",
+      quantityLimit: 100,
+      quantitySold: 10,
+      status: "published",
+      sortOrder: 10,
+    }
+    const drr: RegistrationSlab = {
+      id: "drr",
+      name: "DRR Designate",
+      description: "DRR",
+      benefits: [],
+      pricePaise: 450000,
+      startsAt: "2026-12-29T00:00:00+05:30",
+      endsAt: "2099-12-31T23:59:59+05:30",
+      quantityLimit: null,
+      quantitySold: 0,
+      status: "published",
+      sortOrder: 20,
+    }
+
+    const hostOpen = resolveRegistrationOffer({
+      slabs: [opening, drr],
+      now,
+      participantRole: "rotaractor",
+      councilMember: false,
+      club: "Rotaract Club of Bavdhan Pioneers",
+      hostCouncilRegistrationOpen: true,
+    })
+    expect(hostOpen.ok).toBe(true)
+    if (hostOpen.ok) expect(hostOpen.slab.id).toBe("opening")
+
+    const councilClosed = resolveRegistrationOffer({
+      slabs: [opening, drr],
+      now,
+      participantRole: "rotaractor",
+      councilMember: true,
+      club: "Rotaract Club of Pune Aurora",
+      hostCouncilRegistrationOpen: false,
+    })
+    expect(councilClosed.ok).toBe(false)
+
+    const general = resolveRegistrationOffer({
+      slabs: [opening, drr],
+      now,
+      participantRole: "rotaractor",
+      councilMember: false,
+      club: "Rotaract Club of Pune Aurora",
+      hostCouncilRegistrationOpen: false,
+    })
+    expect(general.ok).toBe(true)
+    if (general.ok) expect(general.slab.pricePaise).toBe(199900)
+
+    const designate = resolveRegistrationOffer({
+      slabs: [opening, drr],
+      now,
+      participantRole: "drr_designate",
+      councilMember: false,
+      club: "Rotaract Club of Pune Aurora",
+      hostCouncilRegistrationOpen: false,
+    })
+    expect(designate.ok).toBe(true)
+    if (designate.ok) expect(designate.slab.pricePaise).toBe(450000)
+
+    const full = resolveRegistrationOffer({
+      slabs: [{ ...opening, quantitySold: 100 }, drr],
+      now,
+      participantRole: "rotaractor",
+      club: "Rotaract Club of Pune Aurora",
+      hostCouncilRegistrationOpen: false,
+    })
+    expect(full.ok).toBe(false)
+  })
+})
+
 describe("early bird eligibility", () => {
   it("blocks DRR Designates and council members", () => {
     expect(isEarlyBirdIneligible({ participantRole: "rotaractor", councilMember: false })).toBe(false)

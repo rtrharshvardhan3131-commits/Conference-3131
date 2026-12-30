@@ -109,6 +109,7 @@ async function loadSite(): Promise<PublicSite> {
       earlyBirdIneligibleMessage:
         settings.data.early_bird_ineligible_message ||
         initialSite.event.earlyBirdIneligibleMessage,
+      hostCouncilRegistrationOpen: settings.data.host_council_registration_open === true,
       testEmailAllowlist: settings.data.test_email_allowlist || "",
       hostClubName: settings.data.host_club_name || null,
       hostClubLogoUrl: settings.data.host_club_logo_url || null,

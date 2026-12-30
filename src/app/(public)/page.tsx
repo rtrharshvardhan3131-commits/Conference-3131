@@ -9,6 +9,7 @@ import { HostClubsSection } from "@/components/public/host-clubs"
 import { showSocialProof } from "@/domain/experience"
 import { formatInrFromPaise } from "@/domain/money"
 import type { PublicSlab, PublicSite } from "@/domain/public-site"
+import { findOpeningSlab, isOpeningSlab } from "@/domain/registration-offer"
 import { activeSlabs, isEarlyBirdSlab, isPreEarlyBirdSlab, publicSlabCardState, registrationCta } from "@/domain/slabs"
 import { appUrl } from "@/lib/env"
 import { formatEventRange } from "@/lib/format"
@@ -237,28 +238,31 @@ async function EarlyBirdTile({ slabs, registrationOpen }: { slabs: PublicSlab[];
   const now = new Date()
   const preEarly = slabs.find((slab) => isPreEarlyBirdSlab(slab))
   const earlyBird = slabs.find((slab) => isEarlyBirdSlab(slab))
+  const opening = findOpeningSlab(slabs)
   const open = registrationOpen
     ? activeSlabs(
         slabs.map((slab) => ({ ...slab, status: "published" as const })),
         now,
-      )[0]
+      ).find((slab) => isOpeningSlab(slab) || isEarlyBirdSlab(slab))
     : null
-  const earlyState = earlyBird
-    ? publicSlabCardState(earlyBird, { registrationOpen, now })
-    : registrationOpen
-      ? "soon"
-      : "soon"
-  const current = open ?? earlyBird
-  const priceLabel = current ? formatInrFromPaise(current.pricePaise) : formatInrFromPaise(149900)
+  const featured = opening ?? earlyBird
+  const featuredState = featured
+    ? publicSlabCardState(featured, { registrationOpen, now })
+    : "soon"
+  const priceLabel = featured ? formatInrFromPaise(featured.pricePaise) : formatInrFromPaise(199900)
   const preEarlyPrice = formatInrFromPaise(preEarly?.pricePaise ?? 119900)
 
-  if (earlyState === "open" && open) {
+  if (featuredState === "open" && open) {
     return (
       <article className="flex flex-col justify-end bg-cranberry p-5 text-white">
         <p className="text-[0.68rem] font-semibold tracking-[0.18em] text-white/85 uppercase">Open now</p>
         <p className="mt-2 font-serif text-2xl leading-tight">{open.name}</p>
         <p className="mt-2 font-serif text-xl">{formatInrFromPaise(open.pricePaise)}</p>
-        <p className="mt-1 text-sm text-white/80">Pre Early Bird closed at {preEarlyPrice}</p>
+        <p className="mt-1 text-sm text-white/80">
+          {isOpeningSlab(open)
+            ? "Open for Rotaractors and Rotarians until 100 places."
+            : `Pre Early Bird closed at ${preEarlyPrice}`}
+        </p>
         <Link href="/register" className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold underline decoration-ivory underline-offset-4">
           Register now
         </Link>
@@ -266,25 +270,25 @@ async function EarlyBirdTile({ slabs, registrationOpen }: { slabs: PublicSlab[];
     )
   }
 
-  if (earlyState === "closed") {
+  if (featuredState === "closed") {
     return (
       <article className="panel flex flex-col justify-end p-5">
-        <p className="eyebrow">Early Bird</p>
-        <p className="mt-2 font-serif text-2xl text-ivory">{earlyBird?.name ?? "Early Bird"}</p>
+        <p className="eyebrow">{featured?.name ?? "Opening"}</p>
+        <p className="mt-2 font-serif text-2xl text-ivory">{featured?.name ?? "Opening"}</p>
         <p className="mt-2 font-serif text-xl text-gold">{priceLabel}</p>
         <span className="status-pill status-pill-soon mt-3 w-fit">Closed</span>
-        <p className="mt-2 text-sm text-ivory/80">Early Bird is full. The next registration slab will open later.</p>
+        <p className="mt-2 text-sm text-ivory/80">This window is closed. Check Fees for the next slab.</p>
       </article>
     )
   }
 
   return (
     <article className="panel flex flex-col justify-end p-5">
-      <p className="eyebrow">Early Bird</p>
-      <p className="mt-2 font-serif text-2xl text-ivory">{earlyBird?.name ?? "Early Bird"}</p>
+      <p className="eyebrow">{featured?.name ?? "Opening"}</p>
+      <p className="mt-2 font-serif text-2xl text-ivory">{featured?.name ?? "Opening"}</p>
       <p className="mt-2 font-serif text-xl text-gold">{priceLabel}</p>
       <span className="status-pill status-pill-soon mt-3 w-fit">Opening soon</span>
-      <p className="mt-2 text-sm text-ivory/80">Pre Early Bird closed at {preEarlyPrice}. Early Bird opens next.</p>
+      <p className="mt-2 text-sm text-ivory/80">Early Bird closed. Opening at {priceLabel} is next.</p>
     </article>
   )
 }

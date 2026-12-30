@@ -29,6 +29,8 @@ export type PublicEvent = {
   sponsorsTargetNote: string | null
   venueTargetNote: string | null
   earlyBirdIneligibleMessage: string
+  /** Manual committee switch for host clubs + council on Opening. */
+  hostCouncilRegistrationOpen: boolean
   testEmailAllowlist: string
   hostClubName: string | null
   hostClubLogoUrl: string | null

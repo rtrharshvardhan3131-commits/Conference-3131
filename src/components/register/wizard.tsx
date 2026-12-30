@@ -26,9 +26,9 @@ import { DIETARY_PREFERENCES } from "@/domain/dietary"
 import { PARTICIPANT_ROLES, participantRoleLabel } from "@/domain/participant-role"
 import { DISTRICT_ZONES } from "@/domain/zones"
 import { TSHIRT_SIZES } from "@/domain/tshirt"
-import { DEFAULT_EARLY_BIRD_INELIGIBLE_MESSAGE, isEarlyBirdIneligible } from "@/domain/eligibility"
+import { DEFAULT_EARLY_BIRD_INELIGIBLE_MESSAGE } from "@/domain/eligibility"
+import { resolveRegistrationOffer } from "@/domain/registration-offer"
 import { fieldRequirementsMet, registrationDetailsSchema, type RegistrationDetails } from "@/domain/schemas"
-import { currentOpenSlab } from "@/domain/slabs"
 
 type Details = RegistrationDetails
 
@@ -41,6 +41,7 @@ export function RegistrationWizard({
   policyVersion,
   paymentReviewNote,
   earlyBirdIneligibleMessage = DEFAULT_EARLY_BIRD_INELIGIBLE_MESSAGE,
+  hostCouncilRegistrationOpen = false,
   paymentTestMode = false,
   accessToken = "",
   sessionKey = "",
@@ -55,6 +56,7 @@ export function RegistrationWizard({
   policyVersion: string
   paymentReviewNote: string
   earlyBirdIneligibleMessage?: string
+  hostCouncilRegistrationOpen?: boolean
   paymentTestMode?: boolean
   accessToken?: string
   sessionKey?: string
@@ -331,14 +333,20 @@ export function RegistrationWizard({
     if (selected) setSlabId(selected.id)
     openNext(1)
   }
-  const selected = currentOpenSlab(
-    slabs.map((slab) => ({ ...slab, status: "published" as const })),
-    new Date(serverNow),
-  )
-  const categoryBlocked = isEarlyBirdIneligible({
+  const registrationOffer = resolveRegistrationOffer({
+    slabs: slabs.map((slab) => ({ ...slab, status: "published" as const })),
+    now: new Date(serverNow),
     participantRole: details.participantRole,
     councilMember: Boolean(councilMember),
+    club: details.club,
+    hostCouncilRegistrationOpen,
   })
+  const selected = registrationOffer.ok ? registrationOffer.slab : null
+  const categoryBlocked = !registrationOffer.ok
+  const categoryMessage = registrationOffer.ok
+    ? ""
+    : registrationOffer.message || earlyBirdIneligibleMessage
+  const feeLabel = registrationOffer.label
   const applied = offer && selected && offer.slabId === selected.id ? offer : null
   const payablePaise = applied?.amountPaise ?? selected?.pricePaise ?? 0
 
@@ -520,12 +528,12 @@ export function RegistrationWizard({
   if (!databaseReady) {
     return (
       <div className="grid gap-4">
-        <p className="panel p-8">Registration opens when the conference database is connected. Early Bird is shown when it is open. Checkout is not live.</p>
+        <p className="panel p-8">Registration opens when the conference database is connected. Opening and DRR Designate fees are shown when they are open. Checkout is not live.</p>
         {!selected ? <p className="font-serif text-2xl md:text-3xl">Registration opening soon</p> : null}
         {selected ? (
           <article className="panel p-5">
             <h2 className="font-serif text-3xl">{selected.name}</h2>
-            <p className="mt-2">Early Bird: {formatInrFromPaise(selected.pricePaise)}</p>
+            <p className="mt-2">{feeLabel}</p>
             <p className="mt-3 text-slate">{selected.description}</p>
           </article>
         ) : null}
@@ -536,7 +544,7 @@ export function RegistrationWizard({
     return (
       <div>
         <p className="font-serif text-2xl md:text-3xl">Registration opening soon</p>
-        <p className="mt-3 text-slate">Early Bird will open first. Check back here when the organising committee opens registration.</p>
+        <p className="mt-3 text-slate">Opening and DRR Designate registration will appear here when the organising committee opens them.</p>
       </div>
     )
   }
@@ -544,7 +552,7 @@ export function RegistrationWizard({
     return (
       <div>
         <p className="font-serif text-2xl md:text-3xl">Registration opening soon</p>
-        <p className="mt-3 text-slate">No registration window is open yet. Early Bird opens first when the committee starts registration.</p>
+        <p className="mt-3 text-slate">No registration window is open yet. Opening and DRR Designate fees appear when the committee starts registration.</p>
       </div>
     )
   }
@@ -677,13 +685,13 @@ export function RegistrationWizard({
               ))}
             </SelectField>
             {details.participantRole === "drr_designate" ? (
-              <p className="border border-cranberry bg-[rgb(210_33_99_/_.12)] px-3 py-3 text-sm text-ink" role="alert">
-                {earlyBirdIneligibleMessage}
+              <p className="border border-line bg-ivory px-3 py-3 text-sm text-ink" role="status">
+                DRR Designate registration uses the DRR Designate fee ({feeLabel}).
               </p>
             ) : null}
             <ClubCombobox
               value={details.club ?? ""}
-              disabled={memberLookup || categoryBlocked}
+              disabled={memberLookup}
               error={quietFieldError(form.formState.errors.club?.message, details.club)}
               onChange={(club) => form.setValue("club", club, { shouldValidate: true, shouldDirty: true })}
             />
@@ -691,7 +699,7 @@ export function RegistrationWizard({
               <input
                 type="checkbox"
                 className="shrink-0"
-                disabled={memberLookup}
+                disabled={memberLookup || details.participantRole === "drr_designate"}
                 style={{ width: "1.25rem", height: "1.25rem", minHeight: "1.25rem", accentColor: "#0c1424" }}
                 checked={councilMember}
                 onChange={(event) => {
@@ -703,8 +711,10 @@ export function RegistrationWizard({
             </label>
             {councilMember ? (
               <>
-                <p className="border border-cranberry bg-[rgb(210_33_99_/_.12)] px-3 py-3 text-sm text-ink" role="alert">
-                  {earlyBirdIneligibleMessage}
+                <p className="border border-line bg-ivory px-3 py-3 text-sm text-ink" role="status">
+                  {registrationOffer.hostCouncilWindow
+                    ? `Council members may use Opening (${feeLabel}) while the committee window is open.`
+                    : categoryMessage}
                 </p>
                 <SelectField label="Council position" disabled={memberLookup} error={quietFieldError(form.formState.errors.councilPosition?.message, details.councilPosition)} {...form.register("councilPosition")}>
                   <option value="">Select your council position</option>
@@ -788,7 +798,7 @@ export function RegistrationWizard({
             />
             {categoryBlocked ? (
               <p className="border border-line bg-ivory px-3 py-3 text-sm text-ink" role="status">
-                {earlyBirdIneligibleMessage}
+                {categoryMessage}
               </p>
             ) : null}
             <button className="register-next btn min-h-12 w-full text-base" disabled={memberLookup || categoryBlocked}>Next</button>
@@ -801,19 +811,19 @@ export function RegistrationWizard({
           id={2}
           title="Fee"
           open={active === 2}
-          summary={selected ? `Early Bird: ${formatInrFromPaise(payablePaise)}` : "Early Bird fee"}
+          summary={selected ? `${selected.name}: ${formatInrFromPaise(payablePaise)}` : "Registration fee"}
           onEdit={active === 2 ? undefined : () => editStep(2)}
         >
           {active === 2 ? (
             <div className="grid min-w-0 max-w-full gap-4">
               {categoryBlocked ? (
                 <p className="border border-line bg-ivory px-3 py-3 text-sm text-ink" role="status">
-                  {earlyBirdIneligibleMessage}
+                  {categoryMessage}
                 </p>
               ) : selected ? (
                 <article className="min-w-0 max-w-full border border-line bg-ivory p-4">
                   <p className="text-sm text-slate">Registration fee</p>
-                  <p className="mt-1 break-words font-serif text-2xl text-navy">Early Bird: {formatInrFromPaise(selected.pricePaise)}</p>
+                  <p className="mt-1 break-words font-serif text-2xl text-navy">{selected.name}: {formatInrFromPaise(selected.pricePaise)}</p>
                   <p className="mt-2 break-words text-sm text-slate">{selected.description}</p>
                 </article>
               ) : (
@@ -832,7 +842,7 @@ export function RegistrationWizard({
               ) : null}
               {selected && !categoryBlocked ? (
                 <PriceBreakdown
-                  name="Early Bird"
+                  name={selected.name}
                   pricePaise={selected.pricePaise}
                   discountPaise={applied?.discountPaise ?? 0}
                   payablePaise={payablePaise}
@@ -859,7 +869,7 @@ export function RegistrationWizard({
                 <p className="break-words">{details.fullName} · {details.email}</p>
                 <p className="mt-2 break-words">{participantRoleLabel(details.participantRole ?? "")} · {details.club}</p>
                 <PriceBreakdown
-                  name="Early Bird"
+                  name={selected.name}
                   pricePaise={selected.pricePaise}
                   discountPaise={applied?.discountPaise ?? 0}
                   payablePaise={payablePaise}
@@ -1040,7 +1050,7 @@ function newIdempotencyKey() {
 function PriceBreakdown({ name, pricePaise, discountPaise, payablePaise, council }: { name: string; pricePaise: number; discountPaise: number; payablePaise: number; council: boolean }) {
   return (
     <div className="grid min-w-0 max-w-full gap-2 border border-line bg-paper p-4 text-sm">
-      {council ? <p className="text-slate">Council registration uses the Early Bird fee, shown here as the amount to transfer.</p> : null}
+      {council ? <p className="text-slate">Council registration uses the Opening fee, shown here as the amount to transfer.</p> : null}
       <dl className="grid min-w-0 gap-2">
       <div className="flex min-w-0 justify-between gap-4"><dt className="shrink-0">Slab</dt><dd className="min-w-0 break-words text-right">{name}</dd></div>
       <div className="flex min-w-0 justify-between gap-4"><dt className="shrink-0">Fee</dt><dd className="min-w-0 text-right">{formatInrFromPaise(pricePaise)}</dd></div>

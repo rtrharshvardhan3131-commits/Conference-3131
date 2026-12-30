@@ -1,9 +1,9 @@
 const publicMessages: Record<string, string> = {
   "APP:duplicate_registration":
     "A registration for this email or Rotary ID is already pending or confirmed. Check my registration status, or resume payment if you still need to pay.",
-  "APP:capacity_reached": "Early Bird is full. The 25 registration places are taken.",
+  "APP:capacity_reached": "Opening registration is full. The 100 places are taken.",
   "APP:registration_queue":
-    "A short queue is active for the last Early Bird places. Keep this tab visible until the form opens, then submit again.",
+    "A short queue is active for the last registration places. Keep this tab visible until the form opens, then submit again.",
   "APP:slab_unavailable": "That registration slab is not open.",
   "APP:registration_closed": "Registration is not open.",
   "APP:consent_required": "Accept the conference policies before continuing.",
@@ -20,7 +20,9 @@ const publicMessages: Record<string, string> = {
   "APP:coupon_invalid": "That code is not an open offer.",
   "APP:participant_role_required": "Select whether you are a Rotaractor, a Rotarian, or a DRR Designate.",
   "APP:early_bird_ineligible":
-    "This Early Bird slab is not for DRR Designates or council members. Your registration will open separately.",
+    "This registration category is not available for your role or club right now.",
+  "APP:host_council_window_closed":
+    "Opening registration for host clubs and district council members is closed right now. Other Rotaractors can still register while Opening places remain.",
 }
 
 export function publicError(code: string, fallback = "The request could not be completed. Please try again."): string {

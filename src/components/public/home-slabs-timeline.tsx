@@ -1,6 +1,11 @@
 import { connection } from "next/server"
 import type { PublicSlab } from "@/domain/public-site"
 import { formatInrFromPaise } from "@/domain/money"
+import {
+  findDrrDesignateSlab,
+  findOpeningSlab,
+  isOpeningSlab,
+} from "@/domain/registration-offer"
 import { isEarlyBirdSlab, isPreEarlyBirdSlab, publicSlabCardState } from "@/domain/slabs"
 
 const PRE_EARLY_FALLBACK = {
@@ -33,12 +38,15 @@ export async function HomeSlabsTimeline({
       sortOrder: 0,
     } satisfies PublicSlab)
   const earlyBird = slabs.find((slab) => isEarlyBirdSlab(slab))
+  const opening = findOpeningSlab(slabs)
+  const drr = findDrrDesignateSlab(slabs)
 
   const cards: Array<{
     key: string
     name: string
     pricePaise: number
     state: "closed" | "open" | "soon"
+    note?: string
   }> = [
     {
       key: preEarly.id,
@@ -48,28 +56,49 @@ export async function HomeSlabsTimeline({
     },
   ]
 
-  const earlyState = earlyBird ? publicSlabCardState(earlyBird, { registrationOpen, now }) : null
-  if (earlyBird && earlyState) {
+  if (earlyBird) {
     cards.push({
       key: earlyBird.id,
       name: earlyBird.name,
       pricePaise: earlyBird.pricePaise,
-      state: earlyState,
+      state: "closed",
     })
   }
+
+  if (opening) {
+    cards.push({
+      key: opening.id,
+      name: opening.name,
+      pricePaise: opening.pricePaise,
+      state: publicSlabCardState(opening, { registrationOpen, now }),
+      note: "Rotaractors and Rotarians until 100 places. Host clubs and council open when the committee announces.",
+    })
+  }
+
+  if (drr) {
+    cards.push({
+      key: drr.id,
+      name: drr.name,
+      pricePaise: drr.pricePaise,
+      state: publicSlabCardState(drr, { registrationOpen, now }),
+      note: "For DRR Designates only.",
+    })
+  }
+
+  const openingState = opening ? publicSlabCardState(opening, { registrationOpen, now }) : null
+  const summary =
+    openingState === "open"
+      ? "Early Bird has closed. Opening is open now — your fee depends on role and club."
+      : openingState === "closed"
+        ? "Opening is closed. Watch this page for the next registration window."
+        : "Early Bird has closed. Opening and DRR Designate fees appear next."
 
   return (
     <section className="gateway-pad py-11 md:py-14">
       <p className="eyebrow">Fees</p>
       <h2 className="section-title mt-2">Registration windows</h2>
       <div className="section-rule" aria-hidden="true" />
-      <p className="mt-3 max-w-2xl text-sm text-ivory/80">
-        {earlyState === "open"
-          ? "Pre Early Bird has closed. Early Bird is open now — register to secure your seat."
-          : earlyState === "closed"
-            ? "Early Bird is closed. The next registration slab will open later."
-            : "Pre Early Bird has closed. Early Bird opens next."}
-      </p>
+      <p className="mt-3 max-w-2xl text-sm text-ivory/80">{summary}</p>
       <ol className="mt-8 grid gap-3 md:grid-cols-2">
         {cards.map((card) => {
           const isOpen = card.state === "open"
@@ -82,6 +111,10 @@ export async function HomeSlabsTimeline({
                 <div>
                   <p className="font-semibold text-ivory">{card.name}</p>
                   <p className="mt-2 font-serif text-2xl text-ivory">{formatInrFromPaise(card.pricePaise)}</p>
+                  {card.note ? <p className="mt-2 text-xs text-ivory/70">{card.note}</p> : null}
+                  {isOpeningSlab(card) && card.state === "open" ? (
+                    <p className="mt-2 text-xs text-ivory/70">Rotaractors · Rotarians · host clubs · council</p>
+                  ) : null}
                 </div>
                 {card.state === "closed" ? <span className="status-pill status-pill-soon">Closed</span> : null}
                 {card.state === "open" ? <span className="status-pill status-pill-soon">Open now</span> : null}
