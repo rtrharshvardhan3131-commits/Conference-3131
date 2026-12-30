@@ -30,10 +30,10 @@ export function SiteFooter({
   ] as const
 
   return (
-    <footer className="mt-0 w-full max-w-full border-t border-[rgb(198_163_107_/_.28)] bg-[rgb(8_12_20)] text-ivory">
-      <div className="gateway-pad grid min-w-0 gap-8 py-10 md:grid-cols-3 md:gap-10 md:py-12">
+    <footer className="mt-0 w-full max-w-full border-t border-[rgb(198_163_107_/_.22)] bg-[rgb(8_12_20)] text-ivory">
+      <div className="gateway-pad grid min-w-0 gap-8 py-12 md:grid-cols-3 md:gap-10 md:py-16">
         <div>
-          <div className="inline-block bg-ivory px-2.5 py-1.5">
+          <div className="inline-block rounded-lg bg-ivory px-3 py-2">
             <DistrictLogo className="h-8 w-auto" />
           </div>
           <p className="mt-4 font-serif text-xl font-semibold">{site.event.name}</p>

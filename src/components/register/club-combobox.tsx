@@ -60,7 +60,7 @@ export function ClubCombobox({
         value={query}
         autoComplete="off"
         placeholder="Search the district clubs"
-        className={`w-full min-w-0 max-w-full border bg-paper px-3 py-3 text-base disabled:cursor-not-allowed disabled:bg-ivory ${error ? "border-gold-deep" : "border-line"}`}
+        className={`register-field min-w-0 max-w-full disabled:cursor-not-allowed disabled:opacity-60 ${error ? "border-gold-deep" : ""}`}
         onFocus={() => {
           if (!disabled) setOpen(true)
         }}
@@ -93,8 +93,8 @@ export function ClubCombobox({
         </span>
       ) : null}
       {open ? (
-        <ul id={listId} role="listbox" className="absolute top-full right-0 left-0 z-20 mt-1 max-h-60 overflow-y-auto border border-line bg-paper shadow-sm">
-          {matches.length === 0 ? <li className="px-3 py-3 text-sm text-slate">No club matches that search.</li> : null}
+        <ul id={listId} role="listbox" className="absolute top-full right-0 left-0 z-20 mt-2 max-h-60 overflow-y-auto rounded-[0.85rem] border border-[rgb(198_163_107_/_.28)] bg-[rgb(11_18_32_/_0.98)] shadow-[0_16px_40px_rgb(0_0_0_/_0.35)]">
+          {matches.length === 0 ? <li className="px-3 py-3 text-sm text-ivory/70">No club matches that search.</li> : null}
           {matches.map((club, index) => (
             <li key={club} role="presentation">
               <button
@@ -105,7 +105,7 @@ export function ClubCombobox({
                 type="button"
                 role="option"
                 aria-selected={club === value}
-                className={`block min-h-11 w-full truncate px-3 py-2 text-left text-base ${index === active ? "bg-ivory" : "bg-paper"}`}
+                className={`block min-h-11 w-full truncate px-3 py-2 text-left text-base text-ivory ${index === active ? "bg-[rgb(198_163_107_/_.16)]" : "bg-transparent hover:bg-white/5"}`}
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => choose(club)}
               >

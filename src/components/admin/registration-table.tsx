@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { approveManualPayment } from "@/app/actions/admin"
+import { MarkVerifiedForm } from "@/components/admin/mark-verified-form"
 import { formatInrFromPaise } from "@/domain/money"
 import { participantRoleLabel } from "@/domain/participant-role"
 import type { MonitorRow } from "@/server/registration-monitor"
@@ -46,11 +46,11 @@ function VerifyCell({ row, canVerify }: { row: MonitorRow; canVerify: boolean })
     return <span className="text-slate">—</span>
   }
   return (
-    <form action={approveManualPayment}>
-      <input type="hidden" name="payment_id" value={row.paymentId} />
-      <input type="hidden" name="return_to" value="/admin/registrations" />
-      <button className="inline-flex min-h-11 items-center border border-navy px-3 font-semibold">Mark verified</button>
-    </form>
+    <MarkVerifiedForm
+      paymentId={row.paymentId}
+      returnTo="/admin/registrations"
+      className="inline-flex min-h-11 items-center border border-navy px-3 font-semibold"
+    />
   )
 }
 

@@ -373,6 +373,12 @@ function adminReturnPath(value: string, fallback: string) {
   return value
 }
 
+function withAdminNotice(path: string, notice: string) {
+  const url = new URL(path, "https://example.invalid")
+  url.searchParams.set("notice", notice)
+  return `${url.pathname}${url.search}`
+}
+
 export async function approveManualPayment(formData: FormData) {
   const actor = await guard("reconcile_payments")
   const paymentId = text(formData, "payment_id")
@@ -383,10 +389,16 @@ export async function approveManualPayment(formData: FormData) {
     .select("id, provider, amount_paise, status, registration_id")
     .eq("id", paymentId)
     .maybeSingle()
-  if (!payment || payment.provider !== "manual" || payment.status === "captured") {
+  if (!payment || payment.provider !== "manual") {
     revalidatePath("/admin/payments")
     revalidatePath("/admin/registrations")
     redirect(returnTo)
+  }
+  if (payment.status === "captured") {
+    revalidatePath("/admin/payments")
+    revalidatePath("/admin/registrations")
+    revalidatePath(`/admin/registrations/${payment.registration_id}`)
+    redirect(withAdminNotice(returnTo, "already-verified"))
   }
   await confirmCapturedPayment({
     paymentId: payment.id,
@@ -402,7 +414,7 @@ export async function approveManualPayment(formData: FormData) {
   revalidatePath("/admin")
   revalidatePath("/admin/registrations")
   revalidatePath(`/admin/registrations/${payment.registration_id}`)
-  redirect(returnTo)
+  redirect(withAdminNotice(returnTo, "payment-verified"))
 }
 
 export async function requestRefund(formData: FormData) {

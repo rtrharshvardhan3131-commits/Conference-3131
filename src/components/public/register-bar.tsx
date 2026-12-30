@@ -18,14 +18,14 @@ export function RegisterBar({
   const href = "/register"
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-paper px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-      <div className="mx-auto w-full max-w-[34rem]">
+    <div className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2">
+      <div className="mx-auto w-full max-w-[34rem] rounded-[1rem] border border-[rgb(198_163_107_/_.28)] bg-[rgb(255_253_248_/_0.92)] p-3 shadow-[0_16px_40px_rgb(11_18_32_/_0.18)] backdrop-blur-md">
         <Link
           href={href}
           className={
             registrationOpen
               ? "btn flex min-h-12 w-full items-center justify-center text-base"
-              : "btn-ghost flex min-h-12 w-full items-center justify-center border-ink/25 text-base text-ink hover:border-cranberry hover:text-cranberry-deep"
+              : "btn-quiet flex min-h-12 w-full items-center justify-center text-base"
           }
         >
           {registrationCtaLabel}

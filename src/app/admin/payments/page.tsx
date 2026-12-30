@@ -1,15 +1,17 @@
-import { approveManualPayment } from "@/app/actions/admin"
 import { formatInrFromPaise } from "@/domain/money"
 import { isSupabaseConfigured } from "@/lib/env"
 import { createServerSupabase } from "@/lib/supabase/server"
+import { AdminNotice } from "@/components/admin/admin-notice"
+import { MarkVerifiedForm } from "@/components/admin/mark-verified-form"
 import { OfflineDesk } from "@/components/admin/offline-desk"
 import { requirePermission } from "@/server/session"
 
 export const instant = false
 
-export default async function PaymentsPage() {
+export default async function PaymentsPage({ searchParams }: { searchParams: Promise<{ notice?: string }> }) {
   const actor = await requirePermission("view_payments")
   if (!isSupabaseConfigured()) return <OfflineDesk title="Payments" />
+  const params = await searchParams
   const supabase = await createServerSupabase()
   const { data } = await supabase
     .from("payments")
@@ -31,6 +33,7 @@ export default async function PaymentsPage() {
         </div>
       </div>
       <p className="mt-3 max-w-2xl text-slate">Verify bank-transfer screenshots, then mark the payment verified.</p>
+      <AdminNotice notice={params.notice} />
       <div className="mt-8 overflow-x-auto">
         <table className="w-full min-w-[800px] text-left text-sm">
           <thead className="border-b border-line text-slate">
@@ -65,11 +68,12 @@ export default async function PaymentsPage() {
                       <a className="inline-flex min-h-11 items-center underline decoration-gold underline-offset-4" href={`/api/admin/registration-documents?registration=${payment.registration_id}&kind=payment-proof`} target="_blank" rel="noopener noreferrer">View screenshot</a>
                     ) : <span className="text-slate">No screenshot</span>}
                     {finance && payment.provider === "manual" && !verified ? (
-                      <form action={approveManualPayment} className="mt-3">
-                        <input type="hidden" name="payment_id" value={payment.id} />
-                        <input type="hidden" name="return_to" value="/admin/payments" />
-                        <button className="min-h-11 border border-navy px-4 py-2 font-semibold">Mark verified</button>
-                      </form>
+                      <MarkVerifiedForm
+                        paymentId={payment.id}
+                        returnTo="/admin/payments"
+                        formClassName="mt-3"
+                        className="min-h-11 border border-navy px-4 py-2 font-semibold"
+                      />
                     ) : null}
                   </td>
                 </tr>

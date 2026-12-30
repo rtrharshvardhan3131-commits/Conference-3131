@@ -1,7 +1,9 @@
 import { notFound } from "next/navigation"
 import { Suspense } from "react"
 import { connection } from "next/server"
-import { approveManualPayment, assignRoom, correctRegistration } from "@/app/actions/admin"
+import { assignRoom, correctRegistration } from "@/app/actions/admin"
+import { AdminNotice } from "@/components/admin/admin-notice"
+import { MarkVerifiedForm } from "@/components/admin/mark-verified-form"
 import { OfflineDesk } from "@/components/admin/offline-desk"
 import { statusLabel } from "@/components/admin/registration-table"
 import { PageSkeleton } from "@/components/ui/page-skeleton"
@@ -18,19 +20,32 @@ import { requirePermission } from "@/server/session"
 
 export const instant = false
 
-export default function RegistrationDetailPage({ params }: { params: Promise<{ id: string }> }) {
+export default function RegistrationDetailPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>
+  searchParams: Promise<{ notice?: string }>
+}) {
   return (
     <Suspense fallback={<PageSkeleton label="Opening registration" />}>
-      <RegistrationDetailBody params={params} />
+      <RegistrationDetailBody params={params} searchParams={searchParams} />
     </Suspense>
   )
 }
 
-async function RegistrationDetailBody({ params }: { params: Promise<{ id: string }> }) {
+async function RegistrationDetailBody({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>
+  searchParams: Promise<{ notice?: string }>
+}) {
   await connection()
   const actor = await requirePermission("view_registrations")
   const canVerify = hasPermission(actor.roles, "reconcile_payments")
   const { id } = await params
+  const query = await searchParams
   if (!isSupabaseConfigured()) return <OfflineDesk title="Registration" />
 
   const supabase = await createServerSupabase()
@@ -76,13 +91,18 @@ async function RegistrationDetailBody({ params }: { params: Promise<{ id: string
         )}
         {payment?.manual_reference ? <p className="text-sm text-slate">Manual reference: {payment.manual_reference}</p> : null}
         {canVerify && awaitingVerification && payment ? (
-          <form action={approveManualPayment} className="mt-2">
-            <input type="hidden" name="payment_id" value={payment.id} />
-            <input type="hidden" name="return_to" value={`/admin/registrations/${data.id}`} />
-            <button className="btn">Mark payment verified</button>
-          </form>
+          <MarkVerifiedForm
+            paymentId={payment.id}
+            returnTo={`/admin/registrations/${data.id}`}
+            label="Mark payment verified"
+            formClassName="mt-2"
+            className="btn"
+          />
         ) : null}
-        {data.status === "confirmed" ? <p className="text-sm font-semibold text-navy">Payment verified</p> : null}
+        <AdminNotice notice={query.notice} />
+        {data.status === "confirmed" && query.notice !== "payment-verified" && query.notice !== "already-verified" ? (
+          <p className="text-sm font-semibold text-navy">Payment verified</p>
+        ) : null}
       </div>
       <div className="grid max-w-xl gap-3 border border-line p-5">
         <h2 className="font-serif text-3xl text-navy">Documents</h2>

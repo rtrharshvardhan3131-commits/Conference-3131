@@ -94,24 +94,24 @@ export async function HomeSlabsTimeline({
         : "Early Bird has closed. Opening and DRR Designate fees appear next."
 
   return (
-    <section className="gateway-pad py-11 md:py-14">
+    <section className="gateway-pad py-14 md:py-20">
       <p className="eyebrow">Fees</p>
       <h2 className="section-title mt-2">Registration windows</h2>
       <div className="section-rule" aria-hidden="true" />
-      <p className="mt-3 max-w-2xl text-sm text-ivory/80">{summary}</p>
-      <ol className="mt-8 grid gap-3 md:grid-cols-2">
+      <p className="mt-4 max-w-2xl text-sm leading-relaxed text-ivory/80">{summary}</p>
+      <ol className="mt-8 grid gap-4 md:grid-cols-2">
         {cards.map((card) => {
           const isOpen = card.state === "open"
           return (
             <li
               key={card.key}
-              className={`panel p-4 ${isOpen ? "border-cranberry-bright bg-[rgb(210_33_99_/_.14)]" : ""}`}
+              className={`panel surface-lift p-5 ${isOpen ? "border-cranberry-bright/70 bg-[rgb(210_33_99_/_.16)]" : ""}`}
             >
-              <div className="flex items-start justify-between gap-2">
+              <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="font-semibold text-ivory">{card.name}</p>
-                  <p className="mt-2 font-serif text-2xl text-ivory">{formatInrFromPaise(card.pricePaise)}</p>
-                  {card.note ? <p className="mt-2 text-xs text-ivory/70">{card.note}</p> : null}
+                  <p className="mt-3 font-serif text-3xl text-ivory">{formatInrFromPaise(card.pricePaise)}</p>
+                  {card.note ? <p className="mt-3 text-xs leading-relaxed text-ivory/70">{card.note}</p> : null}
                   {isOpeningSlab(card) && card.state === "open" ? (
                     <p className="mt-2 text-xs text-ivory/70">Rotaractors · Rotarians · host clubs · council</p>
                   ) : null}

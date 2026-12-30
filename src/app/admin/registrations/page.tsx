@@ -1,3 +1,4 @@
+import { AdminNotice } from "@/components/admin/admin-notice"
 import { RegistrationRows, statusLabel } from "@/components/admin/registration-table"
 import { filterMonitor, loadMonitor } from "@/server/registration-monitor"
 import { hasPermission } from "@/domain/permissions"
@@ -7,7 +8,7 @@ export const instant = false
 
 const statuses = ["pending_payment", "confirmed", "payment_failed", "cancelled", "refund_pending", "refunded"]
 
-export default async function RegistrationsPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string }> }) {
+export default async function RegistrationsPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; notice?: string }> }) {
   const actor = await requirePermission("view_registrations")
   const canVerify = hasPermission(actor.roles, "reconcile_payments")
   const params = await searchParams
@@ -29,6 +30,7 @@ export default async function RegistrationsPage({ searchParams }: { searchParams
       <p className="mt-4 max-w-2xl text-sm text-slate">
         {rows.length} of {snapshot.rows.length} records. Open the payment screenshot, then mark verified when finance has checked the transfer.
       </p>
+      <AdminNotice notice={params.notice} />
       <form className="mt-6 grid gap-3 sm:grid-cols-[minmax(0,1fr)_16rem_auto]" method="get">
         <input name="q" defaultValue={params.q} placeholder="Name, email, phone, or Rotary ID" className="min-h-12 w-full border border-line bg-paper px-3 text-base" aria-label="Search registrations" />
         <select name="status" defaultValue={params.status ?? ""} className="min-h-12 w-full border border-line bg-paper px-3 text-base" aria-label="Status">

@@ -56,28 +56,28 @@ export default async function HomePage() {
         <SocialProof />
       </Suspense>
 
-      <section className="gateway-pad py-11 md:py-14">
+      <section className="gateway-pad py-14 md:py-20">
         <p className="eyebrow">At a glance</p>
         <h2 className="section-title mt-2">The district, gathered</h2>
         <div className="section-rule" aria-hidden="true" />
-        <div className="mt-6 grid gap-3 md:grid-cols-2">
-          <article className="panel flex flex-col justify-end p-4 sm:p-5">
-            <p className="font-serif text-[clamp(2rem,8vw,3rem)] leading-none text-ivory">2 days</p>
-            <p className="mt-1 font-serif text-[clamp(1.7rem,7vw,2.6rem)] italic leading-none text-cranberry-bright">1 night</p>
-            <p className="mt-3 text-sm text-ivory/80">Residential district conference format</p>
+        <div className="mt-8 grid gap-4 md:grid-cols-2">
+          <article className="panel surface-lift flex flex-col justify-end p-5 sm:p-6">
+            <p className="font-serif text-[clamp(2.2rem,8vw,3.25rem)] leading-none text-ivory">2 days</p>
+            <p className="mt-1 font-serif text-[clamp(1.85rem,7vw,2.75rem)] italic leading-none text-cranberry-bright">1 night</p>
+            <p className="mt-4 text-sm leading-relaxed text-ivory/80">Residential district conference format</p>
           </article>
-          <article className="panel flex flex-col justify-end p-4 sm:p-5">
+          <article className="panel surface-lift flex flex-col justify-end p-5 sm:p-6">
             <p className="eyebrow">Scale</p>
-            <p className="mt-2 font-serif text-3xl text-ivory">About {site.event.planningAttendance}</p>
-            <p className="mt-1 text-sm text-ivory/80">delegates planned</p>
+            <p className="mt-3 font-serif text-3xl text-ivory sm:text-4xl">About {site.event.planningAttendance}</p>
+            <p className="mt-2 text-sm text-ivory/80">delegates planned</p>
           </article>
-          <Suspense fallback={<div className="panel" aria-hidden="true" />}>
+          <Suspense fallback={<div className="panel min-h-40" aria-hidden="true" />}>
             <EarlyBirdTile slabs={site.slabs} registrationOpen={site.event.registrationOpen} />
           </Suspense>
           {venueGlance ? (
-            <article className="panel flex flex-col justify-end p-4 sm:p-5 md:col-span-2">
+            <article className="panel surface-lift flex flex-col justify-end p-5 sm:p-6 md:col-span-2">
               <p className="eyebrow">Setting</p>
-              <p className="mt-2 font-serif text-xl text-ivory sm:text-2xl">{venueGlance}</p>
+              <p className="mt-3 font-serif text-xl text-ivory sm:text-3xl">{venueGlance}</p>
             </article>
           ) : null}
         </div>
@@ -85,32 +85,32 @@ export default async function HomePage() {
 
       <HomeSlabsTimeline slabs={site.slabs} registrationOpen={site.event.registrationOpen} />
 
-      <section className="gateway-pad py-11 md:py-14">
-        <div className="grid items-start gap-6 md:grid-cols-2 md:gap-8">
+      <section className="gateway-pad py-14 md:py-20">
+        <div className="grid items-start gap-8 md:grid-cols-2 md:gap-12">
           <div>
             <p className="eyebrow">Delegate benefits</p>
             <h2 className="section-title mt-2">What registration gathers</h2>
             <div className="section-rule" aria-hidden="true" />
-            <p className="mt-3 max-w-xl text-sm text-ivory/80 sm:text-base">
+            <p className="mt-4 max-w-xl text-sm leading-relaxed text-ivory/80 sm:text-base">
               Here is what we are planning for delegates. Specific inclusions will be shared as they are confirmed.
             </p>
             <Link
               href="/register"
               className={
                 cta.accepting
-                  ? "btn mt-5 flex min-h-12 w-full items-center justify-center text-base sm:inline-flex sm:w-auto"
-                  : "btn-ghost mt-5 flex min-h-12 w-full items-center justify-center text-base sm:inline-flex sm:w-auto"
+                  ? "btn mt-6 flex min-h-12 w-full items-center justify-center text-base sm:inline-flex sm:w-auto"
+                  : "btn-ghost mt-6 flex min-h-12 w-full items-center justify-center text-base sm:inline-flex sm:w-auto"
               }
             >
               {cta.label}
             </Link>
           </div>
-          <ol className="border-t border-[rgb(198_163_107_/_.25)]">
+          <ol className="rounded-[1rem] border border-[rgb(198_163_107_/_.2)] bg-[rgb(18_28_46_/_0.55)] px-5">
             {site.highlights.map((item, index) => (
-              <li key={item.title} className="border-b border-[rgb(198_163_107_/_.18)] py-3.5">
+              <li key={item.title} className="border-b border-[rgb(198_163_107_/_.16)] py-4 last:border-b-0">
                 <p className="text-[0.65rem] tracking-[0.14em] text-gold">{String(index + 1).padStart(2, "0")}</p>
-                <h3 className="mt-0.5 text-[0.95rem] font-semibold text-ivory">{item.title}</h3>
-                <p className="mt-0.5 text-sm text-ivory/80">{item.detail}</p>
+                <h3 className="mt-1 text-[1rem] font-semibold text-ivory">{item.title}</h3>
+                <p className="mt-1 text-sm leading-relaxed text-ivory/80">{item.detail}</p>
               </li>
             ))}
           </ol>
@@ -151,7 +151,7 @@ export default async function HomePage() {
         </section>
       ) : null}
 
-      <section className="gateway-pad py-11 md:py-14">
+      <section className="gateway-pad py-14 md:py-20">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="eyebrow">Questions</p>
@@ -162,17 +162,17 @@ export default async function HomePage() {
             All questions
           </Link>
         </div>
-        <dl className="mt-6 grid gap-3 md:grid-cols-2">
+        <dl className="mt-8 grid gap-4 md:grid-cols-2">
           {site.faqs.slice(0, 4).map((faq) => (
-            <div key={faq.id} className="panel surface-lift p-4">
-              <dt className="text-[0.95rem] font-semibold text-ivory">{faq.question}</dt>
-              <dd className="mt-1.5 text-sm text-ivory/80">{faq.answer}</dd>
+            <div key={faq.id} className="panel surface-lift p-5">
+              <dt className="text-[1rem] font-semibold text-ivory">{faq.question}</dt>
+              <dd className="mt-2 text-sm leading-relaxed text-ivory/80">{faq.answer}</dd>
             </div>
           ))}
         </dl>
       </section>
 
-      <section className="gateway-pad py-11 md:py-14">
+      <section className="gateway-pad py-14 md:py-20">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="eyebrow">For partners</p>
@@ -184,16 +184,16 @@ export default async function HomePage() {
           </Link>
         </div>
         {publishedSponsors.length > 0 ? (
-          <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {publishedSponsors.map((tier) => (
-              <li key={tier.id} className="panel surface-lift p-4">
-                <p className="text-[0.95rem] font-semibold text-ivory">{tier.name}</p>
-                <p className="mt-1 text-sm text-ivory/80">{tier.sponsors.map((sponsor) => sponsor.name).join(", ")}</p>
+              <li key={tier.id} className="panel surface-lift p-5">
+                <p className="text-[1rem] font-semibold text-ivory">{tier.name}</p>
+                <p className="mt-2 text-sm leading-relaxed text-ivory/80">{tier.sponsors.map((sponsor) => sponsor.name).join(", ")}</p>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="mt-5 text-sm text-ivory/80">
+          <p className="mt-6 text-sm leading-relaxed text-ivory/80">
             Interested in partnering with the Summit?{" "}
             <Link href="/sponsors" className="font-semibold text-gold underline underline-offset-4">
               Visit the partners page
@@ -254,16 +254,16 @@ async function EarlyBirdTile({ slabs, registrationOpen }: { slabs: PublicSlab[];
 
   if (featuredState === "open" && open) {
     return (
-      <article className="flex flex-col justify-end bg-cranberry p-5 text-white">
+      <article className="flex flex-col justify-end rounded-[1rem] bg-gradient-to-br from-cranberry to-cranberry-deep p-6 text-white shadow-[0_18px_40px_rgb(210_33_99_/_0.25)]">
         <p className="text-[0.68rem] font-semibold tracking-[0.18em] text-white/85 uppercase">Open now</p>
-        <p className="mt-2 font-serif text-2xl leading-tight">{open.name}</p>
+        <p className="mt-3 font-serif text-2xl leading-tight sm:text-3xl">{open.name}</p>
         <p className="mt-2 font-serif text-xl">{formatInrFromPaise(open.pricePaise)}</p>
-        <p className="mt-1 text-sm text-white/80">
+        <p className="mt-2 text-sm text-white/80">
           {isOpeningSlab(open)
             ? "Open for Rotaractors and Rotarians until 100 places."
             : `Pre Early Bird closed at ${preEarlyPrice}`}
         </p>
-        <Link href="/register" className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold underline decoration-ivory underline-offset-4">
+        <Link href="/register" className="mt-4 inline-flex min-h-11 items-center text-sm font-semibold underline decoration-ivory underline-offset-4">
           Register now
         </Link>
       </article>
