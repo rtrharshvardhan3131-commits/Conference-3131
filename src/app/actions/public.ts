@@ -6,7 +6,7 @@ import { matchDistrictMembers, normalizeRotaryId, type DistrictMemberLookup } fr
 import { contactSchema, interestSchema, sponsorshipSchema } from "@/domain/schemas"
 import { isSupabaseConfigured } from "@/lib/env"
 import { createAdminClient } from "@/lib/supabase/admin"
-import { sendEnquiryAcknowledgement } from "@/server/email"
+import { sendEnquiryStaffNotice } from "@/server/email"
 import { setRegistrationAccess } from "@/server/access-cookie"
 import { checkoutErrorMessage, previewRegistrationCoupon, startCheckout, type CheckoutStart } from "@/server/checkout"
 import { readPhotographUpload, readRegistrationUpload } from "@/server/registration-documents"
@@ -40,16 +40,20 @@ function clientAddress(headerStore: Headers) {
 export async function submitEnquiry(_previous: ActionState, formData: FormData): Promise<ActionState> {
   try {
     if (!isSupabaseConfigured()) return { ok: false, message: publicError("APP:unconfigured") }
+    // Honeypot: bots that fill the hidden field get a fake success and no mail leaves the district account.
+    if (String(formData.get("companyWebsite") ?? "").trim()) {
+      return { ok: true, message: "Thank you. Your message has been received." }
+    }
     const parsed = contactSchema.parse({
       name: formData.get("name"),
       email: formData.get("email"),
       subject: formData.get("subject"),
       message: formData.get("message"),
-      companyWebsite: formData.get("companyWebsite") ?? "",
+      companyWebsite: "",
     })
-    if (parsed.companyWebsite) return { ok: true, message: "Thank you. Your message has been received." }
     const headerStore = await headers()
-    await limit("contact", `${clientAddress(headerStore)}:${parsed.email}`)
+    // Rate-limit by IP only so rotated fake emails cannot bypass the window.
+    await limit("contact", clientAddress(headerStore), 3)
     const admin = createAdminClient()
     const { error } = await admin.from("support_enquiries").insert({
       kind: "contact",
@@ -62,7 +66,21 @@ export async function submitEnquiry(_previous: ActionState, formData: FormData):
       logServerError("contact_insert", error)
       return { ok: false, message: "The message could not be saved. Please try again." }
     }
-    await sendEnquiryAcknowledgement(parsed.email, parsed.name)
+    const { data: settings } = await admin
+      .from("event_settings")
+      .select("support_mailbox, public_email")
+      .eq("id", 1)
+      .maybeSingle()
+    const mailbox = (settings?.support_mailbox || settings?.public_email || "").trim()
+    if (mailbox && mailbox.toLowerCase() !== parsed.email.toLowerCase()) {
+      await sendEnquiryStaffNotice({
+        mailbox,
+        name: parsed.name,
+        email: parsed.email,
+        subject: parsed.subject,
+        message: parsed.message,
+      })
+    }
     return { ok: true, message: "Thank you. Your message has been received." }
   } catch (error) {
     if (error instanceof ZodError) return { ok: false, message: error.issues[0]?.message ?? "Check the form and try again." }
@@ -73,17 +91,19 @@ export async function submitEnquiry(_previous: ActionState, formData: FormData):
 export async function submitSponsorship(_previous: ActionState, formData: FormData): Promise<ActionState> {
   try {
     if (!isSupabaseConfigured()) return { ok: false, message: publicError("APP:unconfigured") }
+    if (String(formData.get("companyWebsite") ?? "").trim()) {
+      return { ok: true, message: "Thank you. The enquiry has been received." }
+    }
     const parsed = sponsorshipSchema.parse({
       organisation: formData.get("organisation"),
       name: formData.get("name"),
       email: formData.get("email"),
       phone: formData.get("phone"),
       message: formData.get("message"),
-      companyWebsite: formData.get("companyWebsite") ?? "",
+      companyWebsite: "",
     })
-    if (parsed.companyWebsite) return { ok: true, message: "Thank you. The enquiry has been received." }
     const headerStore = await headers()
-    await limit("sponsorship", `${clientAddress(headerStore)}:${parsed.email}`)
+    await limit("sponsorship", clientAddress(headerStore), 3)
     const admin = createAdminClient()
     const { error } = await admin.from("support_enquiries").insert({
       kind: "sponsorship",

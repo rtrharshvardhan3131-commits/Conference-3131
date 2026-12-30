@@ -160,14 +160,24 @@ export function registrationMailFromRow(row: {
   }
 }
 
-export async function sendEnquiryAcknowledgement(to: string, name: string) {
+/** Notify the committee mailbox only. Never mail the submitter address — that turns the contact form into an open relay for bots. */
+export async function sendEnquiryStaffNotice(args: {
+  mailbox: string
+  name: string
+  email: string
+  subject: string
+  message: string
+}) {
   await deliver({
-    template: "enquiry_received",
-    to,
-    subject: "We have received your message",
+    template: "enquiry_staff_notice",
+    to: args.mailbox,
+    subject: `Contact form · ${args.subject}`.slice(0, 160),
     html: shell(
-      "Message received",
-      `<p>Dear ${escapeHtml(name)},</p><p>The organising committee has received your message and will reply if a contact mailbox is configured.</p>`,
+      "New contact message",
+      `<p><strong>${escapeHtml(args.name)}</strong> &lt;${escapeHtml(args.email)}&gt;</p>
+      <p><strong>Subject:</strong> ${escapeHtml(args.subject)}</p>
+      <p>${escapeHtml(args.message).replaceAll("\n", "<br/>")}</p>
+      <p style="color:#657084;font-size:13px;">Review this under Admin → Enquiries. Do not reply from this automated notice unless you intend to.</p>`,
     ),
   })
 }
