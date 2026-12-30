@@ -40,14 +40,17 @@ export default async function AdminHome() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="eyebrow">Registration monitor</p>
-          <h1 className="mt-3 font-serif text-5xl text-navy">Overview</h1>
+          <h1 className="mt-3 font-serif text-5xl text-navy">Dashboard</h1>
         </div>
-        <Link href="/admin/registrations" className="btn inline-flex">Open the register</Link>
+        <div className="flex flex-wrap gap-3">
+          <Link href="/admin/analytics" className="admin-btn inline-flex min-h-11 items-center px-4 text-sm">Analytics</Link>
+          <Link href="/admin/registrations" className="btn inline-flex">Open the register</Link>
+        </div>
       </div>
       <p className="mt-4 max-w-2xl text-sm text-slate">Figures come from the registration and payment records. Pending payments are not treated as money received.</p>
-      <dl className="mt-8 grid gap-px bg-line sm:grid-cols-2 xl:grid-cols-4">
+      <dl className="mt-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map(([label, value]) => (
-          <div key={label} className="flex min-h-32 flex-col justify-between bg-paper px-5 py-5">
+          <div key={label} className="admin-card flex min-h-32 flex-col justify-between px-5 py-5">
             <dt className="text-[0.68rem] tracking-[0.16em] text-cranberry uppercase">{label}</dt>
             <dd className="mt-3 font-serif text-4xl text-navy">{value}</dd>
           </div>
@@ -64,7 +67,7 @@ export default async function AdminHome() {
           </div>
           <RegistrationRows rows={snapshot.rows.slice(0, 8)} />
         </div>
-        <div className="flex h-full flex-col border border-line bg-paper px-5 py-5">
+        <div className="admin-card flex h-full flex-col px-5 py-5">
           <h2 className="font-serif text-3xl text-navy">By slab</h2>
           <ul className="mt-6 grid flex-1 content-start gap-5">
             {[...bySlab.entries()].map(([name, count]) => (
@@ -81,10 +84,10 @@ export default async function AdminHome() {
             {bySlab.size === 0 ? <li className="text-slate">No registrations yet.</li> : null}
           </ul>
           <div className="mt-8 grid grid-cols-2 gap-3 text-sm">
-            <Link href="/admin/check-in" className="border border-line px-3 py-3 text-center font-semibold hover:border-gold">Check-in</Link>
-            <Link href="/admin/payments" className="border border-line px-3 py-3 text-center font-semibold hover:border-gold">Payments</Link>
-            <Link href="/admin/reports" className="border border-line px-3 py-3 text-center font-semibold hover:border-gold">Reports</Link>
-            <Link href="/admin/registrations" className="border border-line px-3 py-3 text-center font-semibold hover:border-gold">All records</Link>
+            <Link href="/admin/alerts" className="rounded-xl border border-line px-3 py-3 text-center font-semibold hover:border-gold">Alerts</Link>
+            <Link href="/admin/payments" className="rounded-xl border border-line px-3 py-3 text-center font-semibold hover:border-gold">Payments</Link>
+            <Link href="/admin/clubs" className="rounded-xl border border-line px-3 py-3 text-center font-semibold hover:border-gold">Clubs</Link>
+            <Link href="/admin/tshirts" className="rounded-xl border border-line px-3 py-3 text-center font-semibold hover:border-gold">T-shirts</Link>
           </div>
         </div>
       </div>

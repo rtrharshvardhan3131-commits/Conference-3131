@@ -5,41 +5,31 @@ import { AdminMenu } from "@/components/admin/admin-menu"
 import { AdminNav } from "@/components/admin/nav"
 import { DistrictLogo } from "@/components/public/district-logo"
 import { PageSkeleton } from "@/components/ui/page-skeleton"
-import { isStaff, staffNavigation } from "@/domain/permissions"
+import { staffNavigation } from "@/domain/permissions"
 import { requireActor } from "@/server/session"
-
-function Denied() {
-  return (
-    <div className="mx-auto max-w-lg px-2 py-12">
-      <p className="eyebrow">Committee desk</p>
-      <h1 className="mt-3 font-serif text-4xl text-navy">Administrators only</h1>
-      <p className="mt-4 text-slate">This registration monitor opens with a committee login. A delegate account stays in the delegate portal.</p>
-      <Link href="/delegate" className="btn mt-8 inline-flex">Go to the delegate portal</Link>
-    </div>
-  )
-}
 
 async function AdminMenuSlot() {
   const actor = await requireActor()
-  if (!isStaff(actor.roles)) return null
   const role = actor.roles[0]?.replaceAll("_", " ") ?? "staff"
   return <AdminMenu links={staffNavigation(actor.roles)} role={role} email={actor.email} />
 }
 
 async function AdminDesktopNav() {
   const actor = await requireActor()
-  if (!isStaff(actor.roles)) return null
   const role = actor.roles[0]?.replaceAll("_", " ") ?? "staff"
   return (
-    <aside className="hidden bg-navy text-ivory lg:block lg:min-h-screen">
+    <aside className="admin-sidebar hidden lg:flex lg:min-h-screen lg:flex-col">
       <div className="px-5 py-6">
         <Link href="/admin" aria-label="Rotaract District 3131">
-          <DistrictLogo className="h-12 w-auto" />
+          <DistrictLogo className="h-11 w-auto" />
         </Link>
-        <p className="mt-4 font-serif text-xl">Committee desk</p>
+        <p className="mt-4 text-sm tracking-[0.16em] text-gold/80 uppercase">Committee desk</p>
+        <p className="mt-1 font-serif text-2xl text-ivory">SOVEREIGN</p>
       </div>
-      <AdminNav links={staffNavigation(actor.roles)} />
-      <div className="px-5 py-6">
+      <div className="min-h-0 flex-1 overflow-y-auto pb-4">
+        <AdminNav links={staffNavigation(actor.roles)} />
+      </div>
+      <div className="border-t border-white/10 px-5 py-5">
         <p className="text-xs tracking-[0.14em] text-gold uppercase">{role}</p>
         <p className="mt-1 truncate text-sm text-ivory/70">{actor.email}</p>
         <form action={signOut} className="mt-4">
@@ -50,17 +40,11 @@ async function AdminDesktopNav() {
   )
 }
 
-async function AdminBody({ children }: { children: React.ReactNode }) {
-  const actor = await requireActor()
-  if (!isStaff(actor.roles)) return <Denied />
-  return children
-}
-
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const testMode = process.env.VERCEL_ENV !== "production"
   return (
-    <div className="min-h-screen bg-ivory lg:grid lg:grid-cols-[18rem_1fr]">
-      <header className="sticky top-0 z-30 flex items-center justify-between gap-3 bg-navy px-4 py-3 text-ivory lg:hidden">
+    <div className="admin-shell min-h-screen lg:grid lg:grid-cols-[17.5rem_1fr]">
+      <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-white/10 bg-navy/95 px-4 py-3 text-ivory backdrop-blur lg:hidden">
         <Link href="/" className="min-w-0" aria-label="Rotaract District 3131">
           <DistrictLogo className="h-9 w-auto max-w-full" />
         </Link>
@@ -68,17 +52,17 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           <AdminMenuSlot />
         </Suspense>
       </header>
-      <Suspense fallback={<aside className="hidden bg-navy lg:block lg:min-h-screen" />}>
+      <Suspense fallback={<aside className="admin-sidebar hidden lg:block lg:min-h-screen" />}>
         <AdminDesktopNav />
       </Suspense>
-      <div className="desk min-w-0 px-4 py-8 md:px-8 lg:px-10">
+      <div className="desk admin-main min-w-0 px-4 py-6 md:px-8 lg:px-10 lg:py-8">
         {testMode ? (
-          <p className="mb-4 border border-cranberry bg-cranberry px-4 py-3 text-sm font-semibold tracking-[0.14em] text-white uppercase" role="status">
+          <p className="mb-4 rounded-xl border border-cranberry bg-cranberry px-4 py-3 text-sm font-semibold tracking-[0.14em] text-white uppercase" role="status">
             Test mode — allowlisted registrations may be marked as test
           </p>
         ) : null}
         <Suspense fallback={<PageSkeleton label="Opening the committee desk" />}>
-          <AdminBody>{children}</AdminBody>
+          {children}
         </Suspense>
       </div>
     </div>

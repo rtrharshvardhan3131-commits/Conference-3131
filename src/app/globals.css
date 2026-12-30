@@ -442,6 +442,54 @@ input[type="radio"] {
   }
 }
 
+/* Committee desk — modern monitor chrome without changing the public brand. */
+.admin-shell {
+  background:
+    radial-gradient(ellipse 70% 40% at 100% 0%, rgb(198 163 107 / 0.08), transparent 50%),
+    linear-gradient(180deg, #f4efe4 0%, #efe7d8 100%);
+}
+
+.admin-sidebar {
+  background:
+    linear-gradient(180deg, rgb(18 28 46 / 0.98), rgb(11 18 32 / 1));
+  color: var(--color-ivory);
+  border-right: 1px solid rgb(198 163 107 / 0.16);
+}
+
+.admin-main {
+  min-height: 100dvh;
+}
+
+.admin-card {
+  border: 1px solid rgb(198 163 107 / 0.22);
+  background: rgb(255 253 248 / 0.92);
+  border-radius: 1rem;
+  box-shadow: 0 10px 30px rgb(11 18 32 / 0.04);
+}
+
+.admin-btn {
+  border: 1px solid var(--color-navy);
+  background: var(--color-navy);
+  color: var(--color-ivory);
+  border-radius: 0.75rem;
+}
+
+.admin-btn:hover {
+  background: color-mix(in srgb, var(--color-navy) 88%, white);
+}
+
+.admin-toolbar {
+  margin-top: 1.5rem;
+  padding: 1rem;
+  border: 1px solid rgb(198 163 107 / 0.22);
+  background: rgb(255 253 248 / 0.8);
+  border-radius: 1rem;
+}
+
+.desk.admin-main form.grid {
+  border-radius: 1rem;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .gateway-ring-spin,
