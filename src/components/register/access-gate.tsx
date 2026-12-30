@@ -34,8 +34,11 @@ function pollDelay(mode: RegistrationAccessSnapshot["mode"], heartbeat: boolean)
 
 export function RegistrationAccessGate({
   children,
+  currentSlabName = "Opening",
 }: {
   children: (access: RegistrationAccessSnapshot & { sessionKey: string }) => React.ReactNode
+  /** Active first-slab name for loading / full copy (e.g. Opening). */
+  currentSlabName?: string
 }) {
   const [sessionKey, setSessionKey] = useState("")
   const [access, setAccess] = useState<RegistrationAccessSnapshot | null>(null)
@@ -98,11 +101,13 @@ export function RegistrationAccessGate({
     }
   }, [sessionKey])
 
+  const slabLabel = access?.slabName?.trim() || currentSlabName
+
   if (!sessionKey || !access) {
     return (
       <div className="panel p-6">
         <p className="font-serif text-2xl">Opening registration…</p>
-        <p className="mt-2 text-sm text-ivory/80">Checking whether Early Bird is still available.</p>
+        <p className="mt-2 text-sm text-ivory/80">Checking whether {currentSlabName} is still available.</p>
       </div>
     )
   }
@@ -111,12 +116,12 @@ export function RegistrationAccessGate({
     return (
       <div className="panel p-6">
         <p className="font-serif text-2xl md:text-3xl">
-          {access.mode === "full" ? "Early Bird is full" : "Registration unavailable"}
+          {access.mode === "full" ? `${slabLabel} is full` : "Registration unavailable"}
         </p>
         <p className="mt-3 text-sm text-ivory/80">
           {access.message ??
             (access.mode === "full"
-              ? "Early Bird registration is full. Further slabs will open later."
+              ? `${slabLabel} registration is full. Further slabs will open later.`
               : "Registration is not open right now.")}
         </p>
       </div>

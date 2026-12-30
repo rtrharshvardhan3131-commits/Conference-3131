@@ -3,6 +3,7 @@
 import { RegistrationAccessGate } from "@/components/register/access-gate"
 import { RegistrationWizard } from "@/components/register/wizard"
 import type { FieldRequirements, PublicSlab } from "@/domain/public-site"
+import { findOpeningSlab } from "@/domain/registration-offer"
 
 /** Client wrapper so the access-gate render prop never crosses the RSC boundary. */
 export function RegisterFlow({
@@ -28,8 +29,11 @@ export function RegisterFlow({
   hostCouncilRegistrationOpen?: boolean
   paymentTestMode?: boolean
 }) {
+  const opening = findOpeningSlab(slabs)
+  const currentSlabName = opening?.name ?? "Opening"
+
   return (
-    <RegistrationAccessGate>
+    <RegistrationAccessGate currentSlabName={currentSlabName}>
       {(access) => (
         <RegistrationWizard
           slabs={slabs}
