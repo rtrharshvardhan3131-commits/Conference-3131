@@ -51,11 +51,17 @@ export type RegistrationOffer =
     }
   | {
       ok: false
-      slab: null
+      /** Target slab kept for form display when the window exists but this person cannot use it. */
+      slab: RegistrationSlab | null
       label: string
       message: string
       hostCouncilWindow: boolean
     }
+
+function openingLabel(opening: RegistrationSlab | null): string {
+  if (opening) return `${opening.name}: ${formatInrFromPaise(opening.pricePaise)}`
+  return `Opening: ${formatInrFromPaise(OPENING_SLAB_PRICE_PAISE)}`
+}
 
 /** Resolve which published slab (and price) this registrant should see. */
 export function resolveRegistrationOffer(input: RegistrationOfferInput): RegistrationOffer {
@@ -79,7 +85,7 @@ export function resolveRegistrationOffer(input: RegistrationOfferInput): Registr
     }
     return {
       ok: false,
-      slab: null,
+      slab: drr,
       label: drr ? `${drr.name}: ${formatInrFromPaise(drr.pricePaise)}` : `DRR Designate: ${formatInrFromPaise(DRR_DESIGNATE_SLAB_PRICE_PAISE)}`,
       message: DEFAULT_DRR_CLOSED_MESSAGE,
       hostCouncilWindow: hostWindow,
@@ -90,7 +96,7 @@ export function resolveRegistrationOffer(input: RegistrationOfferInput): Registr
     return {
       ok: false,
       slab: null,
-      label: `Opening: ${formatInrFromPaise(OPENING_SLAB_PRICE_PAISE)}`,
+      label: openingLabel(null),
       message: "Opening registration is not available yet.",
       hostCouncilWindow: hostWindow,
     }
@@ -104,8 +110,9 @@ export function resolveRegistrationOffer(input: RegistrationOfferInput): Registr
     if (!hostWindow) {
       return {
         ok: false,
-        slab: null,
-        label: `${opening.name}: ${formatInrFromPaise(opening.pricePaise)}`,
+        // Keep Opening visible so the form does not jump to "opening soon".
+        slab: opening,
+        label: openingLabel(opening),
         message: DEFAULT_HOST_COUNCIL_CLOSED_MESSAGE,
         hostCouncilWindow: false,
       }
@@ -113,8 +120,8 @@ export function resolveRegistrationOffer(input: RegistrationOfferInput): Registr
     if (!openingPurchasable) {
       return {
         ok: false,
-        slab: null,
-        label: `${opening.name}: ${formatInrFromPaise(opening.pricePaise)}`,
+        slab: opening,
+        label: openingLabel(opening),
         message: openingFull ? DEFAULT_OPENING_FULL_MESSAGE : "Opening registration is not open right now.",
         hostCouncilWindow: hostWindow,
       }
@@ -122,7 +129,7 @@ export function resolveRegistrationOffer(input: RegistrationOfferInput): Registr
     return {
       ok: true,
       slab: opening,
-      label: `${opening.name}: ${formatInrFromPaise(opening.pricePaise)}`,
+      label: openingLabel(opening),
       hostCouncilWindow: true,
     }
   }
@@ -131,8 +138,8 @@ export function resolveRegistrationOffer(input: RegistrationOfferInput): Registr
   if (!openingPurchasable) {
     return {
       ok: false,
-      slab: null,
-      label: `${opening.name}: ${formatInrFromPaise(opening.pricePaise)}`,
+      slab: opening,
+      label: openingLabel(opening),
       message: openingFull ? DEFAULT_OPENING_FULL_MESSAGE : "Opening registration is not open right now.",
       hostCouncilWindow: hostWindow,
     }
@@ -141,7 +148,7 @@ export function resolveRegistrationOffer(input: RegistrationOfferInput): Registr
   return {
     ok: true,
     slab: opening,
-    label: `${opening.name}: ${formatInrFromPaise(opening.pricePaise)}`,
+    label: openingLabel(opening),
     hostCouncilWindow: hostWindow,
   }
 }

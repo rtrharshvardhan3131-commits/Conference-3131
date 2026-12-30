@@ -199,7 +199,10 @@ export function RegistrationWizard({
         if (result.status === "one") {
           form.setValue("fullName", result.fullName, { shouldDirty: true, shouldValidate: true })
           form.setValue("participantRole", result.participantRole, { shouldDirty: true, shouldValidate: true })
-          if (result.club) form.setValue("club", result.club, { shouldDirty: true, shouldValidate: true })
+          // Council members choose club manually — do not autofill from the district list.
+          if (result.club && !form.getValues("councilMember")) {
+            form.setValue("club", result.club, { shouldDirty: true, shouldValidate: true })
+          }
           if (result.zone) form.setValue("districtZone", result.zone, { shouldDirty: true, shouldValidate: true })
           setMemberToast("")
           return
@@ -341,12 +344,15 @@ export function RegistrationWizard({
     club: details.club,
     hostCouncilRegistrationOpen,
   })
-  const selected = registrationOffer.ok ? registrationOffer.slab : null
+  // Keep the target slab even when this person is blocked (e.g. host club while
+  // host/council window is closed), so the form does not jump to "opening soon".
+  const selected = registrationOffer.slab
   const categoryBlocked = !registrationOffer.ok
   const categoryMessage = registrationOffer.ok
     ? ""
     : registrationOffer.message || earlyBirdIneligibleMessage
   const feeLabel = registrationOffer.label
+  const noWindowOpen = !selected && categoryBlocked
   const applied = offer && selected && offer.slabId === selected.id ? offer : null
   const payablePaise = applied?.amountPaise ?? selected?.pricePaise ?? 0
 
@@ -548,6 +554,14 @@ export function RegistrationWizard({
       </div>
     )
   }
+  if (noWindowOpen) {
+    return (
+      <div>
+        <p className="font-serif text-2xl md:text-3xl">Registration opening soon</p>
+        <p className="mt-3 text-slate">{categoryMessage || "No registration window is open yet. Opening and DRR Designate fees appear when the committee starts registration."}</p>
+      </div>
+    )
+  }
   if (!selected) {
     return (
       <div>
@@ -704,7 +718,12 @@ export function RegistrationWizard({
                 checked={councilMember}
                 onChange={(event) => {
                   form.setValue("councilMember", event.target.checked, { shouldValidate: true })
-                  if (!event.target.checked) form.setValue("councilPosition", "")
+                  if (!event.target.checked) {
+                    form.setValue("councilPosition", "")
+                    return
+                  }
+                  // Clear district-list club so council members pick their club themselves.
+                  form.setValue("club", "", { shouldDirty: true, shouldValidate: true })
                 }}
               />
               <span>I am a council member</span>

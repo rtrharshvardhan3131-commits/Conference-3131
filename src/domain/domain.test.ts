@@ -215,6 +215,18 @@ describe("opening / DRR registration offer", () => {
       hostCouncilRegistrationOpen: false,
     })
     expect(councilClosed.ok).toBe(false)
+    expect(councilClosed.slab?.id).toBe("opening")
+
+    const hostClosed = resolveRegistrationOffer({
+      slabs: [opening, drr],
+      now,
+      participantRole: "rotaractor",
+      councilMember: false,
+      club: "Rotaract Club of Bavdhan Pioneers",
+      hostCouncilRegistrationOpen: false,
+    })
+    expect(hostClosed.ok).toBe(false)
+    expect(hostClosed.slab?.id).toBe("opening")
 
     const general = resolveRegistrationOffer({
       slabs: [opening, drr],
