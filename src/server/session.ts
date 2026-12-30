@@ -1,5 +1,6 @@
 import "server-only"
 import { cache } from "react"
+import { connection } from "next/server"
 import { redirect } from "next/navigation"
 import { hasPermission, isStaff } from "@/domain/permissions"
 import type { AppRole, Permission } from "@/domain/types"
@@ -22,6 +23,9 @@ const roleSet = new Set<AppRole>([
 ])
 
 export const getActor = cache(async function getActor(): Promise<Actor | null> {
+  // Auth JWT expiry checks call Date.now(). Wait for the request first so
+  // Cache Components prerender does not bake an unstable wall-clock value.
+  await connection()
   if (!isSupabaseConfigured()) return null
   const supabase = await createServerSupabase()
   const { data, error } = await supabase.auth.getClaims()
