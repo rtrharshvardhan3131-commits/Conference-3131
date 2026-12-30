@@ -18,7 +18,7 @@ export async function GET(request: Request) {
   const supabase = await createServerSupabase()
   let registrationQuery = supabase
     .from("registrations")
-    .select("id, reference, full_name, email, phone, club, district_zone, status, slab_name_snapshot, amount_paise, checked_in_at, created_at, government_id_path, photograph_path, rotary_id, tshirt_size, council_member, council_position, participant_role, is_test")
+    .select("id, reference, full_name, email, phone, club, district_zone, status, slab_name_snapshot, amount_paise, checked_in_at, created_at, government_id_path, photograph_path, rotary_id, tshirt_size, gender, council_member, council_position, participant_role, is_test")
     .order("created_at", { ascending: false })
   if (!includeTest) registrationQuery = registrationQuery.neq("is_test", true)
   const [{ data }, { data: proofs }] = await Promise.all([
@@ -27,7 +27,7 @@ export async function GET(request: Request) {
   ])
   const proofIds = new Set((proofs ?? []).map((payment) => payment.registration_id))
   const csv = toCsv(
-    ["reference", "name", "email", "phone", "role", "club", "zone", "rotary_id", "tshirt_size", "status", "slab", "amount", "checked_in", "government_id", "photograph", "payment_screenshot", "council_member", "council_position", "is_test", "created"],
+    ["reference", "name", "email", "phone", "role", "club", "zone", "rotary_id", "tshirt_size", "gender", "status", "slab", "amount", "checked_in", "government_id", "photograph", "payment_screenshot", "council_member", "council_position", "is_test", "created"],
     (data ?? []).map((row) => [
       row.reference,
       row.full_name,
@@ -38,6 +38,7 @@ export async function GET(request: Request) {
       row.district_zone,
       row.rotary_id ?? "",
       row.tshirt_size ?? "",
+      row.gender ?? "",
       row.status,
       row.slab_name_snapshot,
       formatInrFromPaise(row.amount_paise),

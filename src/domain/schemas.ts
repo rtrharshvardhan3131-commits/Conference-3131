@@ -5,6 +5,7 @@ import { isDistrictZone } from "@/domain/zones"
 import { isCouncilPosition } from "@/domain/council-positions"
 import { isDietaryPreference } from "@/domain/dietary"
 import { isTshirtSize } from "@/domain/tshirt"
+import { isGenderOption } from "@/domain/gender"
 import { normalizeRotaryId } from "@/domain/district-members"
 
 export const emailSchema = z
@@ -50,6 +51,7 @@ export const registrationDetailsSchema = z.object({
   designation: z.string().trim().min(2, "Enter your club position.").max(120),
   districtZone: z.string().trim().refine(isDistrictZone, "Select a zone."),
   tshirtSize: z.string().refine(isTshirtSize, "Select a T-shirt size."),
+  gender: z.string().refine(isGenderOption, "Select a gender option."),
   emergencyContactName: z.string().trim().max(120).optional().default(""),
   emergencyContactPhone: z.string().trim().optional().default(""),
   dietaryPreference: z

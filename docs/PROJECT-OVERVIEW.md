@@ -19,7 +19,7 @@ The SOVEREIGN Summit is the district conference of **Rotaract District 3131** fo
 This repository is both:
 
 1. The **public conference website** (story, programme placeholders, policies, FAQ, contact).
-2. The **working registration platform** (delegate form, Easebuzz checkout + manual screenshot fallback, delegate portal, committee desk).
+2. The **working registration platform** (delegate form, bank-transfer + screenshot verification, delegate portal, committee desk).
 
 Live production URL: https://rotaractsovereignsummit.org  
 Local development: http://localhost:3000
@@ -31,7 +31,7 @@ Local development: http://localhost:3000
 | Audience | What they do |
 | --- | --- |
 | Visitor | Reads the public pages, shares the event, asks to be notified about speakers / venue / sponsors |
-| Rotaractor or Rotarian | Registers for Early Bird, pays online via Easebuzz (or bank transfer + screenshot), uploads government ID and photograph |
+| Rotaractor or Rotarian | Registers for the open slab, pays by bank transfer + screenshot, uploads government ID and photograph |
 | DRR Designate / council member | Not eligible for Early Bird; blocked in UI, server, and database. Separate registration opens later |
 | Confirmed delegate | Signs in with the email and one-time password from the welcome email, sets a new password on first sign-in, then uses the portal for registration status, QR check-in pass, room notes, itinerary placeholders, and support / cancellation request forms |
 | Committee staff | Runs registrations, finance review, check-in, content, offers, communications, and reports from one admin desk |
@@ -113,12 +113,12 @@ The **server** chooses the open slab and validates the fee. The browser cannot s
 
 **Eligibility:** Early Bird is blocked for `drr_designate` and `council_member = true` in the wizard, checkout, and a database trigger. Message is editable in Settings (`early_bird_ineligible_message`).
 
-**Test mode:** allowlisted emails can register when registration is closed; rows may be flagged `is_test` under `EASEBUZZ_ENV=test` and are excluded from reports/exports by default.
+**Test mode:** allowlisted emails can register when registration is closed; rows may be flagged `is_test` outside Vercel production and are excluded from reports/exports by default.
 
 ### Wizard steps
 
 1. **Details**
-   - Rotary ID (district member lookup can prefill name, role, club, zone)
+   - Rotary ID (entered by the delegate)
    - Full name, email + confirm email, mobile (normalised to E.164)
    - Role: Rotaractor / Rotarian / DRR Designate
    - Rotaract club (district club list), club position, zone (Zone 1–7)
@@ -138,23 +138,19 @@ The **server** chooses the open slab and validates the fee. The browser cannot s
    - Accepted policy version stored with the registration (current: `2026-11-24`)
 
 4. **Payment**
-   - Primary: **Pay ₹…** → Easebuzz hosted checkout (`beginCheckout` mode `easebuzz` → `/api/payments/easebuzz/initiate`)
-   - Fallback: collapsed **Pay by bank transfer instead** → screenshot + optional UTR → finance Verify
+   - Bank transfer to the district account → screenshot + optional UTR → finance Verify
    - Amount always from server-stored paise; client amount ignored; idempotency key prevents duplicate creates
 
 ### Payment rules that must stay true
 
 - A screenshot, browser redirect, or client success message does **not** mark anyone paid.
-- Easebuzz confirmation requires verified response hash + Retrieve API + `confirm_gateway_payment` (idempotent; coupon already reserved at pending create).
-- Webhook: `/api/payments/easebuzz/webhook`. Return: `/api/payments/easebuzz/return` (303 to confirmation, display-only). Cron/admin reconcile for stale `initiated`/`pending` attempts.
 - Manual Verify in admin remains **manual provider only**.
 - District bank lines stay “Not published” until account name, bank, number, IFSC, and branch are supplied in `src/content/district-bank.ts`.
-- Test Easebuzz (or Razorpay scaffold) keys must not be treated as live district settlement.
 
 ### After registration
 
 - Confirmation / status pages show progress without claiming payment is verified early.
-- Payment confirm (Easebuzz or finance) enqueues a **welcome** row in `email_outbox` in the same transaction. SMTP sender + cron process the queue; failures never roll back payment. Admin → Communications can resend / preview / send a test.
+- Payment confirm by finance enqueues a **welcome** row in `email_outbox` in the same transaction. SMTP sender + cron process the queue; failures never roll back payment. Admin → Communications can resend / preview / send a test.
 - Welcome mail includes the registration email, a one-time password, and the login URL. First sign-in requires setting a new password at `/delegate/change-password` before the portal opens.
 - Status lookup: Rotary ID / reference + email → access cookie → confirmation page. Mismatch returns “missing”; invalid short reference returns “invalid”.
 

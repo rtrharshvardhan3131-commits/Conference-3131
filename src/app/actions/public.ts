@@ -155,10 +155,10 @@ export async function beginCheckout(formData: FormData): Promise<{ ok: true; dat
     const rawDetails = formData.get("details")
     const details = typeof rawDetails === "string" ? JSON.parse(rawDetails) as unknown : null
     const modeValue = String(formData.get("mode") ?? "")
-    if (modeValue !== "manual" && modeValue !== "easebuzz") {
-      throw new Error("Pay online with Easebuzz, or transfer to the district account and upload the payment screenshot.")
+    if (modeValue !== "manual") {
+      throw new Error("Transfer to the district account and upload the payment screenshot.")
     }
-    const mode = modeValue as "manual" | "easebuzz"
+    const mode = "manual" as const
     const { requirements, policyVersion } = await liveCheckoutSettings()
     const actor = await getActor()
     if (isSupabaseConfigured()) {

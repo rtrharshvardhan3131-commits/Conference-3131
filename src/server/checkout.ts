@@ -10,7 +10,7 @@ import { formatInrFromPaise, pricesMatch } from "@/domain/money"
 import { participantRoleLabel } from "@/domain/participant-role"
 import { normalizeRotaryId } from "@/domain/district-members"
 import { ensureDelegateAccount } from "@/server/delegate-account"
-import { appUrl, isEasebuzzConfigured, isPaymentConfigured, supabaseSecretKey } from "@/lib/env"
+import { appUrl, isPaymentConfigured, supabaseSecretKey } from "@/lib/env"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { codeFromDatabase, logServerError, publicError } from "@/server/errors"
 import { sendRegistrationEmail } from "@/server/email"
@@ -22,7 +22,7 @@ export type CheckoutInput = {
   details: unknown
   slabId: string
   consent: { terms: boolean; privacy: boolean; refunds: boolean; guidelines: boolean }
-  mode: "razorpay" | "manual" | "easebuzz"
+  mode: "razorpay" | "manual"
   manualReference?: string
   governmentId: StoredRegistrationDocument
   photograph: StoredRegistrationDocument
@@ -44,7 +44,7 @@ export type CheckoutStart = {
   slabName: string
   orderId: string | null
   keyId: string | null
-  mode: "razorpay" | "manual" | "easebuzz"
+  mode: "razorpay" | "manual"
   /** Signed receipt for the confirmation page when the access cookie is unavailable. */
   receipt: string | null
 }
@@ -161,7 +161,9 @@ export async function startCheckout(input: CheckoutInput): Promise<CheckoutStart
     throw new Error("APP:consent_required")
   }
   if (input.mode === "razorpay" && !isPaymentConfigured()) throw new Error("APP:payment_unconfigured")
-  if (input.mode === "easebuzz" && !isEasebuzzConfigured()) throw new Error("APP:payment_unconfigured")
+  if (input.mode !== "manual" && input.mode !== "razorpay") {
+    throw new Error("Transfer to the district account and upload the payment screenshot.")
+  }
   const manualReference = (input.manualReference ?? "").trim()
   if (input.mode === "manual" && !input.paymentProof) {
     throw new Error("Upload a payment screenshot before submitting for finance review.")
@@ -183,8 +185,7 @@ export async function startCheckout(input: CheckoutInput): Promise<CheckoutStart
   if (settings && settings.registration_open !== true && !allowlisted) {
     throw new Error("APP:registration_closed")
   }
-  const easebuzzEnv = (process.env.EASEBUZZ_ENV ?? "test").toLowerCase()
-  const isTest = allowlisted && easebuzzEnv !== "prod"
+  const isTest = allowlisted && process.env.VERCEL_ENV !== "production"
 
   const { data, error } = await admin.rpc("create_pending_registration", {
     p_user_id: input.userId,
@@ -228,6 +229,7 @@ export async function startCheckout(input: CheckoutInput): Promise<CheckoutStart
       participant_role: details.participantRole,
       rotary_id: rotaryReference,
       tshirt_size: details.tshirtSize,
+      gender: details.gender,
     }).eq("id", created.registration_id)
     if (idError?.code === "23505") throw new Error("This Rotary ID is already registered.")
     if (idError) throw new Error("The files could not be saved. Please try again.")
@@ -298,23 +300,6 @@ export async function startCheckout(input: CheckoutInput): Promise<CheckoutStart
       orderId,
       keyId: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ?? null,
       mode: "razorpay",
-    })
-  }
-  if (input.mode === "easebuzz") {
-    await admin
-      .from("payments")
-      .update({ provider: "easebuzz", payment_method: "gateway", status: "created" })
-      .eq("id", created.payment_id)
-    await admin.from("registrations").update({ payment_method: "gateway" }).eq("id", created.registration_id)
-    return checkoutStart({
-      registrationId: created.registration_id,
-      paymentId: created.payment_id,
-      reference,
-      amountPaise: created.amount_paise,
-      slabName: created.slab_name,
-      orderId: null,
-      keyId: null,
-      mode: "easebuzz",
     })
   }
   await admin.from("payments").update({ payment_method: "manual" }).eq("id", created.payment_id)

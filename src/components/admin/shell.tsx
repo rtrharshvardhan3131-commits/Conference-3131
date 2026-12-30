@@ -57,7 +57,7 @@ async function AdminBody({ children }: { children: React.ReactNode }) {
 }
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
-  const testMode = (process.env.EASEBUZZ_ENV ?? "test").toLowerCase() !== "prod"
+  const testMode = process.env.VERCEL_ENV !== "production"
   return (
     <div className="min-h-screen bg-ivory lg:grid lg:grid-cols-[18rem_1fr]">
       <header className="sticky top-0 z-30 flex items-center justify-between gap-3 bg-navy px-4 py-3 text-ivory lg:hidden">
@@ -74,7 +74,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       <div className="desk min-w-0 px-4 py-8 md:px-8 lg:px-10">
         {testMode ? (
           <p className="mb-4 border border-cranberry bg-cranberry px-4 py-3 text-sm font-semibold tracking-[0.14em] text-white uppercase" role="status">
-            Test mode — Easebuzz test keys never count as real settlement
+            Test mode — allowlisted registrations may be marked as test
           </p>
         ) : null}
         <Suspense fallback={<PageSkeleton label="Opening the committee desk" />}>

@@ -4,6 +4,7 @@ import { updateTag, revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 import { isDistrictClub } from "@/domain/clubs"
 import { normalizeRotaryId } from "@/domain/district-members"
+import { isGenderOption } from "@/domain/gender"
 import { isTshirtSize } from "@/domain/tshirt"
 import { couponCodeIsWellFormed, normalizeCouponCode } from "@/domain/coupons"
 import { isDistrictZone } from "@/domain/zones"
@@ -15,7 +16,6 @@ import { canTransitionRegistration } from "@/domain/status"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { requirePermission } from "@/server/session"
 import { confirmCapturedPayment } from "@/server/checkout"
-import { reconcileStaleEasebuzzAttempts } from "@/server/easebuzz-settle"
 import { sendCampaignEmail } from "@/server/email"
 import { processEmailOutbox, requeueWelcomeEmail, sendTestWelcomeEmailTo } from "@/server/email/outbox"
 import { discardRegistrationDocuments } from "@/server/registration-documents"
@@ -292,8 +292,10 @@ export async function correctRegistration(formData: FormData) {
   if (!text(formData, "designation") || !isDistrictZone(zone)) return
   const rotaryId = text(formData, "rotary_id")
   const tshirtSize = text(formData, "tshirt_size")
+  const gender = text(formData, "gender")
   if (rotaryId && (rotaryId.length < 4 || !/^[A-Za-z0-9][A-Za-z0-9 -]*$/.test(rotaryId))) return
   if (tshirtSize && !isTshirtSize(tshirtSize)) return
+  if (gender && !isGenderOption(gender)) return
   const patch = {
     full_name: text(formData, "full_name"),
     phone: text(formData, "phone"),
@@ -302,6 +304,7 @@ export async function correctRegistration(formData: FormData) {
     district_zone: zone,
     rotary_id: rotaryId,
     tshirt_size: tshirtSize,
+    gender,
     dietary_preference: text(formData, "dietary_preference"),
     accommodation_preference: text(formData, "accommodation_preference"),
     emergency_contact_name: text(formData, "emergency_contact_name"),
@@ -400,16 +403,6 @@ export async function approveManualPayment(formData: FormData) {
   revalidatePath("/admin/registrations")
   revalidatePath(`/admin/registrations/${payment.registration_id}`)
   redirect(returnTo)
-}
-
-export async function reconcileEasebuzzAttempts() {
-  const actor = await guard("reconcile_payments")
-  const result = await reconcileStaleEasebuzzAttempts(30)
-  await audit(actor.id, "payment.easebuzz_reconcile", "payment_attempts", null, result)
-  revalidatePath("/admin/payments")
-  revalidatePath("/admin")
-  revalidatePath("/admin/registrations")
-  redirect("/admin/payments")
 }
 
 export async function requestRefund(formData: FormData) {

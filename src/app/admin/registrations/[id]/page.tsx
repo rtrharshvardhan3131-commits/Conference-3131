@@ -9,6 +9,7 @@ import { isDistrictClub, ROTARACT_CLUBS } from "@/domain/clubs"
 import { formatInrFromPaise } from "@/domain/money"
 import { hasPermission } from "@/domain/permissions"
 import { participantRoleLabel } from "@/domain/participant-role"
+import { GENDER_OPTIONS, isGenderOption } from "@/domain/gender"
 import { TSHIRT_SIZES, isTshirtSize } from "@/domain/tshirt"
 import { DISTRICT_ZONES, isDistrictZone } from "@/domain/zones"
 import { isSupabaseConfigured } from "@/lib/env"
@@ -129,6 +130,15 @@ async function RegistrationDetailBody({ params }: { params: Promise<{ id: string
             <option value="">Select a size</option>
             {data.tshirt_size && !isTshirtSize(data.tshirt_size) ? <option value={data.tshirt_size}>{data.tshirt_size}</option> : null}
             {TSHIRT_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}
+          </select>
+        </label>
+        <label className="grid gap-2 text-sm">Gender
+          <select name="gender" defaultValue={data.gender ?? ""} className="border border-line bg-paper px-3 py-3 text-base">
+            <option value="">Select</option>
+            {data.gender && !isGenderOption(data.gender) ? <option value={data.gender}>{data.gender}</option> : null}
+            {GENDER_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>{option.label}</option>
+            ))}
           </select>
         </label>
         <button className="btn">Save corrections</button>

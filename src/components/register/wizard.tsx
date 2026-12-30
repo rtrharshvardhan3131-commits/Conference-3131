@@ -9,12 +9,10 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import {
   beginCheckout,
   endRegistrationCheckout,
-  lookupDistrictMember,
   previewCoupon,
   startRegistrationCheckout,
 } from "@/app/actions/public"
 import { formatCheckoutCountdown } from "@/domain/registration-access"
-import { Toast } from "@/components/ui/toast"
 import { ClubCombobox } from "@/components/register/club-combobox"
 import { prepareUpload } from "@/components/register/prepare-upload"
 import { districtBankLines } from "@/content/district-bank"
@@ -23,6 +21,7 @@ import { formatInrFromPaise } from "@/domain/money"
 import type { FieldRequirements, PublicSlab } from "@/domain/public-site"
 import { COUNCIL_POSITIONS } from "@/domain/council-positions"
 import { DIETARY_PREFERENCES } from "@/domain/dietary"
+import { GENDER_OPTIONS } from "@/domain/gender"
 import { PARTICIPANT_ROLES, participantRoleLabel } from "@/domain/participant-role"
 import { DISTRICT_ZONES } from "@/domain/zones"
 import { TSHIRT_SIZES } from "@/domain/tshirt"
@@ -148,9 +147,6 @@ export function RegistrationWizard({
   const [offer, setOffer] = useState<{ code: string; name: string; amountPaise: number; discountPaise: number; slabId: string } | null>(null)
   const [draftNotice, setDraftNotice] = useState(false)
   const [dirty, setDirty] = useState(false)
-  const [memberNotice, setMemberNotice] = useState("")
-  const [memberToast, setMemberToast] = useState("")
-  const [memberLookup, setMemberLookup] = useState(false)
   const [idempotencyKey, setIdempotencyKey] = useState(newIdempotencyKey)
   const submitLock = useRef(false)
   const historySteps = useRef<number[]>([1])
@@ -169,6 +165,7 @@ export function RegistrationWizard({
       designation: "",
       districtZone: "",
       tshirtSize: "",
+      gender: "",
       emergencyContactName: "",
       emergencyContactPhone: "",
       dietaryPreference: "",
@@ -179,49 +176,6 @@ export function RegistrationWizard({
   })
   const councilMember = useWatch({ control: form.control, name: "councilMember" })
   const details = useWatch({ control: form.control })
-  const lookupSerial = useRef(0)
-  useEffect(() => {
-    const id = (details.rotaryId ?? "").trim()
-    if (id.length < 6) {
-      setMemberNotice("")
-      setMemberToast("")
-      setMemberLookup(false)
-      return
-    }
-    setMemberNotice("Make sure your Rotary ID is correct.")
-    setMemberLookup(true)
-    const serial = lookupSerial.current + 1
-    lookupSerial.current = serial
-    const timer = window.setTimeout(() => {
-      void lookupDistrictMember(id).then((result) => {
-        if (lookupSerial.current !== serial) return
-        setMemberLookup(false)
-        if (result.status === "one") {
-          form.setValue("fullName", result.fullName, { shouldDirty: true, shouldValidate: true })
-          form.setValue("participantRole", result.participantRole, { shouldDirty: true, shouldValidate: true })
-          // Council members choose club manually — do not autofill from the district list.
-          if (result.club && !form.getValues("councilMember")) {
-            form.setValue("club", result.club, { shouldDirty: true, shouldValidate: true })
-          }
-          if (result.zone) form.setValue("districtZone", result.zone, { shouldDirty: true, shouldValidate: true })
-          setMemberToast("")
-          return
-        }
-        if (result.status === "none") {
-          setMemberToast("You are not added on the district website. Please fill in all the information.")
-          return
-        }
-        if (result.status === "many") {
-          setMemberToast("This Rotary ID matches more than one member. Check that it is yours, then fill in your details.")
-        }
-      }).catch(() => {
-        if (lookupSerial.current !== serial) return
-        setMemberLookup(false)
-        setMemberToast("The district list could not be checked. You can still fill in your details.")
-      })
-    }, 600)
-    return () => window.clearTimeout(timer)
-  }, [details.rotaryId, form])
   const emailSuggestion = suggestEmail(details.email ?? "")
   useEffect(() => {
     if (skipScroll.current) {
@@ -255,6 +209,7 @@ export function RegistrationWizard({
           designation: details.designation,
           districtZone: details.districtZone,
           tshirtSize: details.tshirtSize,
+          gender: details.gender,
           emergencyContactName: details.emergencyContactName,
           emergencyContactPhone: details.emergencyContactPhone,
           dietaryPreference: details.dietaryPreference,
@@ -407,7 +362,7 @@ export function RegistrationWizard({
     leaving.current = true
   }
 
-  async function createPending(mode: "manual" | "easebuzz") {
+  async function createPending(mode: "manual" = "manual") {
     const body = new FormData()
     body.set("details", JSON.stringify(form.getValues()))
     body.set("slabId", selected?.id ?? "")
@@ -622,7 +577,6 @@ export function RegistrationWizard({
           <form
             className="grid min-w-0 max-w-full gap-6"
             onSubmit={form.handleSubmit((values) => {
-              if (memberLookup) return
               const parsed = registrationDetailsSchema.safeParse(values)
               if (!parsed.success) {
                 const issue = parsed.error.issues[0]
@@ -655,25 +609,14 @@ export function RegistrationWizard({
             })}
             noValidate
           >
-            <div className="grid gap-2">
-              <Input label="Rotary ID" autoComplete="off" inputMode="numeric" error={quietFieldError(form.formState.errors.rotaryId?.message, details.rotaryId)} {...form.register("rotaryId")} />
-              {memberLookup ? (
-                <p className="flex items-center gap-3 border border-line bg-ivory px-3 py-3 text-sm leading-relaxed text-ink" role="status" aria-live="polite">
-                  <span className="inline-block size-5 shrink-0 animate-spin rounded-full border-2 border-line border-t-cranberry" aria-hidden="true" />
-                  Looking up this Rotary ID. Make sure it is correct.
-                </p>
-              ) : memberNotice ? (
-                <p className="text-sm text-ink" role="status">{memberNotice}</p>
-              ) : null}
-            </div>
-            <fieldset disabled={memberLookup} aria-busy={memberLookup || undefined} className="grid min-w-0 max-w-full gap-5 border-0 p-0">
-            <Input label="Full name" autoComplete="name" disabled={memberLookup} error={quietFieldError(form.formState.errors.fullName?.message, details.fullName)} {...form.register("fullName")} />
-            <Input label="Email" type="email" autoComplete="email" inputMode="email" disabled={memberLookup} error={quietFieldError(form.formState.errors.email?.message, details.email)} {...form.register("email")} />
+            <div className="grid min-w-0 max-w-full gap-5">
+            <Input label="Rotary ID" autoComplete="off" inputMode="numeric" error={quietFieldError(form.formState.errors.rotaryId?.message, details.rotaryId)} {...form.register("rotaryId")} />
+            <Input label="Full name" autoComplete="name" error={quietFieldError(form.formState.errors.fullName?.message, details.fullName)} {...form.register("fullName")} />
+            <Input label="Email" type="email" autoComplete="email" inputMode="email" error={quietFieldError(form.formState.errors.email?.message, details.email)} {...form.register("email")} />
             {emailSuggestion ? (
               <button
                 type="button"
                 className="min-h-11 text-left text-sm text-cranberry"
-                disabled={memberLookup}
                 onClick={() => {
                   form.setValue("email", emailSuggestion, { shouldValidate: true, shouldDirty: true })
                   form.setValue("confirmEmail", emailSuggestion, { shouldValidate: true, shouldDirty: true })
@@ -687,12 +630,17 @@ export function RegistrationWizard({
               type="email"
               autoComplete="email"
               inputMode="email"
-              disabled={memberLookup}
               error={quietFieldError(form.formState.errors.confirmEmail?.message, details.confirmEmail)}
               {...form.register("confirmEmail")}
             />
-            <Input label="Mobile" autoComplete="tel" inputMode="tel" disabled={memberLookup} error={quietFieldError(form.formState.errors.phone?.message, details.phone)} {...form.register("phone")} />
-            <SelectField label="Are you a?" disabled={memberLookup} error={quietFieldError(form.formState.errors.participantRole?.message, details.participantRole)} {...form.register("participantRole")}>
+            <Input label="Mobile" autoComplete="tel" inputMode="tel" error={quietFieldError(form.formState.errors.phone?.message, details.phone)} {...form.register("phone")} />
+            <SelectField label="Gender" error={quietFieldError(form.formState.errors.gender?.message, details.gender)} {...form.register("gender")}>
+              <option value="">Select</option>
+              {GENDER_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>{option.label}</option>
+              ))}
+            </SelectField>
+            <SelectField label="Are you a?" error={quietFieldError(form.formState.errors.participantRole?.message, details.participantRole)} {...form.register("participantRole")}>
               <option value="">Select</option>
               {PARTICIPANT_ROLES.map((role) => (
                 <option key={role.value} value={role.value}>{role.label}</option>
@@ -705,7 +653,6 @@ export function RegistrationWizard({
             ) : null}
             <ClubCombobox
               value={details.club ?? ""}
-              disabled={memberLookup}
               error={quietFieldError(form.formState.errors.club?.message, details.club)}
               onChange={(club) => form.setValue("club", club, { shouldValidate: true, shouldDirty: true })}
             />
@@ -713,7 +660,7 @@ export function RegistrationWizard({
               <input
                 type="checkbox"
                 className="shrink-0"
-                disabled={memberLookup || details.participantRole === "drr_designate"}
+                disabled={details.participantRole === "drr_designate"}
                 style={{ width: "1.25rem", height: "1.25rem", minHeight: "1.25rem", accentColor: "#0c1424" }}
                 checked={councilMember}
                 onChange={(event) => {
@@ -735,7 +682,7 @@ export function RegistrationWizard({
                     ? `Council members may use Opening (${feeLabel}) while the committee window is open.`
                     : categoryMessage}
                 </p>
-                <SelectField label="Council position" disabled={memberLookup} error={quietFieldError(form.formState.errors.councilPosition?.message, details.councilPosition)} {...form.register("councilPosition")}>
+                <SelectField label="Council position" error={quietFieldError(form.formState.errors.councilPosition?.message, details.councilPosition)} {...form.register("councilPosition")}>
                   <option value="">Select your council position</option>
                   {COUNCIL_POSITIONS.map((position) => (
                     <option key={position} value={position}>{position}</option>
@@ -743,20 +690,20 @@ export function RegistrationWizard({
                 </SelectField>
               </>
             ) : null}
-            <Input label="Club position" disabled={memberLookup} error={quietFieldError(form.formState.errors.designation?.message, details.designation)} {...form.register("designation")} />
-            <fieldset data-field="districtZone" disabled={memberLookup} className="grid scroll-mt-28 gap-2 border-0 p-0">
+            <Input label="Club position" error={quietFieldError(form.formState.errors.designation?.message, details.designation)} {...form.register("designation")} />
+            <fieldset data-field="districtZone" className="grid scroll-mt-28 gap-2 border-0 p-0">
               <legend className="text-sm">Zone</legend>
               <div role="radiogroup" aria-label="Zone" className="grid grid-cols-2 gap-2">
                 {DISTRICT_ZONES.map((zone) => (
                   <label key={zone} className="flex min-h-11 items-center gap-3 border border-line bg-paper px-3 text-base">
-                    <input type="radio" value={zone} disabled={memberLookup} {...form.register("districtZone")} style={{ width: "1.25rem", height: "1.25rem", minHeight: "1.25rem", accentColor: "#0c1424" }} />
+                    <input type="radio" value={zone} {...form.register("districtZone")} style={{ width: "1.25rem", height: "1.25rem", minHeight: "1.25rem", accentColor: "#0c1424" }} />
                     {zone}
                   </label>
                 ))}
               </div>
               <FieldNote message={quietFieldError(form.formState.errors.districtZone?.message, details.districtZone)} />
             </fieldset>
-            <SelectField label="T-shirt size" disabled={memberLookup} error={quietFieldError(form.formState.errors.tshirtSize?.message, details.tshirtSize)} {...form.register("tshirtSize")}>
+            <SelectField label="T-shirt size" error={quietFieldError(form.formState.errors.tshirtSize?.message, details.tshirtSize)} {...form.register("tshirtSize")}>
               <option value="">Select a size</option>
               {TSHIRT_SIZES.map((size) => (
                 <option key={size} value={size}>{size}</option>
@@ -765,7 +712,6 @@ export function RegistrationWizard({
             <Input
               label={`Emergency contact name${requirements.emergencyContact ? "" : " (optional)"}`}
               autoComplete="name"
-              disabled={memberLookup}
               error={quietFieldError(form.formState.errors.emergencyContactName?.message, details.emergencyContactName)}
               {...form.register("emergencyContactName")}
             />
@@ -773,13 +719,11 @@ export function RegistrationWizard({
               label={`Emergency contact number${requirements.emergencyContact ? "" : " (optional)"}`}
               autoComplete="tel"
               inputMode="tel"
-              disabled={memberLookup}
               error={quietFieldError(form.formState.errors.emergencyContactPhone?.message, details.emergencyContactPhone)}
               {...form.register("emergencyContactPhone")}
             />
             <SelectField
               label={`Dietary preference${requirements.dietary ? "" : " (optional)"}`}
-              disabled={memberLookup}
               error={quietFieldError(form.formState.errors.dietaryPreference?.message, details.dietaryPreference)}
               {...form.register("dietaryPreference")}
             >
@@ -795,7 +739,6 @@ export function RegistrationWizard({
             label="Government ID"
             hint="A photo or PDF of a government ID. JPG, PNG, WEBP, or PDF, up to 5 MB. Only the organising committee can open it."
             file={governmentId}
-            disabled={memberLookup}
             error={governmentIdNote}
             onChange={(file) => {
               setGovernmentId(file)
@@ -808,7 +751,6 @@ export function RegistrationWizard({
               hint="A clear head-and-shoulders photo. JPG, PNG, or WEBP, up to 5 MB. Only the organising committee can open it."
               imagesOnly
               file={photograph}
-              disabled={memberLookup}
               error={photographNote}
               onChange={(file) => {
                 setPhotograph(file)
@@ -820,8 +762,8 @@ export function RegistrationWizard({
                 {categoryMessage}
               </p>
             ) : null}
-            <button className="register-next btn min-h-12 w-full text-base" disabled={memberLookup || categoryBlocked}>Next</button>
-            </fieldset>
+            <button className="register-next btn min-h-12 w-full text-base" disabled={categoryBlocked}>Next</button>
+            </div>
           </form>
         ) : null}
       </StepSection>
@@ -976,7 +918,6 @@ export function RegistrationWizard({
           ) : null}
         </StepSection>
       ) : null}
-      {memberToast ? <Toast onDismiss={() => setMemberToast("")}>{memberToast}</Toast> : null}
     </div>
   )
 }
@@ -1213,6 +1154,7 @@ const detailFields = [
   "designation",
   "districtZone",
   "tshirtSize",
+  "gender",
   "emergencyContactName",
   "emergencyContactPhone",
   "dietaryPreference",

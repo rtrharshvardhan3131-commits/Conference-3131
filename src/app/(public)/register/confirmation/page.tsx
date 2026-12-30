@@ -87,14 +87,7 @@ async function ConfirmationBody({
   const site = await getCachedPublicSite()
   const { data: payment } = await admin
     .from("payments")
-    .select("proof_path, provider, payment_method, provider_order_id, provider_payment_id")
-    .eq("registration_id", data.id)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle()
-  const { data: attempt } = await admin
-    .from("payment_attempts")
-    .select("status, txnid, easepayid")
+    .select("proof_path, provider, payment_method, manual_reference")
     .eq("registration_id", data.id)
     .order("created_at", { ascending: false })
     .limit(1)
@@ -107,12 +100,6 @@ async function ConfirmationBody({
     .in("template", ["registration_submitted", "registration_confirmed"])
     .limit(1)
     .maybeSingle()
-
-  const gatewayPending =
-    !confirmed &&
-    !submittedForReview &&
-    (data.payment_method === "gateway" || payment?.provider === "easebuzz") &&
-    (attempt?.status === "initiated" || attempt?.status === "pending" || notice === "pending")
 
   const title = confirmed
     ? "Registration confirmed"
@@ -128,19 +115,15 @@ async function ConfirmationBody({
     ? "This registration is confirmed. Keep the Rotary ID for check-in."
     : submittedForReview
       ? "A confirmation email has been sent to you with all the details. Please go through it."
-      : gatewayPending
-        ? "We are confirming the payment with the bank. This page does not mean you are registered yet."
-        : "This registration is not confirmed. A browser message alone does not count as payment."
+      : "This registration is not confirmed. A browser message alone does not count as payment."
 
   const nextCopy = confirmed
     ? "Your place is confirmed. Keep this Rotary ID for check-in. The programme appears on the agenda page as sessions are published."
     : submittedForReview
       ? `Check ${data.email} for your registration details. Finance still needs to verify the bank transfer before your place is confirmed. ${site.event.paymentReviewNote}`
-      : gatewayPending
-        ? "If you closed the payment tab, leave this page open and refresh in a minute. Confirmation arrives only after Easebuzz and the bank report a successful payment."
-        : payment?.provider === "manual"
-          ? `${site.event.paymentReviewNote} A screenshot does not confirm the registration.`
-          : "If the payment failed or was cancelled, you can return to registration and try again. A redirect alone does not confirm the place."
+      : payment?.provider === "manual"
+        ? `${site.event.paymentReviewNote} A screenshot does not confirm the registration.`
+        : "If the payment failed or was cancelled, you can return to registration and try again. A redirect alone does not confirm the place."
 
   return (
     <>
@@ -161,11 +144,8 @@ async function ConfirmationBody({
         <div className="mt-6 border border-line bg-paper p-4">
           <h2 className="font-semibold text-ink">What happens next</h2>
           <p className="mt-2 text-sm text-slate">{nextCopy}</p>
-          {!confirmed && attempt?.txnid ? (
-            <p className="mt-2 text-sm text-slate">
-              Payment reference {attempt.txnid}
-              {attempt.status ? ` · ${attempt.status.replaceAll("_", " ")}` : ""}
-            </p>
+          {!confirmed && payment?.manual_reference ? (
+            <p className="mt-2 text-sm text-slate">Payment reference {payment.manual_reference}</p>
           ) : null}
         </div>
         <div className="mt-6">
