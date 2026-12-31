@@ -21,8 +21,8 @@ function verifySignedToken(token: string, secret: string): string | null {
   return registrationId
 }
 
-/** Signed one-time receipt for confirmation redirects when the access cookie is missing. */
-export function createRegistrationReceipt(registrationId: string, ttlMs = 60 * 60 * 1000): string | null {
+/** Signed receipt for confirmation redirects when the access cookie is missing. */
+export function createRegistrationReceipt(registrationId: string, ttlMs = 24 * 60 * 60 * 1000): string | null {
   const secret = signingSecret()
   if (!secret) return null
   const expires = Date.now() + ttlMs
@@ -46,7 +46,8 @@ export async function setRegistrationAccess(registrationId: string) {
   store.set(COOKIE, `${payload}.${signature}`, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    // Always Secure in production deploys so mobile browsers keep the cookie on HTTPS.
+    secure: process.env.NODE_ENV === "production" || process.env.VERCEL === "1",
     path: "/",
     maxAge: 30 * 24 * 60 * 60,
   })

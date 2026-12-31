@@ -490,12 +490,11 @@ export function RegistrationWizard({
         return
       }
       finishLocalDraft()
-      const receipt = result.data.receipt
-      const confirmationPath = receipt
-        ? `/register/confirmation?receipt=${encodeURIComponent(receipt)}`
-        : "/register/confirmation"
+      const params = new URLSearchParams({ notice: "submitted" })
+      if (result.data.receipt) params.set("receipt", result.data.receipt)
+      if (result.data.reference) params.set("reference", result.data.reference)
       // Full navigation so the confirmation page always receives the receipt and Set-Cookie.
-      window.location.assign(confirmationPath)
+      window.location.assign(`/register/confirmation?${params.toString()}`)
     } catch (error) {
       submitLock.current = false
       setPending(false)

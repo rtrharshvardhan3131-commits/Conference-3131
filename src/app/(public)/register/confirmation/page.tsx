@@ -31,6 +31,60 @@ function noticeValue(value: string | string[] | undefined): string {
   return value ?? ""
 }
 
+function SubmittedSuccess({
+  email,
+  reference,
+  paymentReviewNote,
+}: {
+  email?: string | null
+  reference?: string | null
+  paymentReviewNote: string
+}) {
+  return (
+    <>
+      <PageIntro
+        eyebrow={reference || "Registration"}
+        title="Registration submitted"
+        summary="Your registration was submitted successfully. A confirmation email will be sent to you with the details."
+      />
+      <div className="container-summit max-w-2xl py-8 md:py-16">
+        <div className="border border-line bg-paper px-4 py-4">
+          <p className="font-serif text-2xl text-navy">Check your email</p>
+          <p className="mt-2 text-sm text-slate">
+            {email ? (
+              <>
+                A confirmation email will be sent to <span className="font-semibold text-ink">{email}</span> with your
+                registration details. Please go through it.
+              </>
+            ) : (
+              <>A confirmation email will be sent to the address you used on the form. Please go through it.</>
+            )}
+          </p>
+          <p className="mt-3 text-sm text-slate">
+            Your seat is confirmed only after finance verifies the bank transfer. {paymentReviewNote}
+          </p>
+        </div>
+        <div className="mt-6 border border-line bg-paper p-4">
+          <h2 className="font-semibold text-ink">What happens next</h2>
+          <ol className="mt-3 grid list-decimal gap-2 pl-5 text-sm text-slate">
+            <li>Watch your inbox (and spam/promotions) for the registration email.</li>
+            <li>Keep your payment screenshot and bank reference handy.</li>
+            <li>Finance will verify the transfer, then your place is confirmed.</li>
+          </ol>
+        </div>
+        <div className="mt-8 flex flex-wrap gap-3">
+          <Link href="/register/status" className="btn inline-flex min-h-12">
+            Check registration status
+          </Link>
+          <Link href="/" className="inline-flex min-h-12 items-center px-4 underline decoration-gold underline-offset-4">
+            Back to home
+          </Link>
+        </div>
+      </div>
+    </>
+  )
+}
+
 async function ConfirmationBody({
   searchParams,
 }: {
@@ -40,7 +94,14 @@ async function ConfirmationBody({
   const params = await searchParams
   const notice = noticeValue(params.notice)
   const receiptToken = noticeValue(params.receipt)
+  const referenceParam = noticeValue(params.reference).trim().toUpperCase()
+  const justSubmitted = notice === "submitted"
+  const site = await getCachedPublicSite()
+
   if (!supabaseSecretKey()) {
+    if (justSubmitted) {
+      return <SubmittedSuccess reference={referenceParam || null} paymentReviewNote={site.event.paymentReviewNote} />
+    }
     return <PageIntro eyebrow="Registration" title="Status unavailable" summary="The database is not connected, so a confirmation cannot be shown." />
   }
 
@@ -53,23 +114,77 @@ async function ConfirmationBody({
 
   const actor = await getActor()
   const admin = createAdminClient()
-  let query = admin
-    .from("registrations")
-    .select("id, reference, full_name, club, status, amount_paise, slab_name_snapshot, email, user_id, government_id_path, photograph_path, payment_method")
-    .limit(1)
-  if (registrationId) query = query.eq("id", registrationId)
-  else if (actor) query = query.eq("user_id", actor.id).order("created_at", { ascending: false })
-  else {
+  let data: {
+    id: string
+    reference: string
+    full_name: string
+    club: string | null
+    status: string
+    amount_paise: number
+    slab_name_snapshot: string
+    email: string
+    user_id: string | null
+    government_id_path: string | null
+    photograph_path: string | null
+    payment_method: string | null
+  } | null = null
+
+  if (registrationId) {
+    const result = await admin
+      .from("registrations")
+      .select("id, reference, full_name, club, status, amount_paise, slab_name_snapshot, email, user_id, government_id_path, photograph_path, payment_method")
+      .eq("id", registrationId)
+      .limit(1)
+      .maybeSingle()
+    data = result.data
+  }
+
+  if (!data && referenceParam) {
+    const result = await admin
+      .from("registrations")
+      .select("id, reference, full_name, club, status, amount_paise, slab_name_snapshot, email, user_id, government_id_path, photograph_path, payment_method")
+      .eq("reference", referenceParam)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle()
+    data = result.data
+    if (data) await setRegistrationAccess(data.id)
+  }
+
+  if (!data && actor && !registrationId) {
+    const result = await admin
+      .from("registrations")
+      .select("id, reference, full_name, club, status, amount_paise, slab_name_snapshot, email, user_id, government_id_path, photograph_path, payment_method")
+      .eq("user_id", actor.id)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle()
+    data = result.data
+  }
+
+  if (!data) {
+    if (justSubmitted) {
+      return <SubmittedSuccess reference={referenceParam || null} paymentReviewNote={site.event.paymentReviewNote} />
+    }
+    if (!registrationId && !actor && !referenceParam) {
+      return (
+        <PageIntro
+          eyebrow="Registration"
+          title="Sign in to view your status"
+          summary="A confirmation is shown only after you submit registration, or after you sign in with the same email."
+        />
+      )
+    }
     return (
       <PageIntro
         eyebrow="Registration"
-        title="Sign in to view your status"
-        summary="A confirmation is shown only after you submit registration, or after you sign in with the same email."
+        title="No registration was found"
+        summary="If you just submitted, open the confirmation link from your email or sign in with the same email you used on the form."
       />
     )
   }
-  const { data } = await query.maybeSingle()
-  if (!data || (actor && data.user_id && data.user_id !== actor.id && !registrationId)) {
+
+  if (actor && data.user_id && data.user_id !== actor.id && !registrationId && !referenceParam && !justSubmitted) {
     return (
       <PageIntro
         eyebrow="Registration"
@@ -82,9 +197,11 @@ async function ConfirmationBody({
   const confirmed = data.status === "confirmed"
   const submittedForReview =
     !confirmed &&
-    (data.status === "pending_payment" || data.status === "payment_submitted") &&
-    (data.payment_method === "manual" || notice === "submitted")
-  const site = await getCachedPublicSite()
+    (justSubmitted ||
+      data.status === "pending_payment" ||
+      data.status === "payment_submitted" ||
+      data.payment_method === "manual")
+
   const { data: payment } = await admin
     .from("payments")
     .select("proof_path, provider, payment_method, manual_reference")
@@ -104,7 +221,7 @@ async function ConfirmationBody({
   const title = confirmed
     ? "Registration confirmed"
     : submittedForReview
-      ? "Registration received"
+      ? "Registration submitted"
       : notice === "failed"
         ? "Payment not completed"
         : notice === "invalid"
@@ -114,7 +231,7 @@ async function ConfirmationBody({
   const summary = confirmed
     ? "This registration is confirmed. Keep the Rotary ID for check-in."
     : submittedForReview
-      ? "A confirmation email has been sent to you with all the details. Please go through it."
+      ? "Your registration was submitted successfully. A confirmation email will be sent to you with the details."
       : "This registration is not confirmed. A browser message alone does not count as payment."
 
   const nextCopy = confirmed
@@ -133,7 +250,7 @@ async function ConfirmationBody({
           <div className="border border-line bg-paper px-4 py-4">
             <p className="font-serif text-2xl text-navy">Check your email</p>
             <p className="mt-2 text-sm text-slate">
-              A confirmation email has been sent to <span className="font-semibold text-ink">{data.email}</span> with all the
+              A confirmation email will be sent to <span className="font-semibold text-ink">{data.email}</span> with all the
               details. Please go through it. Your seat is confirmed only after finance verifies the payment.
             </p>
           </div>
