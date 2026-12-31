@@ -189,40 +189,43 @@ export function RegistrationWizard({
     if (draftHydrated.current) return
     draftHydrated.current = true
     const saved = readDraft()
-    if (!saved?.details) return
-    const hasContent = Boolean(
-      saved.details.fullName?.trim()
-      || saved.details.email?.trim()
-      || saved.details.rotaryId?.trim()
-      || saved.details.phone?.trim(),
-    )
-    if (!hasContent) return
-    applyDraft(saved)
+    if (!draftHasContent(saved)) return
+    // Ask before restoring — do not auto-apply (that could overwrite a good draft with an empty form).
     setDraftNotice(true)
-    setDirty(true)
   }, [])
-  useEffect(() => {
-    if (!dirty) return
-    const id = window.setTimeout(() => {
-      writeDraft({
-        details,
-        consent,
-        slabId,
-        couponInput,
-        manualReference,
-        active,
-      })
-    }, 800)
-    return () => window.clearTimeout(id)
-  }, [dirty, details, consent, slabId, couponInput, manualReference, active])
   useEffect(() => {
     if (form.formState.isDirty) setDirty(true)
   }, [form.formState.isDirty])
   useEffect(() => {
+    // If the continue prompt is up and the user starts typing a new form, drop the prompt.
+    if (draftNotice && form.formState.isDirty && draftInputHasContent(details)) {
+      setDraftNotice(false)
+    }
+  }, [draftNotice, form.formState.isDirty, details])
+  useEffect(() => {
+    if (leaving.current || draftNotice) return
+    const values = {
+      details,
+      consent,
+      slabId,
+      couponInput,
+      manualReference,
+      active,
+    }
+    if (!draftInputHasContent(values.details)) return
+    setDirty(true)
+    const id = window.setTimeout(() => {
+      writeDraft(values)
+    }, 300)
+    return () => window.clearTimeout(id)
+  }, [details, consent, slabId, couponInput, manualReference, active, draftNotice])
+  useEffect(() => {
     function flushDraft() {
-      if (!dirty || leaving.current) return
+      if (leaving.current) return
+      const values = form.getValues()
+      if (!draftInputHasContent(values)) return
       writeDraft({
-        details: form.getValues(),
+        details: values,
         consent,
         slabId,
         couponInput,
@@ -231,7 +234,8 @@ export function RegistrationWizard({
       })
     }
     function warn(event: BeforeUnloadEvent) {
-      if (!dirty || leaving.current) return
+      if (leaving.current) return
+      if (!draftInputHasContent(form.getValues())) return
       flushDraft()
       event.preventDefault()
       event.returnValue = ""
@@ -247,7 +251,7 @@ export function RegistrationWizard({
       window.removeEventListener("pagehide", flushDraft)
       document.removeEventListener("visibilitychange", onHide)
     }
-  }, [dirty, consent, slabId, couponInput, manualReference, active, form])
+  }, [consent, slabId, couponInput, manualReference, active, form])
   useEffect(() => {
     function onPop(event: PopStateEvent) {
       if (leaving.current || historySteps.current.length <= 1) return
@@ -348,7 +352,12 @@ export function RegistrationWizard({
     setOffer({ ...result.offer, slabId: selected.id })
   }
 
-  function applyDraft(saved: DraftPayload) {
+  function restoreDraft() {
+    const saved = readDraft()
+    if (!draftHasContent(saved)) {
+      setDraftNotice(false)
+      return
+    }
     if (saved.details) {
       form.reset({
         ...saved.details,
@@ -363,11 +372,14 @@ export function RegistrationWizard({
     skipScroll.current = true
     setActive(step)
     historySteps.current = [step]
+    setDirty(true)
+    setDraftNotice(false)
   }
 
   function clearDraftStorage() {
     try { localStorage.removeItem(DRAFT_KEY) } catch { /* ignore */ }
     try { sessionStorage.removeItem(DRAFT_KEY) } catch { /* ignore */ }
+    try { localStorage.removeItem(LEGACY_DRAFT_KEY) } catch { /* ignore */ }
     try { sessionStorage.removeItem(LEGACY_DRAFT_KEY) } catch { /* ignore */ }
   }
 
@@ -566,22 +578,17 @@ export function RegistrationWizard({
       </div>
       {draftNotice ? (
         <div className="register-surface px-4 py-4" role="status">
-          <p className="text-sm text-ivory">Your saved details were restored from where you left off.</p>
+          <p className="text-sm text-ivory">Continue where you left off?</p>
           <div className="mt-3 flex gap-3">
-            <button type="button" className="btn min-h-11 px-4" onClick={() => setDraftNotice(false)}>Keep going</button>
+            <button type="button" className="btn min-h-11 px-4" onClick={restoreDraft}>
+              Continue
+            </button>
             <button
               type="button"
               className="min-h-11 px-3 text-sm underline"
               onClick={() => {
                 clearDraftStorage()
                 setDraftNotice(false)
-                form.reset()
-                setConsent({ terms: false, privacy: false, refunds: false, guidelines: false })
-                setCouponInput("")
-                setManualReference("")
-                setOffer(null)
-                setActive(1)
-                historySteps.current = [1]
                 setDirty(false)
               }}
             >
@@ -695,9 +702,9 @@ export function RegistrationWizard({
                 style={{ width: "1.25rem", height: "1.25rem", minHeight: "1.25rem", accentColor: "#0c1424" }}
                 checked={councilMember}
                 onChange={(event) => {
-                  form.setValue("councilMember", event.target.checked, { shouldValidate: true })
+                  form.setValue("councilMember", event.target.checked, { shouldValidate: true, shouldDirty: true })
                   if (!event.target.checked) {
-                    form.setValue("councilPosition", "")
+                    form.setValue("councilPosition", "", { shouldDirty: true })
                     return
                   }
                   // Clear district-list club so council members pick their club themselves.
@@ -1044,6 +1051,21 @@ type DraftPayload = {
   active?: number
 }
 
+function draftInputHasContent(details: Partial<Details> | undefined | null): boolean {
+  if (!details) return false
+  return Boolean(
+    details.fullName?.trim()
+      || details.email?.trim()
+      || details.rotaryId?.trim()
+      || details.phone?.trim()
+      || details.club?.trim(),
+  )
+}
+
+function draftHasContent(saved: DraftPayload | null): saved is DraftPayload {
+  return draftInputHasContent(saved?.details)
+}
+
 function readDraft(): DraftPayload | null {
   try {
     const candidates = [
@@ -1055,7 +1077,9 @@ function readDraft(): DraftPayload | null {
     for (const raw of candidates) {
       if (!raw) continue
       const saved = JSON.parse(raw) as DraftPayload
-      if (saved.version === 3 || saved.version === 2 || saved.version === 1) return saved
+      if (saved.version === 3 || saved.version === 2 || saved.version === 1) {
+        if (draftHasContent(saved)) return saved
+      }
     }
   } catch {
     /* Keep the empty form. */
@@ -1071,6 +1095,7 @@ function writeDraft(input: {
   manualReference: string
   active: number
 }) {
+  if (!draftInputHasContent(input.details)) return
   try {
     const safeDetails = {
       fullName: input.details.fullName ?? "",
@@ -1091,19 +1116,18 @@ function writeDraft(input: {
       councilMember: input.details.councilMember === true,
       councilPosition: input.details.councilPosition ?? "",
     }
-    localStorage.setItem(
-      DRAFT_KEY,
-      JSON.stringify({
-        version: 3,
-        details: safeDetails,
-        consent: input.consent,
-        slabId: input.slabId,
-        couponInput: input.couponInput,
-        manualReference: input.manualReference,
-        active: input.active,
-        savedAt: Date.now(),
-      }),
-    )
+    const payload = JSON.stringify({
+      version: 3,
+      details: safeDetails,
+      consent: input.consent,
+      slabId: input.slabId,
+      couponInput: input.couponInput,
+      manualReference: input.manualReference,
+      active: input.active,
+      savedAt: Date.now(),
+    })
+    localStorage.setItem(DRAFT_KEY, payload)
+    sessionStorage.setItem(DRAFT_KEY, payload)
   } catch {
     /* The browser blocked storage. */
   }
