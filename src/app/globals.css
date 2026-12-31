@@ -562,8 +562,38 @@ input[type="radio"] {
   border-radius: 1rem;
 }
 
+/* Admin desk forms sit on the light paper shell — never inherit the dark
+   .desk form.grid navy panel (that makes ink-colored values invisible). */
 .desk.admin-main form.grid {
   border-radius: 1rem;
+  background: rgb(255 253 248 / 0.96);
+  color: var(--color-ink);
+  border: 1px solid rgb(198 163 107 / 0.22);
+  box-shadow: 0 10px 30px rgb(11 18 32 / 0.04);
+}
+
+.desk.admin-main form.grid input:not([type="checkbox"]):not([type="radio"]),
+.desk.admin-main form.grid select,
+.desk.admin-main form.grid textarea {
+  background: #fffdf8;
+  color: var(--color-ink);
+  caret-color: var(--color-ink);
+  -webkit-text-fill-color: var(--color-ink);
+  border-color: var(--color-line);
+}
+
+.desk.admin-main form.grid input::placeholder,
+.desk.admin-main form.grid textarea::placeholder {
+  color: var(--color-slate);
+  -webkit-text-fill-color: var(--color-slate);
+}
+
+.desk.admin-main form.grid label {
+  color: var(--color-ink);
+}
+
+.desk.admin-main form.grid h2 {
+  color: var(--color-navy);
 }
 
 @media (prefers-reduced-motion: reduce) {
