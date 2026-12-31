@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { redirect } from "next/navigation"
+import { AdminAutoRefresh } from "@/components/admin/auto-refresh"
 import { RegistrationRows } from "@/components/admin/registration-table"
 import { firstSlabMonitorSummary } from "@/domain/first-slab-monitor"
 import { formatInrFromPaise } from "@/domain/money"
@@ -46,10 +47,13 @@ export default async function AdminHome() {
           <p className="eyebrow">Registration monitor</p>
           <h1 className="mt-3 font-serif text-5xl text-navy">Dashboard</h1>
         </div>
-        <div className="flex flex-wrap gap-3">
-          <Link href="/admin/first-slab" className="admin-btn inline-flex min-h-11 items-center px-4 text-sm">First Slab</Link>
-          <Link href="/admin/analytics" className="admin-btn inline-flex min-h-11 items-center px-4 text-sm">Analytics</Link>
-          <Link href="/admin/registrations" className="btn inline-flex">Open the register</Link>
+        <div className="flex flex-col items-end gap-2">
+          <div className="flex flex-wrap gap-3">
+            <Link href="/admin/first-slab" className="admin-btn inline-flex min-h-11 items-center px-4 text-sm">First Slab</Link>
+            <Link href="/admin/analytics" className="admin-btn inline-flex min-h-11 items-center px-4 text-sm">Analytics</Link>
+            <Link href="/admin/registrations" className="btn inline-flex">Open the register</Link>
+          </div>
+          <AdminAutoRefresh intervalMs={5000} label="Live dashboard" />
         </div>
       </div>
       <p className="mt-4 max-w-2xl text-sm text-slate">Figures come from the registration and payment records. Pending payments are not treated as money received.</p>

@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { Suspense } from "react"
+import { AdminAutoRefresh } from "@/components/admin/auto-refresh"
 import { DateRangeBar } from "@/components/admin/date-range-bar"
 import { AdminPageHeader, AdminPeopleTable, AdminStatGrid } from "@/components/admin/insight-ui"
 import { OfflineDesk } from "@/components/admin/offline-desk"
@@ -40,9 +41,12 @@ export default async function FirstSlabMonitorPage({
         title="First Slab"
         summary="Release monitor for First Slab: total places used toward the 100 limit, then council, host clubs, and other Rotaractor/Rotarian registrations separately. A host-club council member appears in both people lists; the First Slab total still counts that seat once."
         actions={
-          <Link href="/admin/slabs" className="admin-btn inline-flex min-h-11 items-center px-4 text-sm">
-            Manage slabs
-          </Link>
+          <div className="flex flex-col items-end gap-2">
+            <Link href="/admin/slabs" className="admin-btn inline-flex min-h-11 items-center px-4 text-sm">
+              Manage slabs
+            </Link>
+            <AdminAutoRefresh intervalMs={5000} label="Live monitor" />
+          </div>
         }
       />
       <Suspense fallback={null}>
