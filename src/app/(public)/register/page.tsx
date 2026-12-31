@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 
 export default function RegisterPage() {
   return (
-    <Suspense fallback={<SummitLoader label="Opening registration" fullscreen />}>
+    <Suspense fallback={<SummitLoader label="Loading registration" fullscreen />}>
       <RegisterBody />
     </Suspense>
   )
@@ -26,7 +26,7 @@ async function RegisterBody() {
   const site = await getCachedPublicSite()
   const summary = site.event.registrationOpen
     ? "Your seat is confirmed once your payment is verified, and we will email your delegate pass."
-    : "Registration and Opening are opening soon. Check back here when registration begins."
+    : "Registration and First Slab are opening soon. Check back here when registration begins."
 
   return (
     <>
@@ -34,7 +34,7 @@ async function RegisterBody() {
         <p className="text-xs font-semibold tracking-[0.22em] text-gold uppercase">{site.event.rotaractYear}</p>
         <h1 className="mt-2 font-serif text-4xl font-semibold tracking-[-0.03em]">Register</h1>
         {!site.event.registrationOpen ? (
-          <p className="mt-2 text-sm text-ivory/80">Opening soon · Opening first</p>
+          <p className="mt-2 text-sm text-ivory/80">Opening soon · First Slab first</p>
         ) : null}
       </section>
       <div className="hidden lg:block">
@@ -59,7 +59,7 @@ async function RegisterBody() {
             <div>
               <p className="font-serif text-2xl md:text-3xl">Registration opening soon</p>
               <p className="mt-3 text-sm leading-relaxed text-ivory/80">
-                Opening will open first. Return here when registration begins, or explore the Summit while you wait.
+                First Slab will open first. Return here when registration begins, or explore the Summit while you wait.
               </p>
               <Link href="/" className="btn mt-6 flex min-h-12 w-full items-center justify-center text-base">
                 Back to home

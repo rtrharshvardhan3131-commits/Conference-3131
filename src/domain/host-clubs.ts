@@ -1,6 +1,6 @@
 import { hostClubs } from "@/content/host-clubs"
 
-/** Exact club names that count as Summit host clubs for Opening eligibility. */
+/** Exact club names that count as Summit host clubs for First Slab eligibility. */
 export const HOST_CLUB_NAMES = hostClubs.map((club) => club.name)
 
 export function normalizeClubName(club: string): string {

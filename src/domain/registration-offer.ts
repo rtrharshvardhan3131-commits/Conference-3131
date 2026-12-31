@@ -3,29 +3,46 @@ import { formatInrFromPaise } from "@/domain/money"
 import { isSlabPurchasable } from "@/domain/slabs"
 import type { RegistrationSlab } from "@/domain/types"
 
+export const FIRST_SLAB_NAME = "First Slab"
 export const OPENING_SLAB_PRICE_PAISE = 199900
+export const FIRST_SLAB_PRICE_PAISE = OPENING_SLAB_PRICE_PAISE
 export const DRR_DESIGNATE_SLAB_PRICE_PAISE = 450000
 export const OPENING_SLAB_QUANTITY_LIMIT = 100
+export const FIRST_SLAB_QUANTITY_LIMIT = OPENING_SLAB_QUANTITY_LIMIT
 
 export const DEFAULT_HOST_COUNCIL_CLOSED_MESSAGE =
-  "Opening registration for host clubs and district council members is closed right now. Other Rotaractors can still register while Opening places remain. Host clubs and council will open when the organising committee announces it."
+  "First Slab registration for host clubs and district council members is closed right now. Other Rotaractors can still register while First Slab places remain. Host clubs and council will open when the organising committee announces it."
 
 export const DEFAULT_OPENING_FULL_MESSAGE =
-  "Opening registration is full. The 100 places are taken."
+  "First Slab registration is full. The 100 places are taken."
+
+export const DEFAULT_FIRST_SLAB_FULL_MESSAGE = DEFAULT_OPENING_FULL_MESSAGE
 
 export const DEFAULT_DRR_CLOSED_MESSAGE =
   "The DRR Designate registration window is not open right now."
 
+/** True for the current First Slab row, and legacy "Opening" snapshots. */
+export function isFirstSlab(slab: { name: string }): boolean {
+  const name = slab.name.trim()
+  return /^opening$/i.test(name) || /^first[\s-]*slab$/i.test(name)
+}
+
+/** @deprecated Prefer isFirstSlab — kept for older call sites. */
 export function isOpeningSlab(slab: { name: string }): boolean {
-  return /^opening$/i.test(slab.name.trim())
+  return isFirstSlab(slab)
 }
 
 export function isDrrDesignateSlab(slab: { name: string }): boolean {
   return /drr[\s-]*designate/i.test(slab.name)
 }
 
+export function findFirstSlab<T extends { name: string }>(slabs: readonly T[]): T | null {
+  return slabs.find((slab) => isFirstSlab(slab)) ?? null
+}
+
+/** @deprecated Prefer findFirstSlab — kept for older call sites. */
 export function findOpeningSlab<T extends { name: string }>(slabs: readonly T[]): T | null {
-  return slabs.find((slab) => isOpeningSlab(slab)) ?? null
+  return findFirstSlab(slabs)
 }
 
 export function findDrrDesignateSlab<T extends { name: string }>(slabs: readonly T[]): T | null {
@@ -38,7 +55,7 @@ export type RegistrationOfferInput = {
   participantRole?: string | null
   councilMember?: boolean | null
   club?: string | null
-  /** Manual committee switch: host clubs + council may use Opening only while true. */
+  /** Manual committee switch: host clubs + council may use First Slab only while true. */
   hostCouncilRegistrationOpen?: boolean
 }
 
@@ -58,9 +75,9 @@ export type RegistrationOffer =
       hostCouncilWindow: boolean
     }
 
-function openingLabel(opening: RegistrationSlab | null): string {
-  if (opening) return `${opening.name}: ${formatInrFromPaise(opening.pricePaise)}`
-  return `Opening: ${formatInrFromPaise(OPENING_SLAB_PRICE_PAISE)}`
+function firstSlabLabel(slab: RegistrationSlab | null): string {
+  if (slab) return `${slab.name}: ${formatInrFromPaise(slab.pricePaise)}`
+  return `${FIRST_SLAB_NAME}: ${formatInrFromPaise(FIRST_SLAB_PRICE_PAISE)}`
 }
 
 /** Resolve which published slab (and price) this registrant should see. */
@@ -71,7 +88,7 @@ export function resolveRegistrationOffer(input: RegistrationOfferInput): Registr
   const preferHostCouncil = council || host
   const hostWindow = input.hostCouncilRegistrationOpen === true
 
-  const opening = findOpeningSlab(input.slabs)
+  const first = findFirstSlab(input.slabs)
   const drr = findDrrDesignateSlab(input.slabs)
 
   if (role === "drr_designate") {
@@ -92,63 +109,63 @@ export function resolveRegistrationOffer(input: RegistrationOfferInput): Registr
     }
   }
 
-  if (!opening) {
+  if (!first) {
     return {
       ok: false,
       slab: null,
-      label: openingLabel(null),
-      message: "Opening registration is not available yet.",
+      label: firstSlabLabel(null),
+      message: "First Slab registration is not available yet.",
       hostCouncilWindow: hostWindow,
     }
   }
 
-  const openingPurchasable = isSlabPurchasable(opening, input.now)
-  const openingFull =
-    opening.quantityLimit !== null && opening.quantitySold >= opening.quantityLimit
+  const firstPurchasable = isSlabPurchasable(first, input.now)
+  const firstFull =
+    first.quantityLimit !== null && first.quantitySold >= first.quantityLimit
 
   if (preferHostCouncil) {
     if (!hostWindow) {
       return {
         ok: false,
-        // Keep Opening visible so the form does not jump to "opening soon".
-        slab: opening,
-        label: openingLabel(opening),
+        // Keep First Slab visible so the form does not jump to "opening soon".
+        slab: first,
+        label: firstSlabLabel(first),
         message: DEFAULT_HOST_COUNCIL_CLOSED_MESSAGE,
         hostCouncilWindow: false,
       }
     }
-    if (!openingPurchasable) {
+    if (!firstPurchasable) {
       return {
         ok: false,
-        slab: opening,
-        label: openingLabel(opening),
-        message: openingFull ? DEFAULT_OPENING_FULL_MESSAGE : "Opening registration is not open right now.",
+        slab: first,
+        label: firstSlabLabel(first),
+        message: firstFull ? DEFAULT_FIRST_SLAB_FULL_MESSAGE : "First Slab registration is not open right now.",
         hostCouncilWindow: hostWindow,
       }
     }
     return {
       ok: true,
-      slab: opening,
-      label: openingLabel(opening),
+      slab: first,
+      label: firstSlabLabel(first),
       hostCouncilWindow: true,
     }
   }
 
   // Rotaractors / Rotarians (non-host, non-council): open until 100 places are taken.
-  if (!openingPurchasable) {
+  if (!firstPurchasable) {
     return {
       ok: false,
-      slab: opening,
-      label: openingLabel(opening),
-      message: openingFull ? DEFAULT_OPENING_FULL_MESSAGE : "Opening registration is not open right now.",
+      slab: first,
+      label: firstSlabLabel(first),
+      message: firstFull ? DEFAULT_FIRST_SLAB_FULL_MESSAGE : "First Slab registration is not open right now.",
       hostCouncilWindow: hostWindow,
     }
   }
 
   return {
     ok: true,
-    slab: opening,
-    label: openingLabel(opening),
+    slab: first,
+    label: firstSlabLabel(first),
     hostCouncilWindow: hostWindow,
   }
 }

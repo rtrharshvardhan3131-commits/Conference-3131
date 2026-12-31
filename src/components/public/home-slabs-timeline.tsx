@@ -88,10 +88,10 @@ export async function HomeSlabsTimeline({
   const openingState = opening ? publicSlabCardState(opening, { registrationOpen, now }) : null
   const summary =
     openingState === "open"
-      ? "Early Bird has closed. Opening is open now — your fee depends on role and club."
+      ? "Early Bird has closed. First Slab is open now — your fee depends on role and club."
       : openingState === "closed"
-        ? "Opening is closed. Watch this page for the next registration window."
-        : "Early Bird has closed. Opening and DRR Designate fees appear next."
+        ? "First Slab is closed. Watch this page for the next registration window."
+        : "Early Bird has closed. First Slab and DRR Designate fees appear next."
 
   return (
     <section className="gateway-pad py-14 md:py-20">

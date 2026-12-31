@@ -34,10 +34,10 @@ function pollDelay(mode: RegistrationAccessSnapshot["mode"], heartbeat: boolean)
 
 export function RegistrationAccessGate({
   children,
-  currentSlabName = "Opening",
+  currentSlabName = "First Slab",
 }: {
   children: (access: RegistrationAccessSnapshot & { sessionKey: string }) => React.ReactNode
-  /** Active first-slab name for loading / full copy (e.g. Opening). */
+  /** Active first-slab name for loading / full copy (e.g. First Slab). */
   currentSlabName?: string
 }) {
   const [sessionKey, setSessionKey] = useState("")
@@ -106,7 +106,7 @@ export function RegistrationAccessGate({
   if (!sessionKey || !access) {
     return (
       <div className="panel p-6">
-        <p className="font-serif text-2xl">Opening registration…</p>
+        <p className="font-serif text-2xl">Loading {currentSlabName}…</p>
         <p className="mt-2 text-sm text-ivory/80">Checking whether {currentSlabName} is still available.</p>
       </div>
     )

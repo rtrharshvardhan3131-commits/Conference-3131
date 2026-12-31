@@ -121,9 +121,9 @@ export const initialSite: PublicSite = {
     },
     {
       id: "10000000-0000-4000-8000-000000000002",
-      name: "Opening",
+      name: "First Slab",
       description:
-        "Opening registration for Rotaractors and Rotarians until 100 places are taken. Host clubs and district council members open when the organising committee announces.",
+        "First Slab registration for Rotaractors and Rotarians until 100 places are taken. Host clubs and district council members open when the organising committee announces.",
       benefits: ["Conference registration", "Residential delegate package, with details to follow"],
       pricePaise: 199900,
       startsAt: "2026-12-29T00:00:00.000+05:30",

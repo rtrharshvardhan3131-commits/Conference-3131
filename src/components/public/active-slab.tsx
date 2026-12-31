@@ -52,7 +52,7 @@ export async function ActiveSlab({
           <p className="mt-3 max-w-xl text-slate">
             {registrationOpen
               ? "The current registration window is closed. Watch this page for the next slab."
-              : "Opening is ₹1,999 for Rotaractors and Rotarians (100 places). Host clubs and council open when announced. DRR Designates register at ₹4,500."}
+              : "First Slab is ₹1,999 for Rotaractors and Rotarians (100 places). Host clubs and council open when announced. DRR Designates register at ₹4,500."}
           </p>
           <div className="mt-auto pt-8">
             <Link href="/register" className="btn-ghost inline-flex">

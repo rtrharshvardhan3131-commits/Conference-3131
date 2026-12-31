@@ -155,7 +155,7 @@ export async function startCheckout(input: CheckoutInput): Promise<CheckoutStart
   const councilMember = details.councilMember
   const councilPosition = councilMember ? details.councilPosition : ""
   if (councilMember && !isCouncilPosition(councilPosition)) throw new Error("APP:council_position_required")
-  // Slab eligibility (Opening vs DRR Designate, host/council 24h) is enforced in
+  // Slab eligibility (First Slab vs DRR Designate, host/council window) is enforced in
   // create_pending_registration from role, club, and council flags.
   if (!input.consent.terms || !input.consent.privacy || !input.consent.refunds || !input.consent.guidelines) {
     throw new Error("APP:consent_required")

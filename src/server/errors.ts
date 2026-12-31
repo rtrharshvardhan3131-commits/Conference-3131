@@ -1,7 +1,7 @@
 const publicMessages: Record<string, string> = {
   "APP:duplicate_registration":
     "A registration for this email or Rotary ID is already pending or confirmed. Check my registration status, or resume payment if you still need to pay.",
-  "APP:capacity_reached": "Opening registration is full. The 100 places are taken.",
+  "APP:capacity_reached": "First Slab registration is full. The 100 places are taken.",
   "APP:registration_queue":
     "A short queue is active for the last registration places. Keep this tab visible until the form opens, then submit again.",
   "APP:slab_unavailable": "That registration slab is not open.",
@@ -22,7 +22,7 @@ const publicMessages: Record<string, string> = {
   "APP:early_bird_ineligible":
     "This registration category is not available for your role or club right now.",
   "APP:host_council_window_closed":
-    "Opening registration for host clubs and district council members is closed right now. Other Rotaractors can still register while Opening places remain.",
+    "First Slab registration for host clubs and district council members is closed right now. Other Rotaractors can still register while First Slab places remain.",
 }
 
 export function publicError(code: string, fallback = "The request could not be completed. Please try again."): string {

@@ -251,7 +251,7 @@ export function alertItems(rows: InsightRegistration[], openingLimit = 100): {
       row.paymentProofOnFile,
   ).length
   const missingDocs = documentGaps(rows).length
-  const openingUsed = rows.filter((row) => /^opening$/i.test(row.slabName)).length
+  const openingUsed = rows.filter((row) => /^opening$/i.test(row.slabName) || /^first[\s-]*slab$/i.test(row.slabName)).length
   const duplicates = duplicateGroups(rows).length
   const items: {
     id: string
@@ -291,8 +291,8 @@ export function alertItems(rows: InsightRegistration[], openingLimit = 100): {
     items.push({
       id: "opening-capacity",
       tone: openingUsed >= openingLimit ? "warn" : "info",
-      title: "Opening capacity",
-      detail: `${openingUsed} of ${openingLimit} Opening places are taken.`,
+      title: "First Slab capacity",
+      detail: `${openingUsed} of ${openingLimit} First Slab places are taken.`,
       href: "/admin/analytics",
     })
   }

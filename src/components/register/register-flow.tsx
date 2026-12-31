@@ -30,7 +30,7 @@ export function RegisterFlow({
   paymentTestMode?: boolean
 }) {
   const opening = findOpeningSlab(slabs)
-  const currentSlabName = opening?.name ?? "Opening"
+  const currentSlabName = opening?.name ?? "First Slab"
 
   return (
     <RegistrationAccessGate currentSlabName={currentSlabName}>

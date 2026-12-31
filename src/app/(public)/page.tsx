@@ -273,8 +273,8 @@ async function EarlyBirdTile({ slabs, registrationOpen }: { slabs: PublicSlab[];
   if (featuredState === "closed") {
     return (
       <article className="panel flex flex-col justify-end p-5">
-        <p className="eyebrow">{featured?.name ?? "Opening"}</p>
-        <p className="mt-2 font-serif text-2xl text-ivory">{featured?.name ?? "Opening"}</p>
+        <p className="eyebrow">{featured?.name ?? "First Slab"}</p>
+        <p className="mt-2 font-serif text-2xl text-ivory">{featured?.name ?? "First Slab"}</p>
         <p className="mt-2 font-serif text-xl text-gold">{priceLabel}</p>
         <span className="status-pill status-pill-soon mt-3 w-fit">Closed</span>
         <p className="mt-2 text-sm text-ivory/80">This window is closed. Check Fees for the next slab.</p>
@@ -284,11 +284,11 @@ async function EarlyBirdTile({ slabs, registrationOpen }: { slabs: PublicSlab[];
 
   return (
     <article className="panel flex flex-col justify-end p-5">
-      <p className="eyebrow">{featured?.name ?? "Opening"}</p>
-      <p className="mt-2 font-serif text-2xl text-ivory">{featured?.name ?? "Opening"}</p>
+      <p className="eyebrow">{featured?.name ?? "First Slab"}</p>
+      <p className="mt-2 font-serif text-2xl text-ivory">{featured?.name ?? "First Slab"}</p>
       <p className="mt-2 font-serif text-xl text-gold">{priceLabel}</p>
       <span className="status-pill status-pill-soon mt-3 w-fit">Opening soon</span>
-      <p className="mt-2 text-sm text-ivory/80">Early Bird closed. Opening at {priceLabel} is next.</p>
+      <p className="mt-2 text-sm text-ivory/80">Early Bird closed. First Slab at {priceLabel} is next.</p>
     </article>
   )
 }

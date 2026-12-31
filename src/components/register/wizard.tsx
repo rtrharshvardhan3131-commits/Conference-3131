@@ -503,7 +503,7 @@ export function RegistrationWizard({
   if (!databaseReady) {
     return (
       <div className="grid gap-4">
-        <p className="panel p-8">Registration opens when the conference database is connected. Opening and DRR Designate fees are shown when they are open. Checkout is not live.</p>
+        <p className="panel p-8">Registration opens when the conference database is connected. First Slab and DRR Designate fees are shown when they are open. Checkout is not live.</p>
         {!selected ? <p className="font-serif text-2xl md:text-3xl">Registration opening soon</p> : null}
         {selected ? (
           <article className="panel p-5">
@@ -519,7 +519,7 @@ export function RegistrationWizard({
     return (
       <div>
         <p className="font-serif text-2xl md:text-3xl">Registration opening soon</p>
-        <p className="mt-3 text-slate">Opening and DRR Designate registration will appear here when the organising committee opens them.</p>
+        <p className="mt-3 text-slate">First Slab and DRR Designate registration will appear here when the organising committee opens them.</p>
       </div>
     )
   }
@@ -527,7 +527,7 @@ export function RegistrationWizard({
     return (
       <div>
         <p className="font-serif text-2xl md:text-3xl">Registration opening soon</p>
-        <p className="mt-3 text-slate">{categoryMessage || "No registration window is open yet. Opening and DRR Designate fees appear when the committee starts registration."}</p>
+        <p className="mt-3 text-slate">{categoryMessage || "No registration window is open yet. First Slab and DRR Designate fees appear when the committee starts registration."}</p>
       </div>
     )
   }
@@ -535,7 +535,7 @@ export function RegistrationWizard({
     return (
       <div>
         <p className="font-serif text-2xl md:text-3xl">Registration opening soon</p>
-        <p className="mt-3 text-slate">No registration window is open yet. Opening and DRR Designate fees appear when the committee starts registration.</p>
+        <p className="mt-3 text-slate">No registration window is open yet. First Slab and DRR Designate fees appear when the committee starts registration.</p>
       </div>
     )
   }
@@ -710,7 +710,7 @@ export function RegistrationWizard({
               <>
                 <p className="register-surface px-3 py-3 text-sm text-ivory" role="status">
                   {registrationOffer.hostCouncilWindow
-                    ? `Council members may use Opening (${feeLabel}) while the committee window is open.`
+                    ? `Council members may use First Slab (${feeLabel}) while the committee window is open.`
                     : categoryMessage}
                 </p>
                 <SelectField label="Council position" error={quietFieldError(form.formState.errors.councilPosition?.message, details.councilPosition)} {...form.register("councilPosition")}>
@@ -1117,7 +1117,7 @@ function newIdempotencyKey() {
 function PriceBreakdown({ name, pricePaise, discountPaise, payablePaise, council }: { name: string; pricePaise: number; discountPaise: number; payablePaise: number; council: boolean }) {
   return (
     <div className="grid min-w-0 max-w-full gap-2 register-surface p-4 text-sm">
-      {council ? <p className="text-slate">Council registration uses the Opening fee, shown here as the amount to transfer.</p> : null}
+      {council ? <p className="text-slate">Council registration uses the First Slab fee, shown here as the amount to transfer.</p> : null}
       <dl className="grid min-w-0 gap-2">
       <div className="flex min-w-0 justify-between gap-4"><dt className="shrink-0">Slab</dt><dd className="min-w-0 break-words text-right">{name}</dd></div>
       <div className="flex min-w-0 justify-between gap-4"><dt className="shrink-0">Fee</dt><dd className="min-w-0 text-right">{formatInrFromPaise(pricePaise)}</dd></div>
