@@ -555,3 +555,69 @@ describe("transitions, permissions, webhooks, csv, and sessions", () => {
     expect(decision).toEqual({ confirm: false, reason: "invalid_signature" })
   })
 })
+
+describe("first slab monitor", () => {
+  it("splits First Slab into council, host clubs, and other registrations with a capacity total", async () => {
+    const {
+      firstSlabCouncilRows,
+      firstSlabHostClubRows,
+      firstSlabMonitorSummary,
+      firstSlabNormalRows,
+    } = await import("@/domain/first-slab-monitor")
+    const { HOST_CLUB_NAMES } = await import("@/domain/host-clubs")
+    const rows = [
+      {
+        slabName: "First Slab",
+        club: "Rotaract Club of Pune",
+        councilMember: false,
+        status: "confirmed",
+        createdAt: "2026-12-31T10:00:00.000Z",
+      },
+      {
+        slabName: "First Slab",
+        club: HOST_CLUB_NAMES[0],
+        councilMember: false,
+        status: "pending_payment",
+        createdAt: "2026-12-31T11:00:00.000Z",
+      },
+      {
+        slabName: "First Slab",
+        club: HOST_CLUB_NAMES[1],
+        councilMember: true,
+        status: "confirmed",
+        createdAt: "2026-12-31T12:00:00.000Z",
+      },
+      {
+        slabName: "First Slab",
+        club: "Rotaract Club of Nashik",
+        councilMember: true,
+        status: "payment_submitted",
+        createdAt: "2026-12-31T13:00:00.000Z",
+      },
+      {
+        slabName: "Early Bird",
+        club: HOST_CLUB_NAMES[0],
+        councilMember: false,
+        status: "confirmed",
+        createdAt: "2026-12-10T10:00:00.000Z",
+      },
+      {
+        slabName: "Opening",
+        club: "Rotaract Club of Satara",
+        councilMember: false,
+        status: "confirmed",
+        createdAt: "2026-12-30T10:00:00.000Z",
+      },
+    ]
+
+    const summary = firstSlabMonitorSummary(rows, 100)
+    expect(summary.total.total).toBe(5)
+    expect(summary.remaining).toBe(95)
+    expect(summary.council.total).toBe(2)
+    expect(summary.hostClubs.total).toBe(2)
+    expect(summary.normal.total).toBe(2)
+    expect(firstSlabCouncilRows(rows)).toHaveLength(2)
+    expect(firstSlabHostClubRows(rows)).toHaveLength(2)
+    expect(firstSlabNormalRows(rows)).toHaveLength(2)
+  })
+})

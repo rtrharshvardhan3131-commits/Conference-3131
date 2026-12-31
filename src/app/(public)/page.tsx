@@ -6,7 +6,6 @@ import { connection } from "next/server"
 import { HomeHero } from "@/components/public/home-hero"
 import { HomeSlabsTimeline } from "@/components/public/home-slabs-timeline"
 import { HostClubsSection } from "@/components/public/host-clubs"
-import { showSocialProof } from "@/domain/experience"
 import { formatInrFromPaise } from "@/domain/money"
 import type { PublicSlab, PublicSite } from "@/domain/public-site"
 import { findOpeningSlab, isOpeningSlab } from "@/domain/registration-offer"
@@ -14,7 +13,6 @@ import { activeSlabs, isEarlyBirdSlab, isPreEarlyBirdSlab, publicSlabCardState, 
 import { appUrl } from "@/lib/env"
 import { formatEventRange } from "@/lib/format"
 import { getCachedPublicSite } from "@/server/content"
-import { loadSocialProof } from "@/server/social-proof"
 
 export const metadata: Metadata = {
   title: { absolute: "The SOVEREIGN Summit" },
@@ -51,10 +49,6 @@ export default async function HomePage() {
         timeZone={site.event.timezone}
         shareUrl={appUrl()}
       />
-
-      <Suspense fallback={null}>
-        <SocialProof />
-      </Suspense>
 
       <section className="gateway-pad py-14 md:py-20">
         <p className="eyebrow">At a glance</p>
@@ -290,15 +284,5 @@ async function EarlyBirdTile({ slabs, registrationOpen }: { slabs: PublicSlab[];
       <span className="status-pill status-pill-soon mt-3 w-fit">Opening soon</span>
       <p className="mt-2 text-sm text-ivory/80">Early Bird closed. First Slab at {priceLabel} is next.</p>
     </article>
-  )
-}
-
-async function SocialProof() {
-  const proof = await loadSocialProof()
-  if (!proof || !showSocialProof(proof.delegates)) return null
-  return (
-    <p className="gateway-pad py-3 text-center text-sm text-ivory/80">
-      {proof.delegates} delegates registered · {proof.clubs} clubs
-    </p>
   )
 }

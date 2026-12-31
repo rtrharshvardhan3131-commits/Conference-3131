@@ -1,8 +1,11 @@
 import Link from "next/link"
 import { redirect } from "next/navigation"
 import { RegistrationRows } from "@/components/admin/registration-table"
+import { firstSlabMonitorSummary } from "@/domain/first-slab-monitor"
 import { formatInrFromPaise } from "@/domain/money"
 import { hasPermission, isStaff } from "@/domain/permissions"
+import { FIRST_SLAB_QUANTITY_LIMIT } from "@/domain/registration-offer"
+import { loadInsightRegistrations } from "@/server/registration-insights"
 import { loadMonitor, monitorTotals } from "@/server/registration-monitor"
 import { requireActor } from "@/server/session"
 
@@ -20,8 +23,9 @@ export default async function AdminHome() {
       </section>
     )
   }
-  const snapshot = await loadMonitor()
+  const [snapshot, insights] = await Promise.all([loadMonitor(), loadInsightRegistrations()])
   const totals = monitorTotals(snapshot.rows)
+  const firstSlab = firstSlabMonitorSummary(insights.rows, FIRST_SLAB_QUANTITY_LIMIT)
   const bySlab = new Map<string, number>()
   for (const row of snapshot.rows) bySlab.set(row.slabName || "No slab", (bySlab.get(row.slabName || "No slab") ?? 0) + 1)
   const maxSlab = Math.max(1, ...bySlab.values())
@@ -43,11 +47,40 @@ export default async function AdminHome() {
           <h1 className="mt-3 font-serif text-5xl text-navy">Dashboard</h1>
         </div>
         <div className="flex flex-wrap gap-3">
+          <Link href="/admin/first-slab" className="admin-btn inline-flex min-h-11 items-center px-4 text-sm">First Slab</Link>
           <Link href="/admin/analytics" className="admin-btn inline-flex min-h-11 items-center px-4 text-sm">Analytics</Link>
           <Link href="/admin/registrations" className="btn inline-flex">Open the register</Link>
         </div>
       </div>
       <p className="mt-4 max-w-2xl text-sm text-slate">Figures come from the registration and payment records. Pending payments are not treated as money received.</p>
+      <div className="mt-8 admin-card px-5 py-5">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-[0.68rem] tracking-[0.16em] text-cranberry uppercase">First Slab release</p>
+            <p className="mt-2 font-serif text-3xl text-navy">
+              {firstSlab.total.total} / {firstSlab.limit}
+              <span className="ml-3 text-lg text-slate">{firstSlab.remaining} places left</span>
+            </p>
+          </div>
+          <Link href="/admin/first-slab" className="text-sm font-semibold underline decoration-gold underline-offset-4">
+            Open First Slab monitor
+          </Link>
+        </div>
+        <dl className="mt-5 grid gap-3 sm:grid-cols-3">
+          <div>
+            <dt className="text-xs uppercase tracking-[0.14em] text-slate">Council</dt>
+            <dd className="mt-1 font-serif text-2xl text-navy">{firstSlab.council.total}</dd>
+          </div>
+          <div>
+            <dt className="text-xs uppercase tracking-[0.14em] text-slate">Host clubs</dt>
+            <dd className="mt-1 font-serif text-2xl text-navy">{firstSlab.hostClubs.total}</dd>
+          </div>
+          <div>
+            <dt className="text-xs uppercase tracking-[0.14em] text-slate">Other First Slab</dt>
+            <dd className="mt-1 font-serif text-2xl text-navy">{firstSlab.normal.total}</dd>
+          </div>
+        </dl>
+      </div>
       <dl className="mt-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map(([label, value]) => (
           <div key={label} className="admin-card flex min-h-32 flex-col justify-between px-5 py-5">

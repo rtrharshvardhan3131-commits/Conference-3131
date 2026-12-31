@@ -1,4 +1,5 @@
 import "server-only"
+import { isFirstSlabRegistration } from "@/domain/first-slab-monitor"
 import { isHostClub } from "@/domain/host-clubs"
 import { genderLabel } from "@/domain/gender"
 import { participantRoleLabel } from "@/domain/participant-role"
@@ -251,7 +252,7 @@ export function alertItems(rows: InsightRegistration[], openingLimit = 100): {
       row.paymentProofOnFile,
   ).length
   const missingDocs = documentGaps(rows).length
-  const openingUsed = rows.filter((row) => /^opening$/i.test(row.slabName) || /^first[\s-]*slab$/i.test(row.slabName)).length
+  const openingUsed = rows.filter((row) => isFirstSlabRegistration(row)).length
   const duplicates = duplicateGroups(rows).length
   const items: {
     id: string
@@ -293,7 +294,7 @@ export function alertItems(rows: InsightRegistration[], openingLimit = 100): {
       tone: openingUsed >= openingLimit ? "warn" : "info",
       title: "First Slab capacity",
       detail: `${openingUsed} of ${openingLimit} First Slab places are taken.`,
-      href: "/admin/analytics",
+      href: "/admin/first-slab",
     })
   }
   return items

@@ -42,6 +42,7 @@ export function staffNavigation(roles: readonly AppRole[]): { href: string; labe
     { href: "/admin/tshirts", label: "T-shirts", permission: "view_registrations" },
     { href: "/admin/clubs", label: "Clubs", permission: "view_registrations" },
     { href: "/admin/zones", label: "Zones", permission: "view_registrations" },
+    { href: "/admin/first-slab", label: "First Slab", permission: "view_registrations" },
     { href: "/admin/council", label: "Council", permission: "view_registrations" },
     { href: "/admin/host-clubs", label: "Host clubs", permission: "view_registrations" },
     { href: "/admin/agenda", label: "Agenda", permission: "manage_content" },

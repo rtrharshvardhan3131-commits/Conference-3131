@@ -16,6 +16,7 @@ type NavIcon =
   | "tshirts"
   | "clubs"
   | "zones"
+  | "firstSlab"
   | "council"
   | "host"
   | "agenda"
@@ -45,6 +46,7 @@ const iconPaths: Record<NavIcon, string> = {
   tshirts: "M8 4l-4 3v4l3-1v10h10V10l3 1V7l-4-3-2 2h-2L8 4z",
   clubs: "M4 20V10l8-6 8 6v10H4zm4 0v-6h8v6",
   zones: "M4 10l8-7 8 7v9H4v-9zm5 9v-5h6v5",
+  firstSlab: "M4 5h16v4H4V5zm0 6h16v4H4v-4zm0 6h10v3H4v-3z",
   council: "M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7l8-4z",
   host: "M5 20V8l7-4 7 4v12H5zm4-2h6v-5H9v5z",
   agenda: "M7 3v2M17 3v2M4 8h16M6 5h12a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2z",
@@ -83,6 +85,7 @@ const iconByHref: Record<string, NavIcon> = {
   "/admin/tshirts": "tshirts",
   "/admin/clubs": "clubs",
   "/admin/zones": "zones",
+  "/admin/first-slab": "firstSlab",
   "/admin/council": "council",
   "/admin/host-clubs": "host",
   "/admin/agenda": "agenda",
@@ -120,7 +123,7 @@ export function AdminNav({ links }: { links: { href: string; label: string }[] }
     },
     {
       label: "Breakdowns",
-      hrefs: ["/admin/tshirts", "/admin/clubs", "/admin/zones", "/admin/council", "/admin/host-clubs"],
+      hrefs: ["/admin/first-slab", "/admin/tshirts", "/admin/clubs", "/admin/zones", "/admin/council", "/admin/host-clubs"],
     },
     {
       label: "Programme",
