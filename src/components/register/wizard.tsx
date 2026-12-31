@@ -151,6 +151,7 @@ export function RegistrationWizard({
   const submitLock = useRef(false)
   const historySteps = useRef<number[]>([1])
   const leaving = useRef(false)
+  const draftHydrated = useRef(false)
   const form = useForm<Details>({
     resolver: zodResolver(registrationDetailsSchema),
     shouldFocusError: true,
@@ -185,58 +186,68 @@ export function RegistrationWizard({
     document.getElementById(`register-step-${active}`)?.scrollIntoView({ behavior: "smooth", block: "start" })
   }, [active])
   useEffect(() => {
-    try {
-      const raw = sessionStorage.getItem(DRAFT_KEY)
-      if (!raw) return
-      const saved = JSON.parse(raw) as { version?: number }
-      if (saved.version === 2 || saved.version === 1) setDraftNotice(true)
-    } catch {
-      try { sessionStorage.removeItem(DRAFT_KEY) } catch { /* The browser blocked storage. */ }
-    }
+    if (draftHydrated.current) return
+    draftHydrated.current = true
+    const saved = readDraft()
+    if (!saved?.details) return
+    const hasContent = Boolean(
+      saved.details.fullName?.trim()
+      || saved.details.email?.trim()
+      || saved.details.rotaryId?.trim()
+      || saved.details.phone?.trim(),
+    )
+    if (!hasContent) return
+    applyDraft(saved)
+    setDraftNotice(true)
+    setDirty(true)
   }, [])
   useEffect(() => {
     if (!dirty) return
     const id = window.setTimeout(() => {
-      try {
-        const safeDetails = {
-          fullName: details.fullName,
-          email: details.email,
-          confirmEmail: details.confirmEmail,
-          phone: details.phone,
-          participantRole: details.participantRole,
-          rotaryId: details.rotaryId,
-          club: details.club,
-          designation: details.designation,
-          districtZone: details.districtZone,
-          tshirtSize: details.tshirtSize,
-          gender: details.gender,
-          emergencyContactName: details.emergencyContactName,
-          emergencyContactPhone: details.emergencyContactPhone,
-          dietaryPreference: details.dietaryPreference,
-          accommodationPreference: details.accommodationPreference,
-          councilMember: details.councilMember,
-          councilPosition: details.councilPosition,
-        }
-        sessionStorage.setItem(
-          DRAFT_KEY,
-          JSON.stringify({ version: 2, details: safeDetails, consent, slabId, couponInput, manualReference }),
-        )
-      } catch { /* The browser blocked storage. */ }
-    }, 2500)
+      writeDraft({
+        details,
+        consent,
+        slabId,
+        couponInput,
+        manualReference,
+        active,
+      })
+    }, 800)
     return () => window.clearTimeout(id)
-  }, [dirty, details, consent, slabId, couponInput, manualReference])
+  }, [dirty, details, consent, slabId, couponInput, manualReference, active])
   useEffect(() => {
     if (form.formState.isDirty) setDirty(true)
   }, [form.formState.isDirty])
   useEffect(() => {
+    function flushDraft() {
+      if (!dirty || leaving.current) return
+      writeDraft({
+        details: form.getValues(),
+        consent,
+        slabId,
+        couponInput,
+        manualReference,
+        active,
+      })
+    }
     function warn(event: BeforeUnloadEvent) {
       if (!dirty || leaving.current) return
+      flushDraft()
       event.preventDefault()
       event.returnValue = ""
     }
+    function onHide() {
+      if (document.visibilityState === "hidden") flushDraft()
+    }
     window.addEventListener("beforeunload", warn)
-    return () => window.removeEventListener("beforeunload", warn)
-  }, [dirty])
+    window.addEventListener("pagehide", flushDraft)
+    document.addEventListener("visibilitychange", onHide)
+    return () => {
+      window.removeEventListener("beforeunload", warn)
+      window.removeEventListener("pagehide", flushDraft)
+      document.removeEventListener("visibilitychange", onHide)
+    }
+  }, [dirty, consent, slabId, couponInput, manualReference, active, form])
   useEffect(() => {
     function onPop(event: PopStateEvent) {
       if (leaving.current || historySteps.current.length <= 1) return
@@ -337,28 +348,31 @@ export function RegistrationWizard({
     setOffer({ ...result.offer, slabId: selected.id })
   }
 
-  function restoreDraft() {
-    try {
-      const raw = sessionStorage.getItem(DRAFT_KEY)
-      if (!raw) return
-      const saved = JSON.parse(raw) as { details?: Details; consent?: typeof consent; slabId?: string; couponInput?: string; manualReference?: string }
-      if (saved.details) {
-        form.reset({
-          ...saved.details,
-          confirmEmail: saved.details.confirmEmail || saved.details.email || "",
-        })
-      }
-      if (saved.consent) setConsent(saved.consent)
-      if (saved.slabId) setSlabId(saved.slabId)
-      if (typeof saved.couponInput === "string") setCouponInput(saved.couponInput)
-      if (typeof saved.manualReference === "string") setManualReference(saved.manualReference)
-      setDirty(true)
-    } catch { /* Keep the empty form. */ }
-    setDraftNotice(false)
+  function applyDraft(saved: DraftPayload) {
+    if (saved.details) {
+      form.reset({
+        ...saved.details,
+        confirmEmail: saved.details.confirmEmail || saved.details.email || "",
+      })
+    }
+    if (saved.consent) setConsent(saved.consent)
+    if (saved.slabId) setSlabId(saved.slabId)
+    if (typeof saved.couponInput === "string") setCouponInput(saved.couponInput)
+    if (typeof saved.manualReference === "string") setManualReference(saved.manualReference)
+    const step = typeof saved.active === "number" ? Math.min(4, Math.max(1, Math.floor(saved.active))) : 1
+    skipScroll.current = true
+    setActive(step)
+    historySteps.current = [step]
+  }
+
+  function clearDraftStorage() {
+    try { localStorage.removeItem(DRAFT_KEY) } catch { /* ignore */ }
+    try { sessionStorage.removeItem(DRAFT_KEY) } catch { /* ignore */ }
+    try { sessionStorage.removeItem(LEGACY_DRAFT_KEY) } catch { /* ignore */ }
   }
 
   function finishLocalDraft() {
-    try { sessionStorage.removeItem(DRAFT_KEY) } catch { /* The draft can stay if storage is blocked. */ }
+    clearDraftStorage()
     leaving.current = true
   }
 
@@ -552,10 +566,27 @@ export function RegistrationWizard({
       </div>
       {draftNotice ? (
         <div className="register-surface px-4 py-4" role="status">
-          <p className="text-sm text-ivory">Continue where you left off.</p>
+          <p className="text-sm text-ivory">Your saved details were restored from where you left off.</p>
           <div className="mt-3 flex gap-3">
-            <button type="button" className="btn min-h-11 px-4" onClick={restoreDraft}>Continue</button>
-            <button type="button" className="min-h-11 px-3 text-sm underline" onClick={() => { setDraftNotice(false); try { sessionStorage.removeItem(DRAFT_KEY) } catch { /* ignore */ } }}>Start again</button>
+            <button type="button" className="btn min-h-11 px-4" onClick={() => setDraftNotice(false)}>Keep going</button>
+            <button
+              type="button"
+              className="min-h-11 px-3 text-sm underline"
+              onClick={() => {
+                clearDraftStorage()
+                setDraftNotice(false)
+                form.reset()
+                setConsent({ terms: false, privacy: false, refunds: false, guidelines: false })
+                setCouponInput("")
+                setManualReference("")
+                setOffer(null)
+                setActive(1)
+                historySteps.current = [1]
+                setDirty(false)
+              }}
+            >
+              Start again
+            </button>
           </div>
         </div>
       ) : null}
@@ -1000,7 +1031,83 @@ function oneLine(parts: Array<string | undefined>) {
   return parts.filter(Boolean).join(" · ")
 }
 
-const DRAFT_KEY = "sovereign-summit-registration-draft-v2"
+const DRAFT_KEY = "sovereign-summit-registration-draft-v3"
+const LEGACY_DRAFT_KEY = "sovereign-summit-registration-draft-v2"
+
+type DraftPayload = {
+  version?: number
+  details?: Details
+  consent?: { terms: boolean; privacy: boolean; refunds: boolean; guidelines: boolean }
+  slabId?: string
+  couponInput?: string
+  manualReference?: string
+  active?: number
+}
+
+function readDraft(): DraftPayload | null {
+  try {
+    const candidates = [
+      localStorage.getItem(DRAFT_KEY),
+      sessionStorage.getItem(DRAFT_KEY),
+      localStorage.getItem(LEGACY_DRAFT_KEY),
+      sessionStorage.getItem(LEGACY_DRAFT_KEY),
+    ]
+    for (const raw of candidates) {
+      if (!raw) continue
+      const saved = JSON.parse(raw) as DraftPayload
+      if (saved.version === 3 || saved.version === 2 || saved.version === 1) return saved
+    }
+  } catch {
+    /* Keep the empty form. */
+  }
+  return null
+}
+
+function writeDraft(input: {
+  details: Partial<Details>
+  consent: { terms: boolean; privacy: boolean; refunds: boolean; guidelines: boolean }
+  slabId: string
+  couponInput: string
+  manualReference: string
+  active: number
+}) {
+  try {
+    const safeDetails = {
+      fullName: input.details.fullName ?? "",
+      email: input.details.email ?? "",
+      confirmEmail: input.details.confirmEmail ?? "",
+      phone: input.details.phone ?? "",
+      participantRole: input.details.participantRole ?? "",
+      rotaryId: input.details.rotaryId ?? "",
+      club: input.details.club ?? "",
+      designation: input.details.designation ?? "",
+      districtZone: input.details.districtZone ?? "",
+      tshirtSize: input.details.tshirtSize ?? "",
+      gender: input.details.gender ?? "",
+      emergencyContactName: input.details.emergencyContactName ?? "",
+      emergencyContactPhone: input.details.emergencyContactPhone ?? "",
+      dietaryPreference: input.details.dietaryPreference ?? "",
+      accommodationPreference: input.details.accommodationPreference ?? "",
+      councilMember: input.details.councilMember === true,
+      councilPosition: input.details.councilPosition ?? "",
+    }
+    localStorage.setItem(
+      DRAFT_KEY,
+      JSON.stringify({
+        version: 3,
+        details: safeDetails,
+        consent: input.consent,
+        slabId: input.slabId,
+        couponInput: input.couponInput,
+        manualReference: input.manualReference,
+        active: input.active,
+        savedAt: Date.now(),
+      }),
+    )
+  } catch {
+    /* The browser blocked storage. */
+  }
+}
 
 function newIdempotencyKey() {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) return crypto.randomUUID()
