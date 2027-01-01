@@ -82,13 +82,13 @@ export const initialSite: PublicSite = {
       slug: "terms",
       title: "Terms and Conditions",
       summary: "The conditions of registering for the conference.",
-      body: "By registering for The SOVEREIGN Summit you agree to these terms, the privacy policy, the refund and cancellation policy, and the event guidelines in force when you pay. The version you accept is saved with your registration.\n\nRegistration is offered in slabs. You pay the price of the slab that applies when your registration is created. If a slab changes later, a payment you have already completed is not affected.\n\nYour place is confirmed once your bank-transfer payment has been verified by our finance team. A message on your screen or in your banking app is not a confirmation on its own.\n\nThe venue, programme, speakers, and meal plan may change until they are announced. The conference takes place on 13–14 February 2027 as a two-day, one-night residential event, subject to the final venue.\n\nThe organising committee may cancel or postpone the conference if circumstances require it. If that happens, the refund policy in force when you registered, and any later notice from the committee, will explain next steps.\n\nThese terms are an event notice written for delegates. They are not legal advice.",
+      body: "By registering for The SOVEREIGN Summit you agree to these terms, the privacy policy, and the event guidelines in force when you pay. The version you accept is saved with your registration.\n\nRegistration is offered in slabs. You pay the price of the slab that applies when your registration is created. If a slab changes later, a payment you have already completed is not affected.\n\nRegistrations are final. Delegate cancellations and refunds are not available once a registration is submitted for payment review or confirmed.\n\nYour place is confirmed once your bank-transfer payment has been verified by our finance team. A message on your screen or in your banking app is not a confirmation on its own.\n\nThe venue, programme, speakers, and meal plan may change until they are announced. The conference takes place on 13–14 February 2027 as a two-day, one-night residential event, subject to the final venue.\n\nThe organising committee may cancel or postpone the conference if circumstances require it. If that happens, the committee will share next steps with registered delegates.\n\nThese terms are an event notice written for delegates. They are not legal advice.",
     },
     refunds: {
       slug: "refunds",
-      title: "Refund and Cancellation Policy",
-      summary: "How cancellation requests and refunds are handled.",
-      body: "If you can no longer attend, you can ask to cancel from the delegate portal or through the conference contact channel. We will record your request. A cancellation request does not by itself guarantee a refund.\n\nOur finance team reviews every refund request. Bank-transfer payments are settled by the finance team, with a written reason on record. A payment is marked as refunded only once the finance team records the settlement.\n\nThe organising committee has not yet announced a fixed refund percentage or a cancellation cutoff date, so no automatic refund amount is promised for now. When a schedule is announced, it will replace this paragraph and carry a new policy version.\n\nIf a payment is started but not completed, we may release the place so that it is not held indefinitely. An abandoned or failed checkout does not create a confirmed registration.\n\nThis policy is an event notice and not legal advice.",
+      title: "Cancellations and refunds",
+      summary: "Registrations are final.",
+      body: "Delegate cancellations and refunds are not available.\n\nOnce a registration is submitted for payment review or confirmed, the place cannot be cancelled through the website or the delegate portal, and no refund facility is offered to participants.\n\nIf a payment is started but not completed, we may release the place so that it is not held indefinitely. An abandoned or failed checkout does not create a confirmed registration.\n\nThis notice is an event notice and not legal advice.",
     },
     accessibility: {
       slug: "accessibility",
@@ -226,9 +226,9 @@ export const initialSite: PublicSite = {
     },
     {
       id: "faq-refund",
-      category: "Refunds and cancellations",
+      category: "Registration",
       question: "Can I cancel?",
-      answer: "Yes, you can submit a cancellation request. Our finance team reviews each request, and approved refunds are returned through the original payment route. A fixed refund percentage has not been announced yet, so please read the Refund and Cancellation Policy for the latest.",
+      answer: "No. Registrations are final. Delegate cancellations and refunds are not available once a registration is submitted for payment review or confirmed.",
     },
     {
       id: "faq-support",

@@ -95,7 +95,7 @@ export type RegistrationDetailsParsed = z.output<typeof registrationDetailsSchem
 export const consentSchema = z.object({
   terms: z.literal(true, { error: "Accept the Terms and Conditions to continue." }),
   privacy: z.literal(true, { error: "Accept the Privacy Policy to continue." }),
-  refunds: z.literal(true, { error: "Accept the Refund and Cancellation Policy to continue." }),
+  refunds: z.literal(true, { error: "Confirm that registrations cannot be cancelled or refunded." }),
   guidelines: z.literal(true, { error: "Accept the event guidelines to continue." }),
 })
 

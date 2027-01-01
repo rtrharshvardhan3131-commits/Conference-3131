@@ -9,7 +9,6 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import {
   beginCheckout,
   endRegistrationCheckout,
-  previewCoupon,
   startRegistrationCheckout,
 } from "@/app/actions/public"
 import { formatCheckoutCountdown } from "@/domain/registration-access"
@@ -142,9 +141,6 @@ export function RegistrationWizard({
   const [photographNote, setPhotographNote] = useState("")
   const [paymentProofNote, setPaymentProofNote] = useState("")
   const [couponInput, setCouponInput] = useState("")
-  const [couponNote, setCouponNote] = useState("")
-  const [couponPending, setCouponPending] = useState(false)
-  const [offer, setOffer] = useState<{ code: string; name: string; amountPaise: number; discountPaise: number; slabId: string } | null>(null)
   const [draftNotice, setDraftNotice] = useState(false)
   const [dirty, setDirty] = useState(false)
   const [idempotencyKey, setIdempotencyKey] = useState(newIdempotencyKey)
@@ -323,34 +319,11 @@ export function RegistrationWizard({
     : registrationOffer.message || earlyBirdIneligibleMessage
   const feeLabel = registrationOffer.label
   const noWindowOpen = !selected && categoryBlocked
-  const applied = offer && selected && offer.slabId === selected.id ? offer : null
-  const payablePaise = applied?.amountPaise ?? selected?.pricePaise ?? 0
+  const payablePaise = selected?.pricePaise ?? 0
 
   useEffect(() => {
     if (selected && selected.id !== slabId) setSlabId(selected.id)
   }, [selected, slabId])
-
-  async function applyCoupon() {
-    if (!selected || categoryBlocked) return
-    setCouponNote("")
-    setCouponPending(true)
-    let result: Awaited<ReturnType<typeof previewCoupon>>
-    try {
-      result = await previewCoupon({ code: couponInput, slabId: selected.id, councilMember: false })
-    } catch {
-      setCouponPending(false)
-      setOffer(null)
-      setCouponNote("The offer could not be checked. Try the code again.")
-      return
-    }
-    setCouponPending(false)
-    if (!result.ok) {
-      setOffer(null)
-      setCouponNote(result.message)
-      return
-    }
-    setOffer({ ...result.offer, slabId: selected.id })
-  }
 
   function restoreDraft() {
     const saved = readDraft()
@@ -398,7 +371,7 @@ export function RegistrationWizard({
     body.set("guidelines", String(consent.guidelines))
     body.set("mode", mode)
     body.set("manualReference", manualReference)
-    body.set("couponCode", applied?.code ?? "")
+    body.set("couponCode", "")
     body.set("idempotencyKey", idempotencyKey)
     const token = holdToken || accessToken
     if (token) body.set("accessToken", token)
@@ -827,22 +800,11 @@ export function RegistrationWizard({
               ) : (
                 <p className="text-sm text-slate">No registration window is open.</p>
               )}
-              {!categoryBlocked ? (
-                <CouponField
-                  value={couponInput}
-                  note={couponNote}
-                  pending={couponPending}
-                  applied={applied}
-                  onChange={setCouponInput}
-                  onApply={() => void applyCoupon()}
-                  onClear={() => { setOffer(null); setCouponInput(""); setCouponNote("") }}
-                />
-              ) : null}
               {selected && !categoryBlocked ? (
                 <PriceBreakdown
                   name={selected.name}
                   pricePaise={selected.pricePaise}
-                  discountPaise={applied?.discountPaise ?? 0}
+                  discountPaise={0}
                   payablePaise={payablePaise}
                   council={false}
                 />
@@ -869,7 +831,7 @@ export function RegistrationWizard({
                 <PriceBreakdown
                   name={selected.name}
                   pricePaise={selected.pricePaise}
-                  discountPaise={applied?.discountPaise ?? 0}
+                  discountPaise={0}
                   payablePaise={payablePaise}
                   council={false}
                 />
@@ -877,7 +839,7 @@ export function RegistrationWizard({
               </div>
               <Check label="I accept the Terms and Conditions." checked={consent.terms} onChange={(terms) => { setDirty(true); setConsent({ ...consent, terms }) }} href="/terms" />
               <Check label="I accept the Privacy Policy." checked={consent.privacy} onChange={(privacy) => { setDirty(true); setConsent({ ...consent, privacy }) }} href="/privacy" />
-              <Check label="I accept the Refund and Cancellation Policy." checked={consent.refunds} onChange={(refunds) => { setDirty(true); setConsent({ ...consent, refunds }) }} href="/refunds" />
+              <Check label="I understand that registrations cannot be cancelled or refunded." checked={consent.refunds} onChange={(refunds) => { setDirty(true); setConsent({ ...consent, refunds }) }} />
               <Check label="I accept the event guidelines." checked={consent.guidelines} onChange={(guidelines) => { setDirty(true); setConsent({ ...consent, guidelines }) }} href="/guidelines" />
               <button type="button" className="register-next btn min-h-12 w-full text-base" disabled={!consentReady} onClick={() => openNext(3)}>
                 Next
@@ -910,7 +872,6 @@ export function RegistrationWizard({
                 </div>
               ) : null}
               <p className="text-sm text-slate">Your seat is confirmed once your payment is verified. A message on your screen or in your banking app is not a confirmation on its own.</p>
-              {applied ? <p className="text-sm text-slate">{applied.name} applied. {formatInrFromPaise(applied.discountPaise)} is taken off the open fee.</p> : null}
               <CopyRow label="Amount to pay" value={formatInrFromPaise(payablePaise)} />
               <div className="grid min-w-0 max-w-full gap-4 register-surface px-4 py-4">
                 <p className="font-semibold text-ivory">Pay by bank transfer</p>
@@ -982,54 +943,6 @@ function StepSection({ id, title, open, summary, onEdit, children }: { id: numbe
       </div>
       {open ? <div className="min-w-0 max-w-full pt-3 lg:pt-4">{children}</div> : null}
     </section>
-  )
-}
-
-function CouponField({
-  value,
-  note,
-  pending,
-  applied,
-  onChange,
-  onApply,
-  onClear,
-}: {
-  value: string
-  note: string
-  pending: boolean
-  applied: { name: string; amountPaise: number; discountPaise: number } | null
-  onChange: (value: string) => void
-  onApply: () => void
-  onClear: () => void
-}) {
-  return (
-    <div className="grid min-w-0 max-w-full gap-3 register-surface p-4">
-      <div className="min-w-0">
-        <p className="text-sm font-semibold text-ivory">Coupon code</p>
-        <p className="mt-1 text-sm text-ivory/70">Optional. Leave this blank unless you have an offer code.</p>
-      </div>
-      <div className="flex min-w-0 flex-col gap-2 sm:flex-row">
-        <input
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          autoCapitalize="characters"
-          autoCorrect="off"
-          spellCheck={false}
-          aria-label="Coupon code"
-          className="register-field min-h-12 min-w-0 w-full"
-        />
-        <button type="button" className="btn-ghost inline-flex min-h-12 shrink-0 items-center justify-center px-5 font-semibold" disabled={pending} onClick={onApply}>
-          {pending ? "Checking…" : "Apply"}
-        </button>
-      </div>
-      {applied ? (
-        <p className="text-sm text-ivory">
-          Coupon applied, you save {formatInrFromPaise(applied.discountPaise)}. Transfer {formatInrFromPaise(applied.amountPaise)}.
-          <button type="button" className="ml-3 underline decoration-gold underline-offset-4" onClick={onClear}>Remove</button>
-        </p>
-      ) : null}
-      {note ? <p className="text-xs tracking-wide text-gold-deep">{note}</p> : null}
-    </div>
   )
 }
 
@@ -1311,11 +1224,21 @@ function documentNote(file: File | null) {
   return null
 }
 
-function Check({ label, checked, onChange, href }: { label: string; checked: boolean; onChange: (value: boolean) => void; href: string }) {
+function Check({ label, checked, onChange, href }: { label: string; checked: boolean; onChange: (value: boolean) => void; href?: string }) {
   return (
     <label className="flex min-h-12 min-w-0 max-w-full items-start gap-3 register-surface px-3 py-3 text-base">
       <input type="checkbox" className="mt-0.5 shrink-0" style={{ width: "1.25rem", height: "1.25rem", minHeight: "1.25rem", accentColor: "#0c1424" }} checked={checked} onChange={(event) => onChange(event.target.checked)} />
-      <span className="min-w-0 flex-1 break-words">{label} <a className="underline decoration-gold" href={href} target="_blank" rel="noopener noreferrer">Read</a></span>
+      <span className="min-w-0 flex-1 break-words">
+        {label}
+        {href ? (
+          <>
+            {" "}
+            <a className="underline decoration-gold" href={href} target="_blank" rel="noopener noreferrer">
+              Read
+            </a>
+          </>
+        ) : null}
+      </span>
     </label>
   )
 }

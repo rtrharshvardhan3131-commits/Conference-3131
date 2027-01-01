@@ -124,7 +124,6 @@ const FAQ_TOPICS: { id: string; category: string; question: string; match: RegEx
   { id: "topic-attend", category: "Registration", question: "Who can attend?", match: /who can attend|rotaractor|rotarian/i },
   { id: "topic-included", category: "Registration", question: "What is included?", match: /included|souvenir|meals/i },
   { id: "topic-stay", category: "Accommodation", question: "Where will delegates stay?", match: /stay|accommodation/i },
-  { id: "topic-refund", category: "Refunds", question: "Can I cancel or ask for a refund?", match: /refund|cancel/i },
   { id: "topic-payment", category: "Payment", question: "How does payment work?", match: /payment/i },
   { id: "topic-transport", category: "Travel", question: "Is there transport from Pune?", match: /transport|travel/i },
   { id: "topic-dress", category: "Guidelines", question: "What is the dress code?", match: /dress/i },

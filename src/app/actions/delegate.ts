@@ -51,19 +51,7 @@ export async function submitDelegateSupport(formData: FormData) {
   })
 }
 
-export async function requestCancellation(formData: FormData) {
-  const actor = await requireActor()
-  const message = String(formData.get("message") ?? "").trim()
-  if (message.length < 10) return
-  const owned = await ownedRegistration(actor.id, String(formData.get("registration_id") ?? ""))
-  if (!owned || owned.status === "cancelled" || owned.status === "refunded") return
-  const admin = createAdminClient()
-  await admin.from("support_enquiries").insert({
-    kind: "delegate_support",
-    name: actor.email,
-    email: actor.email,
-    subject: "Cancellation request",
-    message,
-    registration_id: owned.id,
-  })
+/** Cancellation requests are disabled — registrations are final. */
+export async function requestCancellation(_formData: FormData) {
+  return
 }

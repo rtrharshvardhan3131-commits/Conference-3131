@@ -120,7 +120,10 @@ export async function sendMail(args: {
   html: string
   text: string
   attachments?: import("nodemailer/lib/mailer").Attachment[]
-}): Promise<void> {
+  /** When set, clients (incl. Gmail) treat this as a reply in the same thread. */
+  inReplyTo?: string
+  references?: string
+}): Promise<{ messageId: string }> {
   const to = normalizeRecipient(args.to)
   if (!isPlausibleEmail(to)) throw new Error("invalid_recipient")
 
@@ -138,6 +141,12 @@ export async function sendMail(args: {
 
   const from = mailFrom()
   const messageId = `<${Date.now()}.${randomBytes(8).toString("hex")}@${from.address.split("@")[1] || "gmail.com"}>`
+  const headers: Record<string, string> = {
+    "X-Entity-Ref-ID": randomBytes(12).toString("hex"),
+    "X-Auto-Response-Suppress": "OOF, AutoReply",
+  }
+  if (args.inReplyTo) headers["In-Reply-To"] = args.inReplyTo
+  if (args.references) headers.References = args.references
 
   await active.sendMail({
     from,
@@ -148,12 +157,12 @@ export async function sendMail(args: {
     text: args.text,
     attachments: args.attachments,
     messageId,
+    inReplyTo: args.inReplyTo,
+    references: args.references,
     // Transactional one-to-one mail — avoid bulk/list headers that look like campaigns.
-    headers: {
-      "X-Entity-Ref-ID": randomBytes(12).toString("hex"),
-      "X-Auto-Response-Suppress": "OOF, AutoReply",
-    },
+    headers,
   })
 
   lastSendAt = Date.now()
+  return { messageId }
 }

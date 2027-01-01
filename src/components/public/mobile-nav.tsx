@@ -12,7 +12,6 @@ function moreLinks(registrationOpen: boolean) {
     { href: "/faq", label: "FAQ" },
     { href: "/privacy", label: "Privacy Policy" },
     { href: "/terms", label: "Terms and Conditions" },
-    { href: "/refunds", label: "Refund and Cancellation Policy" },
     { href: "/accessibility", label: "Accessibility" },
   ]
   if (registrationOpen) {

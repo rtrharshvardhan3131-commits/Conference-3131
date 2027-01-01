@@ -25,7 +25,6 @@ export function SiteFooter({
     ["Contact", "/contact"],
     ["Privacy Policy", "/privacy"],
     ["Terms and Conditions", "/terms"],
-    ["Refund and Cancellation Policy", "/refunds"],
     ["Accessibility", "/accessibility"],
   ] as const
 
