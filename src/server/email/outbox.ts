@@ -1,6 +1,7 @@
 import "server-only"
 import { formatInrFromPaise } from "@/domain/money"
 import { participantRoleLabel } from "@/domain/participant-role"
+import { resolveWelcomeAmountPaise } from "@/domain/welcome-amount"
 import { appUrl, isEmailConfigured } from "@/lib/env"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { provisionWelcomeCredentials } from "@/server/delegate-account"
@@ -84,6 +85,15 @@ async function sendWelcomeForRegistration(args: {
     .maybeSingle()
   if (error || !registration) throw new Error("registration_not_found")
 
+  const { data: payment } = await admin
+    .from("payments")
+    .select("amount_paise, status")
+    .eq("registration_id", registration.id)
+    .eq("status", "captured")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle()
+
   const { data: settings } = await admin
     .from("event_settings")
     .select("host_club_name, host_club_logo_url, support_mailbox")
@@ -92,18 +102,23 @@ async function sendWelcomeForRegistration(args: {
 
   const { oneTimePassword } = await provisionWelcomeCredentials(registration.email, registration.full_name)
   const loginUrl = `${appUrl().replace(/\/$/, "")}/login`
-  const rotaryId = String(registration.rotary_id ?? "").trim()
+  const rotaryId = String(registration.rotary_id ?? registration.reference ?? "").trim()
   if (!rotaryId) throw new Error("rotary_id_missing")
+  const amountPaise = resolveWelcomeAmountPaise({
+    paymentAmountPaise: payment?.amount_paise,
+    registrationAmountPaise: registration.amount_paise,
+    slabName: registration.slab_name_snapshot,
+  })
   const content = buildWelcomeEmail({
     fullName: registration.full_name,
     email: registration.email,
     reference: rotaryId,
-    participantRoleLabel: participantRoleLabel(registration.participant_role) || registration.participant_role,
+    participantRoleLabel: participantRoleLabel(registration.participant_role) || registration.participant_role || "Rotaractor",
     club: registration.club,
     designation: registration.designation,
     zone: registration.district_zone,
-    slabName: registration.slab_name_snapshot,
-    amountLabel: formatInrFromPaise(registration.amount_paise),
+    slabName: registration.slab_name_snapshot || "Registration",
+    amountLabel: formatInrFromPaise(amountPaise),
     loginUrl,
     oneTimePassword,
     hostClubName: settings?.host_club_name,

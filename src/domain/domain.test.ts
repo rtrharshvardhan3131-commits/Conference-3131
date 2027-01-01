@@ -556,6 +556,29 @@ describe("transitions, permissions, webhooks, csv, and sessions", () => {
   })
 })
 
+describe("welcome amount by slab", () => {
+  it("resolves Pre Early Bird, Early Bird, and First Slab catalogue fees", async () => {
+    const { catalogPricePaiseForSlabName, resolveWelcomeAmountPaise } = await import("@/domain/welcome-amount")
+    expect(catalogPricePaiseForSlabName("Pre Early Bird")).toBe(119900)
+    expect(catalogPricePaiseForSlabName("Early Bird")).toBe(149900)
+    expect(catalogPricePaiseForSlabName("First Slab")).toBe(199900)
+    expect(
+      resolveWelcomeAmountPaise({
+        paymentAmountPaise: 119900,
+        registrationAmountPaise: 199900,
+        slabName: "Pre Early Bird",
+      }),
+    ).toBe(119900)
+    expect(
+      resolveWelcomeAmountPaise({
+        paymentAmountPaise: null,
+        registrationAmountPaise: null,
+        slabName: "Early Bird",
+      }),
+    ).toBe(149900)
+  })
+})
+
 describe("first slab monitor", () => {
   it("splits First Slab into council, host clubs, and other registrations with a capacity total", async () => {
     const {
