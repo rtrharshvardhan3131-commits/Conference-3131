@@ -5,7 +5,7 @@ import nodemailer from "nodemailer"
 import { formatInrFromPaise } from "@/domain/money"
 import { participantRoleLabel } from "@/domain/participant-role"
 import { REGISTRATION_FROM_ADDRESS, REGISTRATION_FROM_NAME, registrationMailLines, registrationMailSubject, type RegistrationMail } from "@/domain/registration-mail"
-import { appUrl, gmailAppPassword, isEmailConfigured, isSmtpConfigured } from "@/lib/env"
+import { gmailAppPassword, isEmailConfigured, isSmtpConfigured, publicAppUrl } from "@/lib/env"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { logServerError } from "@/server/errors"
 import { sendMail } from "@/server/email/transport"
@@ -119,7 +119,7 @@ export async function sendRegistrationEmail(mail: RegistrationMail & { registrat
     subject: registrationMailSubject(mail),
     html: shell(
       mail.kind === "confirmed" ? "Your place is confirmed" : "Registration received",
-      `<p>Dear ${escapeHtml(mail.name)},</p>${paragraphs}<p><a href="${appUrl()}/delegate">Open the delegate portal</a></p>`,
+      `<p>Dear ${escapeHtml(mail.name)},</p>${paragraphs}<p><a href="${publicAppUrl()}/login">Open the delegate portal</a></p>`,
     ),
   })
 }

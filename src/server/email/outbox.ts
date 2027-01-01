@@ -2,7 +2,7 @@ import "server-only"
 import { formatInrFromPaise } from "@/domain/money"
 import { participantRoleLabel } from "@/domain/participant-role"
 import { resolveWelcomeAmountPaise } from "@/domain/welcome-amount"
-import { appUrl, isEmailConfigured } from "@/lib/env"
+import { isEmailConfigured, isLocalAppOrigin, publicAppUrl } from "@/lib/env"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { provisionWelcomeCredentials } from "@/server/delegate-account"
 import { logServerError } from "@/server/errors"
@@ -101,7 +101,8 @@ async function sendWelcomeForRegistration(args: {
     .maybeSingle()
 
   const { oneTimePassword } = await provisionWelcomeCredentials(registration.email, registration.full_name)
-  const loginUrl = `${appUrl().replace(/\/$/, "")}/login`
+  const loginUrl = `${publicAppUrl()}/login`
+  if (isLocalAppOrigin(loginUrl)) throw new Error("login_url_must_be_public")
   const rotaryId = String(registration.rotary_id ?? registration.reference ?? "").trim()
   if (!rotaryId) throw new Error("rotary_id_missing")
   const amountPaise = resolveWelcomeAmountPaise({
@@ -243,7 +244,7 @@ export async function sendTestWelcomeEmailTo(to: string): Promise<void> {
     .eq("id", 1)
     .maybeSingle()
 
-  const loginUrl = `${appUrl().replace(/\/$/, "")}/login`
+  const loginUrl = `${publicAppUrl()}/login`
   let oneTimePassword = "PreviewPass1"
   try {
     const credentials = await provisionWelcomeCredentials(to, "Test Delegate")

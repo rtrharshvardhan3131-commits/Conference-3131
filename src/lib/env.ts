@@ -7,6 +7,21 @@ function read(name: string): string | undefined {
   return value.trim()
 }
 
+function normalizeOrigin(value: string): string {
+  return value.replace(/\/$/, "")
+}
+
+/** True for localhost / loopback origins that must never appear in outbound mail. */
+export function isLocalAppOrigin(value: string | null | undefined): boolean {
+  if (!value) return true
+  try {
+    const host = new URL(value).hostname.toLowerCase()
+    return host === "localhost" || host === "127.0.0.1" || host === "::1" || host.endsWith(".local")
+  } catch {
+    return true
+  }
+}
+
 function defaultPublicOrigin(): string {
   // Prefer the live domain whenever this is a production build or a Vercel production deploy.
   if (process.env.VERCEL_ENV === "production" || process.env.NODE_ENV === "production") {
@@ -38,7 +53,7 @@ export function isPaymentConfigured(): boolean {
 }
 
 export function siteUrl(): string {
-  return read("NEXT_PUBLIC_SITE_URL") ?? read("NEXT_PUBLIC_APP_URL") ?? defaultPublicOrigin()
+  return normalizeOrigin(read("NEXT_PUBLIC_SITE_URL") ?? read("NEXT_PUBLIC_APP_URL") ?? defaultPublicOrigin())
 }
 
 export function smtpHost(): string | undefined {
@@ -98,7 +113,17 @@ export function gmailAppPassword(): string | undefined {
 }
 
 export function appUrl(): string {
-  return read("NEXT_PUBLIC_APP_URL") ?? defaultPublicOrigin()
+  return normalizeOrigin(read("NEXT_PUBLIC_APP_URL") ?? defaultPublicOrigin())
+}
+
+/**
+ * Public origin for outbound email / share links.
+ * Never returns localhost — local bulk sends must still point at the live site.
+ */
+export function publicAppUrl(): string {
+  const configured = read("NEXT_PUBLIC_APP_URL") ?? read("NEXT_PUBLIC_SITE_URL")
+  if (configured && !isLocalAppOrigin(configured)) return normalizeOrigin(configured)
+  return PRODUCTION_SITE_URL
 }
 
 export function signingSecret(): string | undefined {

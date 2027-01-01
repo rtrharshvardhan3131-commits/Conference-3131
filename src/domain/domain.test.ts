@@ -568,6 +568,21 @@ describe("welcome greeting name", () => {
   })
 })
 
+describe("public app url for email", () => {
+  it("never returns localhost for outbound email links", async () => {
+    const prevApp = process.env.NEXT_PUBLIC_APP_URL
+    const prevSite = process.env.NEXT_PUBLIC_SITE_URL
+    process.env.NEXT_PUBLIC_APP_URL = "http://localhost:3000"
+    process.env.NEXT_PUBLIC_SITE_URL = "http://localhost:3000"
+    const { publicAppUrl, isLocalAppOrigin, PRODUCTION_SITE_URL } = await import("@/lib/env")
+    expect(isLocalAppOrigin("http://localhost:3000")).toBe(true)
+    expect(publicAppUrl()).toBe(PRODUCTION_SITE_URL)
+    expect(publicAppUrl()).toBe("https://rotaractsovereignsummit.org")
+    process.env.NEXT_PUBLIC_APP_URL = prevApp
+    process.env.NEXT_PUBLIC_SITE_URL = prevSite
+  })
+})
+
 describe("welcome amount by slab", () => {
   it("resolves Pre Early Bird, Early Bird, and First Slab catalogue fees", async () => {
     const { catalogPricePaiseForSlabName, resolveWelcomeAmountPaise } = await import("@/domain/welcome-amount")

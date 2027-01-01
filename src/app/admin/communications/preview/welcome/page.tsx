@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { formatInrFromPaise } from "@/domain/money"
-import { appUrl, isSupabaseConfigured } from "@/lib/env"
+import { isSupabaseConfigured, publicAppUrl } from "@/lib/env"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { OfflineDesk } from "@/components/admin/offline-desk"
 import { requirePermission } from "@/server/session"
@@ -29,7 +29,7 @@ export default async function WelcomePreviewPage() {
     zone: "Zone 2",
     slabName: "Early Bird",
     amountLabel: formatInrFromPaise(149900),
-    loginUrl: `${appUrl().replace(/\/$/, "")}/login`,
+    loginUrl: `${publicAppUrl()}/login`,
     oneTimePassword: "SampleOtP9",
     hostClubName: settings?.host_club_name,
     hostClubLogoUrl: settings?.host_club_logo_url,

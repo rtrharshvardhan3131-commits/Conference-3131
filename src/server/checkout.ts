@@ -10,7 +10,7 @@ import { formatInrFromPaise, pricesMatch } from "@/domain/money"
 import { participantRoleLabel } from "@/domain/participant-role"
 import { normalizeRotaryId } from "@/domain/district-members"
 import { ensureDelegateAccount } from "@/server/delegate-account"
-import { appUrl, isPaymentConfigured, supabaseSecretKey } from "@/lib/env"
+import { isPaymentConfigured, publicAppUrl, supabaseSecretKey } from "@/lib/env"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { codeFromDatabase, logServerError, publicError } from "@/server/errors"
 import { sendRegistrationEmail } from "@/server/email"
@@ -277,7 +277,7 @@ export async function startCheckout(input: CheckoutInput): Promise<CheckoutStart
         reference,
         slabName: created.slab_name,
         amountLabel: formatInrFromPaise(created.amount_paise),
-        loginUrl: `${appUrl()}/login`,
+        loginUrl: `${publicAppUrl()}/login`,
       })
     } catch (emailError) {
       logServerError("registration_email", emailError)
