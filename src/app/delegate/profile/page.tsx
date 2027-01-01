@@ -26,7 +26,7 @@ export default async function DelegateProfilePage() {
   const { data: registration } = await supabase
     .from("registrations")
     .select(
-      "full_name, phone, emergency_contact_name, emergency_contact_phone, dietary_preference, accommodation_preference, email, club, reference",
+      "full_name, phone, emergency_contact_name, emergency_contact_phone, dietary_preference, email, club, reference",
     )
     .eq("user_id", actor.id)
     .order("created_at", { ascending: false })
@@ -38,7 +38,6 @@ export default async function DelegateProfilePage() {
   const emergencyName = registration?.emergency_contact_name || profile?.emergency_contact_name
   const emergencyPhone = registration?.emergency_contact_phone || profile?.emergency_contact_phone
   const dietary = registration?.dietary_preference || profile?.dietary_preference
-  const accommodation = registration?.accommodation_preference
 
   return (
     <section>
@@ -64,7 +63,6 @@ export default async function DelegateProfilePage() {
               ["Emergency contact", display(emergencyName)],
               ["Emergency number", display(emergencyPhone)],
               ["Dietary preference", display(dietary)],
-              ["Accommodation preference", display(accommodation)],
               ["Club", display(registration?.club)],
             ]}
           />

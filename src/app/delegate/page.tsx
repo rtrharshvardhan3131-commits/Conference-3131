@@ -21,12 +21,11 @@ export default async function DelegateHome() {
   let reference: string | null = null
   let status = "No registration is linked to this login yet."
   let amount = "—"
-  let preference = "Not recorded"
   let name = "Welcome"
   const supabase = await createServerSupabase()
   const { data: registration } = await supabase
     .from("registrations")
-    .select("reference, status, amount_paise, accommodation_preference, full_name, room_number")
+    .select("reference, status, amount_paise, full_name, room_number")
     .eq("user_id", actor.id)
     .order("created_at", { ascending: false })
     .limit(1)
@@ -41,7 +40,6 @@ export default async function DelegateHome() {
     reference = registration.reference
     status = registration.status.replaceAll("_", " ")
     amount = formatInrFromPaise(registration.amount_paise)
-    preference = registration.accommodation_preference || "Not recorded"
     name = registration.full_name
   }
 
@@ -69,7 +67,7 @@ export default async function DelegateHome() {
     {
       href: "/delegate/room",
       label: "Room",
-      value: roomValue ?? preference,
+      value: roomValue ?? "Not assigned",
       detail: roomValue ? "Your assigned room." : "Room allocation has not been published.",
     },
     { href: "/delegate/payment", label: "Payment", value: amount, detail: status },

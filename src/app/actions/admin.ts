@@ -63,7 +63,6 @@ export async function saveSettings(formData: FormData) {
       districtZone: true,
       emergencyContact: formData.get("emergencyContact") === "on",
       dietary: formData.get("dietary") === "on",
-      accommodation: formData.get("accommodation") === "on",
     },
   }).eq("id", 1)
   if (error) return
@@ -306,7 +305,6 @@ export async function correctRegistration(formData: FormData) {
     tshirt_size: tshirtSize,
     gender,
     dietary_preference: text(formData, "dietary_preference"),
-    accommodation_preference: text(formData, "accommodation_preference"),
     emergency_contact_name: text(formData, "emergency_contact_name"),
     emergency_contact_phone: text(formData, "emergency_contact_phone"),
   }

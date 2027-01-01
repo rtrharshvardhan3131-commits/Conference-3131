@@ -146,11 +146,7 @@ export async function previewRegistrationCoupon(input: { code: string; slabId: s
 export async function startCheckout(input: CheckoutInput): Promise<CheckoutStart> {
   if (!supabaseSecretKey()) throw new Error("APP:unconfigured")
   const details = registrationDetailsSchema.parse(input.details)
-  const requirementError = fieldRequirementsMet(details, {
-    ...input.requirements,
-    // Accommodation is collected later / in the delegate portal — never block Early Bird checkout.
-    accommodation: false,
-  })
+  const requirementError = fieldRequirementsMet(details, input.requirements)
   if (requirementError) throw new Error(requirementError)
   const councilMember = details.councilMember
   const councilPosition = councilMember ? details.councilPosition : ""
@@ -198,7 +194,7 @@ export async function startCheckout(input: CheckoutInput): Promise<CheckoutStart
     p_emergency_name: details.emergencyContactName,
     p_emergency_phone: details.emergencyContactPhone,
     p_dietary: details.dietaryPreference,
-    p_accommodation: details.accommodationPreference,
+    p_accommodation: "",
     p_slab_id: input.slabId,
     p_policy_version: input.policyVersion,
     p_provider: input.mode,

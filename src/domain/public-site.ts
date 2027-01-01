@@ -3,7 +3,6 @@ export type FieldRequirements = {
   districtZone: boolean
   emergencyContact: boolean
   dietary: boolean
-  accommodation: boolean
 }
 
 export type PublicEvent = {

@@ -166,7 +166,6 @@ export function RegistrationWizard({
       emergencyContactName: "",
       emergencyContactPhone: "",
       dietaryPreference: "",
-      accommodationPreference: "",
       councilMember: false,
       councilPosition: "",
     },
@@ -401,11 +400,6 @@ export function RegistrationWizard({
       scrollToField("dietaryPreference")
       return
     }
-    if (/accommodation/i.test(message)) {
-      form.setError("accommodationPreference", { type: "required", message })
-      scrollToField("accommodationPreference")
-      return
-    }
     setMessage(message)
   }
 
@@ -424,10 +418,7 @@ export function RegistrationWizard({
       editStep(1)
       return
     }
-    const requirementError = fieldRequirementsMet(parsed.data, {
-      ...requirements,
-      accommodation: false,
-    })
+    const requirementError = fieldRequirementsMet(parsed.data, requirements)
     if (requirementError) {
       applyRequirementErrors(requirementError)
       editStep(1)
@@ -593,10 +584,7 @@ export function RegistrationWizard({
                 if (issue?.path[0]) scrollToField(String(issue.path[0]))
                 return
               }
-              const requirementError = fieldRequirementsMet(parsed.data, {
-                ...requirements,
-                accommodation: false,
-              })
+              const requirementError = fieldRequirementsMet(parsed.data, requirements)
               if (requirementError) {
                 applyRequirementErrors(requirementError)
                 return
@@ -1024,7 +1012,6 @@ function writeDraft(input: {
       emergencyContactName: input.details.emergencyContactName ?? "",
       emergencyContactPhone: input.details.emergencyContactPhone ?? "",
       dietaryPreference: input.details.dietaryPreference ?? "",
-      accommodationPreference: input.details.accommodationPreference ?? "",
       councilMember: input.details.councilMember === true,
       councilPosition: input.details.councilPosition ?? "",
     }
@@ -1201,7 +1188,6 @@ const detailFields = [
   "emergencyContactName",
   "emergencyContactPhone",
   "dietaryPreference",
-  "accommodationPreference",
 ] as const
 
 function quietFieldError(message: string | undefined, value: string | undefined) {

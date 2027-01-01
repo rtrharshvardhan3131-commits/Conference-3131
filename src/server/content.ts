@@ -38,8 +38,6 @@ function requirements(value: unknown): FieldRequirements {
     districtZone: source.districtZone === true,
     emergencyContact: source.emergencyContact !== false,
     dietary: source.dietary !== false,
-    // No accommodation field on the Early Bird wizard; keep this off so cached flags cannot block checkout.
-    accommodation: false,
   }
 }
 

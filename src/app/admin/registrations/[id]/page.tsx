@@ -123,7 +123,6 @@ async function RegistrationDetailBody({
           ["designation", data.designation],
           ["district_zone", data.district_zone],
           ["dietary_preference", data.dietary_preference],
-          ["accommodation_preference", data.accommodation_preference],
           ["emergency_contact_name", data.emergency_contact_name],
           ["emergency_contact_phone", data.emergency_contact_phone],
           ["rotary_id", data.rotary_id],

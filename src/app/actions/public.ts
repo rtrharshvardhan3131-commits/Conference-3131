@@ -159,8 +159,6 @@ async function liveCheckoutSettings() {
       districtZone: source.districtZone === true,
       emergencyContact: source.emergencyContact !== false,
       dietary: source.dietary !== false,
-      // Accommodation has no Early Bird form field yet; never block checkout on a stale admin flag.
-      accommodation: false,
     },
     policyVersion:
       typeof data?.policy_version === "string" && data.policy_version.trim()

@@ -61,7 +61,6 @@ export const registrationDetailsSchema = z.object({
     .optional()
     .default("")
     .refine((value) => !value || isDietaryPreference(value), "Select a dietary preference."),
-  accommodationPreference: z.string().trim().max(160).optional().default(""),
   councilMember: z.boolean().optional().default(false),
   councilPosition: z.string().trim().max(160).optional().default(""),
 }).superRefine((value, context) => {
@@ -134,7 +133,6 @@ export function fieldRequirementsMet(
     districtZone: boolean
     emergencyContact: boolean
     dietary: boolean
-    accommodation: boolean
   },
 ): string | null {
   if (!input.designation) return "Enter your club position."
@@ -146,6 +144,5 @@ export function fieldRequirementsMet(
     if (phone.data === input.phone) return "Use a different number from your own mobile."
   }
   if (requirements.dietary && !input.dietaryPreference) return "Dietary preference is required."
-  if (requirements.accommodation && !input.accommodationPreference) return "Accommodation preference is required."
   return null
 }

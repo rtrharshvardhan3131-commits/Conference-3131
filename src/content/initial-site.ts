@@ -35,7 +35,6 @@ export const initialSite: PublicSite = {
       districtZone: true,
       emergencyContact: true,
       dietary: true,
-      accommodation: false,
     },
     socialLinks: [],
   },
@@ -76,7 +75,7 @@ export const initialSite: PublicSite = {
       slug: "privacy",
       title: "Privacy Policy",
       summary: "How delegate and enquiry information is used.",
-      body: "This policy explains in plain language how The SOVEREIGN Summit website handles your information. It is an event notice and not legal advice.\n\nWe collect the details needed to register you, track your payment status, answer your questions, and run the conference. That may include your name, email, mobile number, club, designation, district or zone, dietary preference, accommodation preference, and an emergency contact, where those details are asked for.\n\nPayment card numbers, CVVs, and UPI PINs are never stored on this website. Registration fees are paid by bank transfer to the district account shown on the registration form. We keep the payment reference, amount, screenshot, and status so we can match your payment to your registration.\n\nYour information is visible to you and to members of the organising team who need it to do their work. It is not sold. We keep it for conference administration, financial records, and any period the district’s record-keeping practice requires.\n\nMessages sent through the contact or sponsorship forms are stored so the organising committee can reply. Please do not send identity documents or passwords through those forms.\n\nTo correct your details, or to ask what we hold about your registration, use the contact form or the delegate portal once you are signed in. A public contact email will be shown here once it is available.",
+      body: "This policy explains in plain language how The SOVEREIGN Summit website handles your information. It is an event notice and not legal advice.\n\nWe collect the details needed to register you, track your payment status, answer your questions, and run the conference. That may include your name, email, mobile number, club, designation, district or zone, dietary preference, and an emergency contact, where those details are asked for.\n\nPayment card numbers, CVVs, and UPI PINs are never stored on this website. Registration fees are paid by bank transfer to the district account shown on the registration form. We keep the payment reference, amount, screenshot, and status so we can match your payment to your registration.\n\nYour information is visible to you and to members of the organising team who need it to do their work. It is not sold. We keep it for conference administration, financial records, and any period the district’s record-keeping practice requires.\n\nMessages sent through the contact or sponsorship forms are stored so the organising committee can reply. Please do not send identity documents or passwords through those forms.\n\nTo correct your details, or to ask what we hold about your registration, use the contact form or the delegate portal once you are signed in. A public contact email will be shown here once it is available.",
     },
     terms: {
       slug: "terms",

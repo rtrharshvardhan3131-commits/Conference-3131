@@ -485,7 +485,6 @@ describe("transitions, permissions, webhooks, csv, and sessions", () => {
         districtZone: false,
         emergencyContact: true,
         dietary: false,
-        accommodation: false,
       }),
     ).toMatch(/Emergency/)
   })

@@ -15,7 +15,6 @@ export type MonitorRow = {
   createdAt: string
   checkedInAt: string | null
   dietary: string
-  accommodation: string
   roomNumber: string
   roommateName: string
   roomNote: string
@@ -45,7 +44,7 @@ export async function loadMonitor(options?: { includeTest?: boolean }): Promise<
   const supabase = await createServerSupabase()
   let registrationQuery = supabase
     .from("registrations")
-    .select("id, reference, full_name, email, phone, club, status, slab_name_snapshot, amount_paise, created_at, checked_in_at, dietary_preference, accommodation_preference, room_number, roommate_name, room_note, designation, district_zone, emergency_contact_name, emergency_contact_phone, government_id_path, council_member, council_position, participant_role, is_test")
+    .select("id, reference, full_name, email, phone, club, status, slab_name_snapshot, amount_paise, created_at, checked_in_at, dietary_preference, room_number, roommate_name, room_note, designation, district_zone, emergency_contact_name, emergency_contact_phone, government_id_path, council_member, council_position, participant_role, is_test")
     .order("created_at", { ascending: false })
     .limit(500)
   if (!includeTest) registrationQuery = registrationQuery.neq("is_test", true)
@@ -94,7 +93,6 @@ export async function loadMonitor(options?: { includeTest?: boolean }): Promise<
       createdAt: row.created_at,
       checkedInAt: row.checked_in_at,
       dietary: row.dietary_preference ?? "",
-      accommodation: row.accommodation_preference ?? "",
       roomNumber: row.room_number ?? "",
       roommateName: row.roommate_name ?? "",
       roomNote: row.room_note ?? "",
