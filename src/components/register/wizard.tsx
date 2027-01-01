@@ -462,7 +462,23 @@ export function RegistrationWizard({
     } catch (error) {
       submitLock.current = false
       setPending(false)
-      const raw = error instanceof Error ? error.message : ""
+      const raw = error instanceof Error ? error.message : String(error ?? "")
+      // Next.js throws this when the open tab still has an older Server Action id after a deploy.
+      if (/failed to find server action|older or newer deployment/i.test(raw)) {
+        writeDraft({
+          details: form.getValues(),
+          consent,
+          slabId,
+          couponInput,
+          manualReference,
+          active,
+        })
+        setMessage("The website was just updated. Refreshing to load the latest form — your details stay saved.")
+        window.setTimeout(() => {
+          window.location.reload()
+        }, 900)
+        return
+      }
       if (/body exceeded|413|payload too large/i.test(raw)) {
         setMessage("The uploaded files are too large together. Use smaller JPG or PNG photos under about 1.5 MB each, then submit again.")
         return
@@ -471,7 +487,7 @@ export function RegistrationWizard({
         setMessage("The network dropped before submission finished. Check your connection and tap Submit again — your details are still here.")
         return
       }
-      setMessage("The registration could not be submitted. Your details are still here — tap Submit again.")
+      setMessage("The registration could not be submitted. Refresh the page once, then tap Submit again — your details are still here.")
     }
   }
 
