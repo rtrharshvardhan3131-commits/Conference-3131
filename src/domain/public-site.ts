@@ -30,6 +30,8 @@ export type PublicEvent = {
   earlyBirdIneligibleMessage: string
   /** Manual committee switch for host clubs + council on First Slab. */
   hostCouncilRegistrationOpen: boolean
+  /** Optional ISO timestamp when the host/council First Slab window closes. */
+  hostCouncilOpensUntil: string | null
   testEmailAllowlist: string
   hostClubName: string | null
   hostClubLogoUrl: string | null

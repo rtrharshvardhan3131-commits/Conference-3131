@@ -19,44 +19,76 @@ export default async function WelcomePreviewPage() {
     .eq("id", 1)
     .maybeSingle()
 
-  const content = buildWelcomeEmail({
-    fullName: "Aarav Sharma",
+  const shared = {
     email: "delegate@example.com",
-    reference: "R1234567",
-    participantRoleLabel: "Rotaractor",
     club: "Rotaract Club of Aundh Smartcity",
     designation: "President",
     zone: "Zone 2",
-    slabName: "Early Bird",
-    amountLabel: formatInrFromPaise(149900),
     loginUrl: `${publicAppUrl()}/login`,
     oneTimePassword: "SampleOtP9",
     hostClubName: settings?.host_club_name,
     hostClubLogoUrl: settings?.host_club_logo_url,
     supportMailbox: settings?.support_mailbox,
+  }
+
+  const standard = buildWelcomeEmail({
+    ...shared,
+    fullName: "Aarav Sharma",
+    reference: "R1234567",
+    participantRole: "rotaractor",
+    participantRoleLabel: "Rotaractor",
+    slabName: "First Slab",
+    amountLabel: formatInrFromPaise(199900),
+  })
+
+  const drr = buildWelcomeEmail({
+    ...shared,
+    fullName: "Rtr. Ananya Deshmukh",
+    reference: "R7654321",
+    participantRole: "drr_designate",
+    participantRoleLabel: "DRR Designate",
+    designation: "DRR Designate",
+    slabName: "DRR Designate",
+    amountLabel: formatInrFromPaise(450000),
   })
 
   return (
-    <section className="grid gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-sm text-slate">
-            <Link href="/admin/communications" className="underline decoration-navy/40 underline-offset-4">
-              Communications
-            </Link>
-            {" / "}
-            Welcome preview
-          </p>
-          <h1 className="mt-2 font-serif text-4xl text-navy">Welcome email</h1>
-          <p className="mt-2 text-sm text-slate">Subject: {content.subject}</p>
-        </div>
+    <section className="grid gap-10">
+      <div>
+        <p className="text-sm text-slate">
+          <Link href="/admin/communications" className="underline decoration-navy/40 underline-offset-4">
+            Communications
+          </Link>
+          {" / "}
+          Welcome preview
+        </p>
+        <h1 className="mt-2 font-serif text-4xl text-navy">Welcome email</h1>
+        <p className="mt-2 text-sm text-slate">Standard and DRR Designate variants use the live public portal link.</p>
       </div>
-      <iframe
-        title="Welcome email preview"
-        srcDoc={content.html}
-        className="min-h-[920px] w-full border border-line bg-white"
-      />
-      <pre className="overflow-x-auto border border-line bg-paper p-4 text-xs whitespace-pre-wrap text-slate">{content.text}</pre>
+
+      <div className="grid gap-4">
+        <div>
+          <h2 className="font-serif text-2xl text-navy">Standard delegate</h2>
+          <p className="mt-1 text-sm text-slate">Subject: {standard.subject}</p>
+        </div>
+        <iframe
+          title="Standard welcome email preview"
+          srcDoc={standard.html}
+          className="min-h-[980px] w-full border border-line bg-white"
+        />
+      </div>
+
+      <div className="grid gap-4">
+        <div>
+          <h2 className="font-serif text-2xl text-navy">DRR Designate</h2>
+          <p className="mt-1 text-sm text-slate">Subject: {drr.subject}</p>
+        </div>
+        <iframe
+          title="DRR Designate welcome email preview"
+          srcDoc={drr.html}
+          className="min-h-[980px] w-full border border-line bg-white"
+        />
+      </div>
     </section>
   )
 }

@@ -22,7 +22,7 @@ const publicMessages: Record<string, string> = {
   "APP:early_bird_ineligible":
     "This registration category is not available for your role or club right now.",
   "APP:host_council_window_closed":
-    "First Slab registration for host clubs and district council members is closed right now. Other Rotaractors can still register while First Slab places remain.",
+    "Your registration slab is closed for now. Wait for the next slab.",
 }
 
 export function publicError(code: string, fallback = "The request could not be completed. Please try again."): string {

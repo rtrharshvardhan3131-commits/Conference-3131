@@ -26,6 +26,7 @@ export const initialSite: PublicSite = {
     earlyBirdIneligibleMessage:
       "This registration category is not available for your role or club right now.",
     hostCouncilRegistrationOpen: false,
+    hostCouncilOpensUntil: null,
     testEmailAllowlist: "",
     hostClubName: null,
     hostClubLogoUrl: null,

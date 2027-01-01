@@ -258,6 +258,64 @@ describe("opening / DRR registration offer", () => {
       hostCouncilRegistrationOpen: false,
     })
     expect(full.ok).toBe(false)
+
+    const beforeClose = resolveRegistrationOffer({
+      slabs: [opening, drr],
+      now: new Date("2027-01-01T19:59:00+05:30"),
+      participantRole: "rotaractor",
+      councilMember: true,
+      club: "Rotaract Club of Pune Aurora",
+      hostCouncilRegistrationOpen: true,
+      hostCouncilOpensUntil: "2027-01-01T20:00:00+05:30",
+    })
+    expect(beforeClose.ok).toBe(true)
+
+    const afterClose = resolveRegistrationOffer({
+      slabs: [opening, drr],
+      now: new Date("2027-01-01T20:00:00+05:30"),
+      participantRole: "rotaractor",
+      councilMember: true,
+      club: "Rotaract Club of Pune Aurora",
+      hostCouncilRegistrationOpen: true,
+      hostCouncilOpensUntil: "2027-01-01T20:00:00+05:30",
+    })
+    expect(afterClose.ok).toBe(false)
+    if (!afterClose.ok) {
+      expect(afterClose.message).toBe("Your registration slab is closed for now. Wait for the next slab.")
+    }
+
+    const hostAfterClose = resolveRegistrationOffer({
+      slabs: [opening, drr],
+      now: new Date("2027-01-01T20:01:00+05:30"),
+      participantRole: "rotaractor",
+      councilMember: false,
+      club: "Rotaract Club of Bavdhan Pioneers",
+      hostCouncilRegistrationOpen: true,
+      hostCouncilOpensUntil: "2027-01-01T20:00:00+05:30",
+    })
+    expect(hostAfterClose.ok).toBe(false)
+
+    const generalAfterClose = resolveRegistrationOffer({
+      slabs: [opening, drr],
+      now: new Date("2027-01-01T20:01:00+05:30"),
+      participantRole: "rotaractor",
+      councilMember: false,
+      club: "Rotaract Club of Pune Aurora",
+      hostCouncilRegistrationOpen: true,
+      hostCouncilOpensUntil: "2027-01-01T20:00:00+05:30",
+    })
+    expect(generalAfterClose.ok).toBe(true)
+
+    const drrAfterClose = resolveRegistrationOffer({
+      slabs: [opening, drr],
+      now: new Date("2027-01-01T20:01:00+05:30"),
+      participantRole: "drr_designate",
+      councilMember: false,
+      club: "Rotaract Club of Bavdhan Pioneers",
+      hostCouncilRegistrationOpen: true,
+      hostCouncilOpensUntil: "2027-01-01T20:00:00+05:30",
+    })
+    expect(drrAfterClose.ok).toBe(true)
   })
 })
 
@@ -579,6 +637,80 @@ describe("public app url for email", () => {
     expect(publicAppUrl()).toBe("https://rotaractsovereignsummit.org")
     process.env.NEXT_PUBLIC_APP_URL = prevApp
     process.env.NEXT_PUBLIC_SITE_URL = prevSite
+  })
+})
+
+describe("welcome email variants", () => {
+  it("customises subject and copy for DRR Designate registrations", async () => {
+    const { buildWelcomeEmail, isDrrWelcomeRecipient } = await import("@/server/email/welcome-template")
+    const base = {
+      fullName: "Rtr. Ananya Deshmukh",
+      email: "ananya@example.com",
+      reference: "R7654321",
+      club: "Rotaract Club of Example",
+      designation: "DRR Designate",
+      zone: "Zone 3",
+      amountLabel: "₹4,500",
+      loginUrl: "https://rotaractsovereignsummit.org/login",
+      oneTimePassword: "TempPass1",
+    }
+    expect(
+      isDrrWelcomeRecipient({
+        participantRole: "drr_designate",
+        participantRoleLabel: "DRR Designate",
+        slabName: "DRR Designate",
+      }),
+    ).toBe(true)
+    const drr = buildWelcomeEmail({
+      ...base,
+      participantRole: "drr_designate",
+      participantRoleLabel: "DRR Designate",
+      slabName: "DRR Designate",
+    })
+    expect(drr.subject).toContain("DRR Designate")
+    expect(drr.html).toContain("An honour to welcome you")
+    expect(drr.html).toContain("District Rotaract Representative Designate")
+    expect(drr.html).toContain("https://rotaractsovereignsummit.org/login")
+    expect(drr.text).toContain("leadership")
+
+    const standard = buildWelcomeEmail({
+      ...base,
+      fullName: "Aarav Sharma",
+      participantRole: "rotaractor",
+      participantRoleLabel: "Rotaractor",
+      slabName: "First Slab",
+      amountLabel: "₹1,999",
+    })
+    expect(standard.subject).toBe("Welcome to The SOVEREIGN Summit · R7654321")
+    expect(standard.html).toContain("Welcome")
+    expect(standard.html).not.toContain("An honour to welcome you")
+  })
+})
+
+describe("DRR registration mail copy", () => {
+  it("uses dedicated subject and opening lines for DRR Designate", async () => {
+    const { registrationMailHeadline, registrationMailLines, registrationMailSubject } = await import("@/domain/registration-mail")
+    const mail = {
+      kind: "submitted" as const,
+      name: "Ananya Deshmukh",
+      email: "ananya@example.com",
+      phone: "9999999999",
+      role: "DRR Designate",
+      rotaryId: "R7654321",
+      tshirtSize: "M",
+      club: "Rotaract Club of Example",
+      designation: "DRR Designate",
+      zone: "Zone 3",
+      councilMember: false,
+      councilPosition: "",
+      reference: "R7654321",
+      slabName: "DRR Designate",
+      amountLabel: "₹4,500",
+    }
+    expect(registrationMailSubject(mail)).toBe("DRR Designate registration received · R7654321")
+    expect(registrationMailHeadline(mail)).toBe("DRR Designate registration received")
+    expect(registrationMailLines(mail).join("\n")).toContain("leadership registration")
+    expect(registrationMailSubject({ ...mail, kind: "confirmed" })).toBe("DRR Designate confirmed · R7654321")
   })
 })
 

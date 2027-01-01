@@ -16,6 +16,7 @@ export function RegisterFlow({
   paymentReviewNote,
   earlyBirdIneligibleMessage,
   hostCouncilRegistrationOpen = false,
+  hostCouncilOpensUntil = null,
   paymentTestMode = false,
 }: {
   slabs: PublicSlab[]
@@ -27,6 +28,7 @@ export function RegisterFlow({
   paymentReviewNote: string
   earlyBirdIneligibleMessage?: string
   hostCouncilRegistrationOpen?: boolean
+  hostCouncilOpensUntil?: string | null
   paymentTestMode?: boolean
 }) {
   const opening = findOpeningSlab(slabs)
@@ -45,6 +47,7 @@ export function RegisterFlow({
           paymentReviewNote={paymentReviewNote}
           earlyBirdIneligibleMessage={earlyBirdIneligibleMessage}
           hostCouncilRegistrationOpen={hostCouncilRegistrationOpen}
+          hostCouncilOpensUntil={hostCouncilOpensUntil}
           paymentTestMode={paymentTestMode}
           accessToken={access.accessToken ?? ""}
           sessionKey={access.sessionKey}

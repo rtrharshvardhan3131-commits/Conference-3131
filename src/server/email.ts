@@ -4,7 +4,14 @@ import path from "node:path"
 import nodemailer from "nodemailer"
 import { formatInrFromPaise } from "@/domain/money"
 import { participantRoleLabel } from "@/domain/participant-role"
-import { REGISTRATION_FROM_ADDRESS, REGISTRATION_FROM_NAME, registrationMailLines, registrationMailSubject, type RegistrationMail } from "@/domain/registration-mail"
+import {
+  REGISTRATION_FROM_ADDRESS,
+  REGISTRATION_FROM_NAME,
+  registrationMailHeadline,
+  registrationMailLines,
+  registrationMailSubject,
+  type RegistrationMail,
+} from "@/domain/registration-mail"
 import { gmailAppPassword, isEmailConfigured, isSmtpConfigured, publicAppUrl } from "@/lib/env"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { logServerError } from "@/server/errors"
@@ -14,19 +21,23 @@ const districtLogoPath = path.join(process.cwd(), "public", "images", "rotaract-
 
 function shell(title: string, body: string): string {
   const logo = existsSync(districtLogoPath)
-    ? `<img src="cid:district-logo" alt="Rotaract District 3131" width="220" style="display:block;height:auto;border:0;margin:0 0 16px;" />`
+    ? `<img src="cid:district-logo" alt="Rotaract District 3131" width="120" style="display:block;height:auto;border:0;margin:0 auto 16px;" />`
     : ""
-  return `<!doctype html><html><body style="margin:0;background:#f7f4ed;color:#101a2c;font-family:Georgia,serif;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px;">
-  <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="background:#ffffff;border:1px solid #e5e0d7;">
-  <tr><td style="background:#101a2c;color:#c7a76c;padding:28px 32px;">
+  return `<!doctype html><html><body style="margin:0;background:#0a101c;color:#18253a;font-family:Georgia,serif;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0a101c;"><tr><td align="center" style="padding:36px 14px;">
+  <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:600px;max-width:600px;background:#1a2438;">
+  <tr><td style="padding:1px;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#fbf8f2;">
+  <tr><td style="background:#0c1424;color:#c7a76c;padding:28px 32px;text-align:center;">
   ${logo}
-  <p style="margin:0;letter-spacing:.18em;font-size:12px;">THE SOVEREIGN SUMMIT</p>
+  <p style="margin:0;font-family:Arial,sans-serif;letter-spacing:.22em;font-size:11px;text-transform:uppercase;">THE SOVEREIGN SUMMIT</p>
   </td></tr>
-  <tr><td style="padding:32px;font-family:Arial,sans-serif;font-size:16px;line-height:1.6;color:#18253a;">
-  <h1 style="font-family:Georgia,serif;font-weight:500;font-size:32px;margin:0 0 16px;">${title}</h1>
+  <tr><td style="height:3px;background:#c7a76c;font-size:0;line-height:0;">&nbsp;</td></tr>
+  <tr><td style="padding:32px;font-family:Arial,sans-serif;font-size:15px;line-height:1.7;color:#18253a;">
+  <h1 style="font-family:Georgia,serif;font-weight:500;font-size:30px;line-height:1.2;margin:0 0 18px;color:#0c1424;">${title}</h1>
   ${body}
-  <p style="color:#657084;font-size:13px;">Rotaract District 3131 · RIY 2026–27</p>
+  <p style="margin:24px 0 0;color:#5c677a;font-size:12px;letter-spacing:.04em;">Rotaract District 3131 · RIY 2026–27</p>
+  </td></tr></table>
   </td></tr></table></td></tr></table></body></html>`
 }
 
@@ -111,15 +122,16 @@ async function deliver(args: {
 
 export async function sendRegistrationEmail(mail: RegistrationMail & { registrationId: string }) {
   const lines = registrationMailLines(mail)
-  const paragraphs = lines.map((line) => `<p>${escapeHtml(line)}</p>`).join("")
+  const paragraphs = lines.map((line) => `<p style="margin:0 0 10px;">${escapeHtml(line)}</p>`).join("")
+  const login = publicAppUrl()
   await deliver({
     template: mail.kind === "confirmed" ? "registration_confirmed" : "registration_submitted",
     to: mail.email,
     registrationId: mail.registrationId,
     subject: registrationMailSubject(mail),
     html: shell(
-      mail.kind === "confirmed" ? "Your place is confirmed" : "Registration received",
-      `<p>Dear ${escapeHtml(mail.name)},</p>${paragraphs}<p><a href="${publicAppUrl()}/login">Open the delegate portal</a></p>`,
+      registrationMailHeadline(mail),
+      `<p style="margin:0 0 16px;">Dear ${escapeHtml(mail.name)},</p>${paragraphs}<p style="margin:22px 0 0;"><a href="${login}/login" style="display:inline-block;padding:12px 22px;background:#9b1b3a;color:#ffffff;text-decoration:none;font-weight:700;font-size:13px;letter-spacing:.04em;">Open the delegate portal</a></p>`,
     ),
   })
 }

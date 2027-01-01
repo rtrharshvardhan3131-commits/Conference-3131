@@ -11,7 +11,7 @@ export const OPENING_SLAB_QUANTITY_LIMIT = 100
 export const FIRST_SLAB_QUANTITY_LIMIT = OPENING_SLAB_QUANTITY_LIMIT
 
 export const DEFAULT_HOST_COUNCIL_CLOSED_MESSAGE =
-  "First Slab registration for host clubs and district council members is closed right now. Other Rotaractors can still register while First Slab places remain. Host clubs and council will open when the organising committee announces it."
+  "Your registration slab is closed for now. Wait for the next slab."
 
 export const DEFAULT_OPENING_FULL_MESSAGE =
   "First Slab registration is full. The 100 places are taken."
@@ -20,6 +20,21 @@ export const DEFAULT_FIRST_SLAB_FULL_MESSAGE = DEFAULT_OPENING_FULL_MESSAGE
 
 export const DEFAULT_DRR_CLOSED_MESSAGE =
   "The DRR Designate registration window is not open right now."
+
+/** True while the committee switch is on and any optional closes-at timestamp is still in the future. */
+export function isHostCouncilWindowOpen(input: {
+  hostCouncilRegistrationOpen?: boolean | null
+  hostCouncilOpensUntil?: string | Date | null
+  now: Date
+}): boolean {
+  if (input.hostCouncilRegistrationOpen !== true) return false
+  if (input.hostCouncilOpensUntil == null || input.hostCouncilOpensUntil === "") return true
+  const until = input.hostCouncilOpensUntil instanceof Date
+    ? input.hostCouncilOpensUntil
+    : new Date(input.hostCouncilOpensUntil)
+  if (Number.isNaN(until.getTime())) return false
+  return input.now.getTime() < until.getTime()
+}
 
 /** True for the current First Slab row, and legacy "Opening" snapshots. */
 export function isFirstSlab(slab: { name: string }): boolean {
@@ -57,6 +72,8 @@ export type RegistrationOfferInput = {
   club?: string | null
   /** Manual committee switch: host clubs + council may use First Slab only while true. */
   hostCouncilRegistrationOpen?: boolean
+  /** Optional hard stop for the host/council window (ISO timestamp). */
+  hostCouncilOpensUntil?: string | Date | null
 }
 
 export type RegistrationOffer =
@@ -86,7 +103,11 @@ export function resolveRegistrationOffer(input: RegistrationOfferInput): Registr
   const council = input.councilMember === true
   const host = isHostClub(input.club)
   const preferHostCouncil = council || host
-  const hostWindow = input.hostCouncilRegistrationOpen === true
+  const hostWindow = isHostCouncilWindowOpen({
+    hostCouncilRegistrationOpen: input.hostCouncilRegistrationOpen,
+    hostCouncilOpensUntil: input.hostCouncilOpensUntil,
+    now: input.now,
+  })
 
   const first = findFirstSlab(input.slabs)
   const drr = findDrrDesignateSlab(input.slabs)

@@ -25,7 +25,8 @@ import { PARTICIPANT_ROLES, participantRoleLabel } from "@/domain/participant-ro
 import { DISTRICT_ZONES } from "@/domain/zones"
 import { TSHIRT_SIZES } from "@/domain/tshirt"
 import { DEFAULT_EARLY_BIRD_INELIGIBLE_MESSAGE } from "@/domain/eligibility"
-import { resolveRegistrationOffer } from "@/domain/registration-offer"
+import { isHostClub } from "@/domain/host-clubs"
+import { DEFAULT_HOST_COUNCIL_CLOSED_MESSAGE, resolveRegistrationOffer } from "@/domain/registration-offer"
 import { fieldRequirementsMet, registrationDetailsSchema, type RegistrationDetails } from "@/domain/schemas"
 
 type Details = RegistrationDetails
@@ -40,6 +41,7 @@ export function RegistrationWizard({
   paymentReviewNote,
   earlyBirdIneligibleMessage = DEFAULT_EARLY_BIRD_INELIGIBLE_MESSAGE,
   hostCouncilRegistrationOpen = false,
+  hostCouncilOpensUntil = null,
   paymentTestMode = false,
   accessToken = "",
   sessionKey = "",
@@ -55,6 +57,7 @@ export function RegistrationWizard({
   paymentReviewNote: string
   earlyBirdIneligibleMessage?: string
   hostCouncilRegistrationOpen?: boolean
+  hostCouncilOpensUntil?: string | null
   paymentTestMode?: boolean
   accessToken?: string
   sessionKey?: string
@@ -63,6 +66,8 @@ export function RegistrationWizard({
 }) {
   const [reached, setReached] = useState(1)
   const [active, setActive] = useState(1)
+  const [offerNowIso, setOfferNowIso] = useState(serverNow)
+  const [hostCouncilNotice, setHostCouncilNotice] = useState(false)
   const [holdToken, setHoldToken] = useState(accessToken)
   const [checkoutExpiresAt, setCheckoutExpiresAt] = useState<string | null>(
     accessMode === "checkout" ? accessExpiresAt : null,
@@ -303,11 +308,12 @@ export function RegistrationWizard({
   }
   const registrationOffer = resolveRegistrationOffer({
     slabs: slabs.map((slab) => ({ ...slab, status: "published" as const })),
-    now: new Date(serverNow),
+    now: new Date(offerNowIso),
     participantRole: details.participantRole,
     councilMember: Boolean(councilMember),
     club: details.club,
     hostCouncilRegistrationOpen,
+    hostCouncilOpensUntil,
   })
   // Keep the target slab even when this person is blocked (e.g. host club while
   // host/council window is closed), so the form does not jump to "opening soon".
@@ -319,6 +325,24 @@ export function RegistrationWizard({
   const feeLabel = registrationOffer.label
   const noWindowOpen = !selected && categoryBlocked
   const payablePaise = selected?.pricePaise ?? 0
+  const hostOrCouncilSelection = Boolean(councilMember) || isHostClub(details.club)
+  const hostCouncilClosedForSelection =
+    hostOrCouncilSelection &&
+    details.participantRole !== "drr_designate" &&
+    categoryBlocked &&
+    categoryMessage === DEFAULT_HOST_COUNCIL_CLOSED_MESSAGE
+
+  useEffect(() => {
+    setOfferNowIso(new Date().toISOString())
+    const timer = window.setInterval(() => {
+      setOfferNowIso(new Date().toISOString())
+    }, 15_000)
+    return () => window.clearInterval(timer)
+  }, [])
+
+  useEffect(() => {
+    if (hostCouncilClosedForSelection) setHostCouncilNotice(true)
+  }, [hostCouncilClosedForSelection, councilMember, details.club])
 
   useEffect(() => {
     if (selected && selected.id !== slabId) setSlabId(selected.id)
@@ -535,6 +559,36 @@ export function RegistrationWizard({
 
   return (
     <div className="grid min-w-0 max-w-full gap-6 pb-[max(7rem,calc(5.5rem+env(safe-area-inset-bottom)))] lg:gap-4 lg:pb-0">
+      {hostCouncilNotice && hostCouncilClosedForSelection ? (
+        <div
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-[rgb(6_10_18_/_0.72)] px-4"
+          role="presentation"
+          onClick={() => setHostCouncilNotice(false)}
+        >
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="host-council-closed-title"
+            aria-describedby="host-council-closed-body"
+            className="w-full max-w-md border border-[rgb(198_163_107_/_.35)] bg-navy p-6 text-ivory shadow-2xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <p id="host-council-closed-title" className="font-serif text-2xl text-ivory">
+              Registration closed for now
+            </p>
+            <p id="host-council-closed-body" className="mt-3 text-sm leading-relaxed text-ivory/85">
+              {DEFAULT_HOST_COUNCIL_CLOSED_MESSAGE}
+            </p>
+            <button
+              type="button"
+              className="btn mt-6 min-h-12 w-full text-base"
+              onClick={() => setHostCouncilNotice(false)}
+            >
+              Got it
+            </button>
+          </div>
+        </div>
+      ) : null}
       <div className="min-w-0">
         <div className="flex gap-2" aria-hidden="true">
           {[1, 2, 3, 4].map((step) => (
