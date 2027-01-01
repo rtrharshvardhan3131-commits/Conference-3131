@@ -40,6 +40,8 @@ export const COUNCIL_POSITIONS = [
   "District Convenor - DRR and Council Installation",
   "District Convenor - District Trek",
   "District Convenor - District Culturals",
+  "COPS President",
+  "COPS Secretary",
 ] as const
 
 const councilPositions = new Set<string>(COUNCIL_POSITIONS)
