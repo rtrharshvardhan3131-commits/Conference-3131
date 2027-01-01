@@ -561,6 +561,8 @@ describe("welcome greeting name", () => {
     const { welcomeGreetingName } = await import("@/domain/greeting-name")
     expect(welcomeGreetingName("Rtr. Ashwineeya Raut")).toBe("Ashwineeya")
     expect(welcomeGreetingName("Rtr Raza Shaikh")).toBe("Raza")
+    expect(welcomeGreetingName("Rtr.Adhishree")).toBe("Adhishree")
+    expect(welcomeGreetingName("Rtr. Dr. Ashlesha Deshpande")).toBe("Ashlesha")
     expect(welcomeGreetingName("PHF Rtr Harshvardhan Kale")).toBe("Harshvardhan")
     expect(welcomeGreetingName("Piyusha Patil")).toBe("Piyusha")
   })
