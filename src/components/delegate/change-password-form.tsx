@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react"
 import { completeMandatoryPasswordChange } from "@/app/actions/auth"
+import { DelegateField } from "@/components/delegate/page-chrome"
 
 function PasswordField({
   name,
@@ -15,8 +16,7 @@ function PasswordField({
   onToggle: () => void
 }) {
   return (
-    <label className="grid gap-2 text-sm font-medium text-ivory">
-      {label}
+    <DelegateField label={label}>
       <span className="relative block">
         <input
           name={name}
@@ -24,7 +24,7 @@ function PasswordField({
           required
           minLength={8}
           autoComplete="new-password"
-          className="w-full border border-line bg-ivory px-3 py-3 pr-20 text-ink"
+          className="delegate-field w-full pr-20"
         />
         <button
           type="button"
@@ -34,7 +34,7 @@ function PasswordField({
           {show ? "Hide" : "Show"}
         </button>
       </span>
-    </label>
+    </DelegateField>
   )
 }
 
@@ -44,9 +44,9 @@ export function ChangePasswordForm() {
   const [showConfirm, setShowConfirm] = useState(false)
 
   return (
-    <form action={action} className="panel grid gap-4 p-5">
+    <form action={action} className="grid gap-4">
       {state.message ? (
-        <p role="alert" className="border border-red-400/40 bg-red-950/40 px-4 py-3 text-sm text-ivory">
+        <p role="alert" className="rounded-lg border border-cranberry/30 bg-cranberry-soft px-4 py-3 text-sm text-navy">
           {state.message}
         </p>
       ) : null}
@@ -62,7 +62,7 @@ export function ChangePasswordForm() {
         show={showConfirm}
         onToggle={() => setShowConfirm((value) => !value)}
       />
-      <p className="text-xs text-ivory/70">Use at least 8 characters. You can show each field to check they match.</p>
+      <p className="text-xs text-slate">Use at least 8 characters. You can show each field to check they match.</p>
       <button type="submit" disabled={pending} className="btn inline-flex min-h-12 justify-center disabled:opacity-60">
         {pending ? "Saving…" : "Save password and continue"}
       </button>

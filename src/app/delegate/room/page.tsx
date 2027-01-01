@@ -1,3 +1,10 @@
+import {
+  DelegateCard,
+  DelegateDl,
+  DelegateKicker,
+  DelegateLead,
+  DelegateTitle,
+} from "@/components/delegate/page-chrome"
 import { createServerSupabase } from "@/lib/supabase/server"
 import { getCachedPublicSite } from "@/server/content"
 import { requireActor } from "@/server/session"
@@ -37,7 +44,7 @@ export default async function DelegateRoomPage() {
     }
   }
 
-  const rows = [
+  const rows: Array<[string, string]> = [
     ["Your preference", preference],
     ["Room", room],
     ["Sharing with", roommate],
@@ -46,19 +53,24 @@ export default async function DelegateRoomPage() {
 
   return (
     <section>
-      <p className="text-xs tracking-[0.18em] text-gold uppercase">Stay</p>
-      <h1 className="mt-2 font-serif text-4xl text-navy md:text-5xl">Room allocation</h1>
-      <p className="mt-3 max-w-2xl text-slate">A room number is shown here only after the committee assigns it. Your preference is not an allocation.</p>
-      <dl className="mt-8 max-w-2xl divide-y divide-line border-y border-line">
-        {rows.map(([label, value]) => (
-          <div key={label} className="grid gap-1 py-4 md:grid-cols-[12rem_1fr]">
-            <dt className="text-slate">{label}</dt>
-            <dd>{value}</dd>
-          </div>
-        ))}
-      </dl>
-      {note ? <p className="mt-6 max-w-2xl text-sm text-slate">{note}</p> : null}
-      {site.venue.accommodation ? <p className="mt-6 max-w-2xl text-sm text-slate">{site.venue.accommodation}</p> : null}
+      <DelegateKicker>Stay</DelegateKicker>
+      <DelegateTitle>Room allocation</DelegateTitle>
+      <DelegateLead>
+        A room number is shown here only after the committee assigns it. Your preference is not an allocation.
+      </DelegateLead>
+
+      <DelegateCard className="mt-8 max-w-3xl">
+        <DelegateDl rows={rows} />
+      </DelegateCard>
+
+      {note ? (
+        <DelegateCard className="mt-4 max-w-3xl">
+          <p className="text-sm text-slate">{note}</p>
+        </DelegateCard>
+      ) : null}
+      {site.venue.accommodation ? (
+        <p className="mt-6 max-w-3xl text-sm text-slate">{site.venue.accommodation}</p>
+      ) : null}
     </section>
   )
 }

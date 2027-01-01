@@ -1,18 +1,26 @@
 import { ChangePasswordForm } from "@/components/delegate/change-password-form"
+import {
+  DelegateCard,
+  DelegateKicker,
+  DelegateLead,
+  DelegateTitle,
+} from "@/components/delegate/page-chrome"
 
 export const instant = false
 
 export default function DelegateChangePasswordPage() {
   return (
-    <section className="mx-auto grid max-w-xl gap-6 py-6 md:py-10">
+    <section className="mx-auto grid max-w-xl gap-6 py-2">
       <div>
-        <p className="eyebrow">First sign-in</p>
-        <h1 className="mt-2 font-serif text-3xl text-ivory">Choose your password</h1>
-        <p className="mt-3 text-sm leading-relaxed text-ivory/80">
+        <DelegateKicker>First sign-in</DelegateKicker>
+        <DelegateTitle>Choose your password</DelegateTitle>
+        <DelegateLead>
           Your welcome email included a one-time password. Set a new password here before the delegate portal opens.
-        </p>
+        </DelegateLead>
       </div>
-      <ChangePasswordForm />
+      <DelegateCard>
+        <ChangePasswordForm />
+      </DelegateCard>
     </section>
   )
 }

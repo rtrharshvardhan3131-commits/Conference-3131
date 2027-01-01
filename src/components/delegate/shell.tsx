@@ -34,7 +34,11 @@ export function DelegateShell({ emailSlot, children }: { emailSlot?: React.React
             key={link.href}
             href={link.href}
             aria-current={current ? "page" : undefined}
-            className={`block border-l-2 px-4 py-3 text-base ${current ? "border-gold bg-ivory/10 text-ivory" : "border-transparent text-ivory/75 hover:text-ivory"}`}
+            className={`block rounded-r-lg border-l-2 px-4 py-3 text-base transition-colors ${
+              current
+                ? "border-gold bg-ivory/10 text-ivory"
+                : "border-transparent text-ivory/75 hover:bg-ivory/5 hover:text-ivory"
+            }`}
           >
             {link.label}
           </Link>
@@ -44,18 +48,21 @@ export function DelegateShell({ emailSlot, children }: { emailSlot?: React.React
   )
 
   return (
-    <div className="min-h-screen bg-ivory lg:grid lg:grid-cols-[16.5rem_1fr]">
+    <div className="min-h-screen bg-[#efe7d8] lg:grid lg:grid-cols-[16.5rem_1fr]">
       <aside className="sticky top-0 hidden h-screen flex-col bg-navy text-ivory lg:flex">
         <div className="border-b border-ivory/10 px-5 py-6">
           <Link href="/" aria-label="Rotaract District 3131">
             <DistrictLogo className="h-12 w-auto" />
           </Link>
           <p className="mt-3 font-serif text-xl">Delegate portal</p>
-          <div className="mt-2">{emailSlot}</div>
+          <p className="mt-1 text-xs tracking-[0.16em] text-gold/80 uppercase">The SOVEREIGN Summit</p>
+          <div className="mt-3">{emailSlot}</div>
         </div>
         <div className="flex-1 overflow-y-auto py-4">{nav}</div>
         <div className="grid gap-3 border-t border-ivory/10 px-5 py-5 text-sm">
-          <Link href="/" className="text-ivory/75 hover:text-gold">Public website</Link>
+          <Link href="/" className="text-ivory/75 hover:text-gold">
+            Public website
+          </Link>
           <form action={signOut}>
             <button className="text-left text-ivory/75 hover:text-gold">Sign out</button>
           </form>
@@ -72,7 +79,9 @@ export function DelegateShell({ emailSlot, children }: { emailSlot?: React.React
               {nav}
               <div className="mt-3 grid gap-3 border-t border-ivory/10 px-4 pt-3 text-base">
                 {emailSlot}
-                <Link href="/" className="min-h-11 text-ivory/75">Public website</Link>
+                <Link href="/" className="min-h-11 text-ivory/75">
+                  Public website
+                </Link>
                 <form action={signOut}>
                   <button className="min-h-11 text-left text-ivory/75">Sign out</button>
                 </form>
@@ -80,7 +89,9 @@ export function DelegateShell({ emailSlot, children }: { emailSlot?: React.React
             </div>
           </MobileSheet>
         </header>
-        <div className="desk px-5 py-8 md:px-10 md:py-10">{children}</div>
+        <div className="desk min-h-[calc(100dvh-3.5rem)] bg-[linear-gradient(180deg,#f4efe4_0%,#efe7d8_100%)] px-5 py-8 md:min-h-screen md:px-10 md:py-10">
+          <div className="mx-auto w-full max-w-5xl">{children}</div>
+        </div>
       </div>
     </div>
   )
