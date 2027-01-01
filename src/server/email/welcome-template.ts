@@ -2,6 +2,7 @@ import { existsSync } from "node:fs"
 import path from "node:path"
 import type { Attachment } from "nodemailer/lib/mailer"
 import { hostClubs } from "@/content/host-clubs"
+import { welcomeGreetingName } from "@/domain/greeting-name"
 
 export type WelcomeEmailInput = {
   fullName: string
@@ -115,7 +116,7 @@ function row(label: string, value: string): string {
 }
 
 export function buildWelcomeEmail(input: WelcomeEmailInput): WelcomeEmailContent {
-  const firstName = input.fullName.trim().split(/\s+/)[0] || "delegate"
+  const firstName = welcomeGreetingName(input.fullName)
   const subject = `Welcome to The SOVEREIGN Summit · ${input.reference}`
   const loginUrl = escapeHtml(input.loginUrl)
   const oneTimePassword = escapeHtml(input.oneTimePassword)

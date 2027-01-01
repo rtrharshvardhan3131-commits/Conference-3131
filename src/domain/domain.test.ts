@@ -556,6 +556,16 @@ describe("transitions, permissions, webhooks, csv, and sessions", () => {
   })
 })
 
+describe("welcome greeting name", () => {
+  it("skips Rtr./PHF prefixes so Dear does not say only Rtr", async () => {
+    const { welcomeGreetingName } = await import("@/domain/greeting-name")
+    expect(welcomeGreetingName("Rtr. Ashwineeya Raut")).toBe("Ashwineeya")
+    expect(welcomeGreetingName("Rtr Raza Shaikh")).toBe("Raza")
+    expect(welcomeGreetingName("PHF Rtr Harshvardhan Kale")).toBe("Harshvardhan")
+    expect(welcomeGreetingName("Piyusha Patil")).toBe("Piyusha")
+  })
+})
+
 describe("welcome amount by slab", () => {
   it("resolves Pre Early Bird, Early Bird, and First Slab catalogue fees", async () => {
     const { catalogPricePaiseForSlabName, resolveWelcomeAmountPaise } = await import("@/domain/welcome-amount")
