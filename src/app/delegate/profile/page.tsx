@@ -1,7 +1,6 @@
-import { updateDelegateProfile } from "@/app/actions/delegate"
 import {
   DelegateCard,
-  DelegateField,
+  DelegateDl,
   DelegateKicker,
   DelegateLead,
   DelegateTitle,
@@ -11,78 +10,65 @@ import { requireActor } from "@/server/session"
 
 export const instant = false
 
+function display(value: string | null | undefined) {
+  const text = String(value ?? "").trim()
+  return text || "Not recorded"
+}
+
 export default async function DelegateProfilePage() {
   const actor = await requireActor()
   const supabase = await createServerSupabase()
-  const { data } = await supabase
+  const { data: profile } = await supabase
     .from("profiles")
     .select("full_name, phone, emergency_contact_name, emergency_contact_phone, dietary_preference")
     .eq("id", actor.id)
     .maybeSingle()
   const { data: registration } = await supabase
     .from("registrations")
-    .select("accommodation_preference")
+    .select(
+      "full_name, phone, emergency_contact_name, emergency_contact_phone, dietary_preference, accommodation_preference, email, club, reference",
+    )
     .eq("user_id", actor.id)
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle()
+
+  const fullName = registration?.full_name || profile?.full_name || "Delegate"
+  const phone = registration?.phone || profile?.phone
+  const emergencyName = registration?.emergency_contact_name || profile?.emergency_contact_name
+  const emergencyPhone = registration?.emergency_contact_phone || profile?.emergency_contact_phone
+  const dietary = registration?.dietary_preference || profile?.dietary_preference
+  const accommodation = registration?.accommodation_preference
 
   return (
     <section>
       <DelegateKicker>Account</DelegateKicker>
       <DelegateTitle>Profile</DelegateTitle>
       <DelegateLead>
-        Update your contact and stay details here. Paid amounts and payment status stay with the finance record.
+        These details come from your registration. They are shown here for reference and cannot be edited in the portal.
+        If something needs a correction, send a support request from Registration.
       </DelegateLead>
 
       <DelegateCard className="mt-8 max-w-2xl">
         <p className="text-xs tracking-[0.16em] text-gold uppercase">Signed in as</p>
-        <p className="mt-2 font-serif text-2xl text-navy">{data?.full_name || "Delegate"}</p>
-        <p className="mt-1 break-all text-sm text-slate">{actor.email}</p>
+        <p className="mt-2 font-serif text-2xl text-navy">{fullName}</p>
+        <p className="mt-1 break-all text-sm text-slate">{registration?.email || actor.email}</p>
+        {registration?.reference ? (
+          <p className="mt-2 text-sm text-slate">Reference {registration.reference}</p>
+        ) : null}
 
-        <form action={updateDelegateProfile} className="mt-8 grid gap-5">
-          <DelegateField label="Mobile">
-            <input
-              name="phone"
-              defaultValue={data?.phone ?? ""}
-              className="delegate-field"
-              inputMode="tel"
-              autoComplete="tel"
-            />
-          </DelegateField>
-          <DelegateField label="Emergency contact">
-            <input
-              name="emergency_contact_name"
-              defaultValue={data?.emergency_contact_name ?? ""}
-              className="delegate-field"
-              autoComplete="name"
-            />
-          </DelegateField>
-          <DelegateField label="Emergency number">
-            <input
-              name="emergency_contact_phone"
-              defaultValue={data?.emergency_contact_phone ?? ""}
-              className="delegate-field"
-              inputMode="tel"
-            />
-          </DelegateField>
-          <DelegateField label="Dietary preference">
-            <input
-              name="dietary_preference"
-              defaultValue={data?.dietary_preference ?? ""}
-              className="delegate-field"
-              placeholder="e.g. Vegetarian"
-            />
-          </DelegateField>
-          <DelegateField label="Accommodation preference">
-            <input
-              name="accommodation_preference"
-              defaultValue={registration?.accommodation_preference ?? ""}
-              className="delegate-field"
-            />
-          </DelegateField>
-          <button className="btn mt-2 inline-flex min-h-12 justify-center">Save profile</button>
-        </form>
+        <div className="mt-8">
+          <DelegateDl
+            rows={[
+              ["Mobile", display(phone)],
+              ["Emergency contact", display(emergencyName)],
+              ["Emergency number", display(emergencyPhone)],
+              ["Dietary preference", display(dietary)],
+              ["Accommodation preference", display(accommodation)],
+              ["Club", display(registration?.club)],
+            ]}
+          />
+        </div>
       </DelegateCard>
     </section>
   )
